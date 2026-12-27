@@ -3,16 +3,15 @@
 #endregion
 
 #region Design
-// The ConfigureHelp lambda is a compile-time contract: HelpOptionsExtractor reads assignments
-// to these properties (and ExcludePatterns string literals) into HelpModel, and the generated
-// help honors that model. A value computed at run time is therefore not seen by the generator.
+// HelpOptionsExtractor reads compile-time constants into HelpModel for generated help.
+// Runtime values, including individual ExcludePatterns entries, produce NURU_D001.
 // Everything defaults to hidden so help lists only user routes; REPL, completion and per-command
 // help routes still work, they are just not listed. ExcludePatterns uses a settable collection so a
 // lambda can assign a collection expression.
 // - ShowPerCommandHelpRoutes hides routes like "blog --help?"; ShowReplCommandsInCli hides exit,
-//   quit, q, clear, cls, clear-history, history, key-bindings and literal help from CLI --help (the
-//   REPL help command still shows them); ShowCompletionRoutes hides __complete, --generate-completion
-//   and --install-completion. All default to false.
+//   quit, q, clear, cls, clear-history, history and key-bindings from CLI --help.
+// - ShowCompletionRoutes hides __complete, --generate-completion and --install-completion.
+//   All three options default to false.
 // - ExcludePatterns takes route patterns where * matches any characters (for example "*-debug").
 #endregion
 
@@ -28,25 +27,4 @@ public sealed class HelpOptions
 
   [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA2227:Collection properties should be read only", Justification = "ConfigureHelp lambdas assign a collection expression.")]
   public IList<string>? ExcludePatterns { get; set; }
-
-  internal static readonly HashSet<string> ReplCommandPatterns =
-  [
-    with(StringComparer.OrdinalIgnoreCase),
-    "exit",
-    "quit",
-    "q",
-    "clear",
-    "cls",
-    "clear-history",
-    "history",
-    "key-bindings",
-    "help"
-  ];
-
-  internal static readonly string[] CompletionRoutePrefixes =
-  [
-    "__complete",
-    "--generate-completion",
-    "--install-completion"
-  ];
 }

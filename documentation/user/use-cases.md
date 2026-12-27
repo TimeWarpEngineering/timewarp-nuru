@@ -39,7 +39,7 @@ return await app.RunAsync(args);
 - Zero boilerplate
 - Type-safe parameters
 - Clear route definitions
-- Fast execution (~4KB memory)
+- Fast execution
 
 ### Enterprise CLI Applications
 
@@ -382,7 +382,7 @@ NuruApp app = NuruApp.CreateBuilder()
 | Existing tool wrapper | Direct | Minimal overhead for pass-through |
 | Testability required | Mediator | Better separation, DI support |
 | Team > 5 developers | Mediator or Mixed | Better code organization |
-| Performance critical | Direct | ~4KB memory, fastest execution |
+| Performance critical | Direct | Inline handlers avoid dispatch through a mediator |
 
 ## Next Steps
 

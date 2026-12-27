@@ -42,12 +42,12 @@ internal static partial class DiagnosticDescriptors
 
   public static readonly DiagnosticDescriptor FactoryDelegateNotSupportedDiagnosticDescriptor = new(
     id: "NURU053",
-    title: "Factory delegate registration not supported",
-    messageFormat: "Service '{0}' uses factory delegate registration. Use .UseMicrosoftDependencyInjection() for factory support or register with type mapping.",
+    title: "Factory or instance registration not supported",
+    messageFormat: "Service '{0}' uses {1} registration. Use .UseMicrosoftDependencyInjection() or register with type mapping.",
     category: ServiceCategory,
     defaultSeverity: DiagnosticSeverity.Error,
     isEnabledByDefault: true,
-    description: "Source-generated DI cannot execute factory delegates at compile time. Use .UseMicrosoftDependencyInjection() for runtime DI with factory-based registrations.");
+    description: "Source-generated DI cannot reproduce factory delegates or supplied instances. Use .UseMicrosoftDependencyInjection() for runtime DI.");
 
   public static readonly DiagnosticDescriptor InternalTypeNotAccessibleDiagnosticDescriptor = new(
     id: "NURU054",
@@ -61,11 +61,11 @@ internal static partial class DiagnosticDescriptors
   public static readonly DiagnosticDescriptor CircularDependencyDiagnosticDescriptor = new(
     id: "NURU055",
     title: "Circular dependency detected",
-    messageFormat: "Circular dependency detected: {0}. Services cannot depend on each other. Refactor to break the cycle or use .UseMicrosoftDependencyInjection().",
+    messageFormat: "Circular dependency detected: {0}. Services cannot depend on each other. Refactor to break the cycle.",
     category: ServiceCategory,
     defaultSeverity: DiagnosticSeverity.Error,
     isEnabledByDefault: true,
-    description: "Source-generated DI cannot resolve circular dependencies at compile time. Refactor the services to eliminate the cycle, or use .UseMicrosoftDependencyInjection() for runtime DI which handles cycles via lazy resolution.");
+    description: "Source-generated DI cannot resolve circular dependencies at compile time.");
 
   public static readonly DiagnosticDescriptor LifetimeMismatchDiagnosticDescriptor = new(
     id: "NURU056",

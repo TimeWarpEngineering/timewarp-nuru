@@ -16,6 +16,8 @@
 //   without the `global::` prefix for matching.
 // - Registration locations are keyed by the normalized full name (cycle detection) and by short name
 //   (lifetime mismatches), so diagnostics anchor at the registration when it is known.
+// - NURU051 requires registration only when the emitter has no constructor default to use. Registered
+//   dependencies still participate in cycle and lifetime checks even when they have defaults.
 // - NURU050 anchors at the route when its location is known; behavior constructor dependencies have no route
 //   to anchor to.
 // - Known-safe extension methods do not trigger NURU052; they register standard services that Nuru handles at
@@ -49,7 +51,7 @@ internal static partial class ServiceValidator
         if (httpClientConfiguration.ServiceTypeName is not null)
         {
           registeredServices.Add(httpClientConfiguration.ServiceTypeName);
-          registeredServices.Add(NormalizeTypeName(httpClientConfiguration.ServiceTypeName));
+          registeredServices.Add(CSharpIdentifierUtils.WithoutGlobalPrefix(httpClientConfiguration.ServiceTypeName));
         }
       }
     }
@@ -64,7 +66,7 @@ internal static partial class ServiceValidator
         if (location is null)
           continue;
 
-        serviceLocationByImpl.TryAdd(NormalizeTypeName(serviceDefinition.ImplementationTypeName), location);
+        serviceLocationByImpl.TryAdd(CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ImplementationTypeName), location);
         serviceLocationByShortImpl.TryAdd(serviceDefinition.ShortImplementationTypeName, location);
       }
     }
@@ -73,7 +75,7 @@ internal static partial class ServiceValidator
 
     ValidateServiceConstructorDependencies(appModel.ServicesEquatableArray, registeredServices, diagnostics, compilation);
 
-    ValidateFactoryRegistrations(appModel.ServicesEquatableArray, diagnostics, compilation);
+    ValidateUnsupportedRegistrations(appModel.ServicesEquatableArray, diagnostics, compilation);
 
     ValidateTypeAccessibility(appModel.ServicesEquatableArray, diagnostics, compilation);
 
@@ -85,7 +87,7 @@ internal static partial class ServiceValidator
   }
 
   private static readonly HashSet<string> WhitelistedExtensionMethods =
-    [with(StringComparer.Ordinal), "AddLogging", "AddHttpClient"];
+    [with(StringComparer.Ordinal), "AddLogging"];
 
   public static ImmutableArray<Diagnostic> ValidateExtensionMethods(
     ImmutableArray<ExtensionMethodCall> extensionMethods,
@@ -112,7 +114,7 @@ internal static partial class ServiceValidator
       foreach (ServiceDefinition serviceDefinition in services)
       {
         set.Add(serviceDefinition.ServiceTypeName);
-        set.Add(NormalizeTypeName(serviceDefinition.ServiceTypeName));
+        set.Add(CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ServiceTypeName));
       }
     }
 
@@ -237,7 +239,11 @@ internal static partial class ServiceValidator
         continue;
 
       List<string> missingDeps = [];
-      foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
+      IEnumerable<string> requiredTypes = serviceDefinition.ConstructorParametersEquatableArray
+        .Where(static constructorParameter => !constructorParameter.HasDefaultValue || constructorParameter.DefaultValue is null)
+        .Select(static constructorParameter => constructorParameter.TypeName);
+
+      foreach (string depType in requiredTypes)
       {
         if (!IsServiceRegistered(depType, registeredServices))
         {
@@ -267,7 +273,7 @@ internal static partial class ServiceValidator
     }
   }
 
-  private static void ValidateFactoryRegistrations(
+  private static void ValidateUnsupportedRegistrations(
     ImmutableArray<ServiceDefinition> services,
     List<Diagnostic> diagnostics,
     Compilation? compilation)
@@ -277,7 +283,7 @@ internal static partial class ServiceValidator
 
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (!serviceDefinition.IsFactoryRegistration)
+      if (serviceDefinition.ServiceRegistrationKind == ServiceRegistrationKind.Type)
         continue;
 
       Location location = serviceDefinition.RegistrationLocationInfo?.ToLocation(compilation) ?? Location.None;
@@ -285,7 +291,8 @@ internal static partial class ServiceValidator
       diagnostics.Add(Diagnostic.Create(
         DiagnosticDescriptors.FactoryDelegateNotSupportedDiagnosticDescriptor,
         location,
-        GetShortTypeName(serviceDefinition.ServiceTypeName)));
+        GetShortTypeName(serviceDefinition.ServiceTypeName),
+        serviceDefinition.ServiceRegistrationKind == ServiceRegistrationKind.Instance ? "instance" : "factory delegate"));
     }
   }
 
@@ -326,7 +333,7 @@ internal static partial class ServiceValidator
       Location location = Location.None;
       foreach (string node in cycles)
       {
-        if (serviceLocationByImpl.TryGetValue(NormalizeTypeName(node), out Location? foundLocation))
+        if (serviceLocationByImpl.TryGetValue(CSharpIdentifierUtils.WithoutGlobalPrefix(node), out Location? foundLocation))
         {
           location = foundLocation;
           break;

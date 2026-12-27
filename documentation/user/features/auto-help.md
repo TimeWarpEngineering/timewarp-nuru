@@ -310,6 +310,8 @@ builder.Map("backup --help")
 
 ### Write Clear Descriptions
 
+Help preserves punctuation and internal spacing in inline descriptions. For example, the deploy command above shows `Environment (prod/staging/dev)` for `env`. A list of choices in a description guides the reader without restricting the values the handler receives.
+
 ```csharp
 // ❌ Vague
 "{env|The environment}"

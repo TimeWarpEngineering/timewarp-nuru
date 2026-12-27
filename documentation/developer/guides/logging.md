@@ -177,6 +177,8 @@ The generator copies the `AddLogging` lambda into generated code, so a type the 
 
 ## Nuru's Own Log Messages
 
+The `PatternParser` examples require a project reference to [TimeWarp.Nuru.Parsing](../../../source/timewarp-nuru-parsing/timewarp-nuru-parsing.csproj) in this repository. The runtime package has no parser API.
+
 Nuru parses route patterns in the source generator, at build time, and the generator parses with no logger. The parser, lexer and compiler messages below are not written by the build or by your running app, so `AddLogging` does not show them. They are written only when you call the parser yourself with a logger factory:
 
 ```csharp
@@ -227,7 +229,7 @@ Nuru's internal logging uses `LoggerMessage.Define`, which allocates nothing whe
 |-----|-----|
 | `NURU_LOG_LEVEL=Debug` | `.SetMinimumLevel(LogLevel.Debug)` in `AddLogging` |
 | `NURU_LOG_MATCHER=Trace` | No matcher logger |
-| `NURU_LOG_PARSER=Debug` | `PatternParser.Parse(pattern, loggerFactory)` (see above) |
+| `NURU_LOG_PARSER=Debug` | No replacement in the runtime package |
 | `NURU_DEBUG=true` | `.SetMinimumLevel(LogLevel.Trace)` in `AddLogging` |
 
 ## Tips

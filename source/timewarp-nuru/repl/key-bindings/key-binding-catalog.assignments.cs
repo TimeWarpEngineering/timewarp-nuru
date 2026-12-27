@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Each Add method mirrors one profile's GetBindings dictionary. Digit arguments and the
+// Each Add method defines both dispatch and display for one profile. Digit arguments and the
 // shared yank-argument chords are helpers because every built-in profile binds them
 // the same way. EnsureTable rejects a duplicate chord or an action the registry
 // does not know, so the listing cannot drift from KeyBindingActionRegistry names.
@@ -52,14 +52,17 @@ public static partial class KeyBindingCatalog
         );
       }
 
-      if (!Functions.ContainsKey(assignment.Function))
-      {
-        throw new InvalidOperationException($"Catalog function '{assignment.Function}' has no description.");
-      }
-
       if (!KeyBindingActionRegistry.IsKnownAction(assignment.Function))
       {
         throw new InvalidOperationException($"Catalog function '{assignment.Function}' is not a registered action.");
+      }
+    }
+
+    foreach (string name in KeyBindingActionRegistry.GetAvailableActions())
+    {
+      if (!Functions.ContainsKey(name))
+      {
+        throw new InvalidOperationException($"Catalog function '{name}' has no description.");
       }
     }
 
@@ -69,6 +72,12 @@ public static partial class KeyBindingCatalog
   private static Dictionary<string, FunctionInfo> CreateFunctions()
   {
     Dictionary<string, FunctionInfo> functions = [with(StringComparer.Ordinal)];
+    Add(functions, "Custom", Miscellaneous, "Run a custom handler.");
+    Add(functions, "DeleteSelection", Selection, "Delete the selection.");
+    Add(functions, "DeleteToLineStart", BasicEditing, "Delete to the beginning of the line.");
+    Add(functions, "DeleteWord", BasicEditing, "Delete the next word.");
+    Add(functions, "DeleteWordBackward", BasicEditing, "Delete the previous word.");
+    Add(functions, "KillLineToRing", BasicEditing, "Delete from the cursor to the end of the line and save it in the kill ring.");
     Add(functions, "Enter", BasicEditing, "Submit the input.");
     Add(functions, "AddLine", BasicEditing, "Insert a new line without submitting.");
     Add(functions, "BackwardDeleteChar", BasicEditing, "Delete the character before the cursor.");
@@ -181,6 +190,7 @@ public static partial class KeyBindingCatalog
     Add(ConsoleKey.Tab, ConsoleModifiers.None, "TabComplete");
     Add(ConsoleKey.Tab, ConsoleModifiers.Shift, "TabCompleteReverse");
     Add(ConsoleKey.Oem7, ConsoleModifiers.Alt, "PossibleCompletions");
+    Add(ConsoleKey.M, ConsoleModifiers.Alt, "PossibleCompletions");
 
     Add(ConsoleKey.LeftArrow, ConsoleModifiers.None, "BackwardChar");
     Add(ConsoleKey.B, ConsoleModifiers.Control, "BackwardChar");
@@ -200,7 +210,9 @@ public static partial class KeyBindingCatalog
     Add(ConsoleKey.DownArrow, ConsoleModifiers.None, "NextHistory");
     Add(ConsoleKey.N, ConsoleModifiers.Control, "NextHistory");
     Add(ConsoleKey.OemComma, ConsoleModifiers.Alt | ConsoleModifiers.Shift, "BeginningOfHistory");
+    Add(ConsoleKey.P, ConsoleModifiers.Alt, "BeginningOfHistory");
     Add(ConsoleKey.OemPeriod, ConsoleModifiers.Alt | ConsoleModifiers.Shift, "EndOfHistory");
+    Add(ConsoleKey.N, ConsoleModifiers.Alt, "EndOfHistory");
     Add(ConsoleKey.F8, ConsoleModifiers.None, "HistorySearchBackward");
     Add(ConsoleKey.F8, ConsoleModifiers.Shift, "HistorySearchForward");
     Add(ConsoleKey.R, ConsoleModifiers.Control, "ReverseSearchHistory");
@@ -229,6 +241,7 @@ public static partial class KeyBindingCatalog
     Add(ConsoleKey.Z, ConsoleModifiers.Control, "Undo");
     Add(ConsoleKey.Z, ConsoleModifiers.Control | ConsoleModifiers.Shift, "Redo");
     Add(ConsoleKey.OemMinus, ConsoleModifiers.Control, "Undo");
+    Add(ConsoleKey.D7, ConsoleModifiers.Control, "Undo");
     Add(ConsoleKey.R, ConsoleModifiers.Alt, "RevertLine");
 
     Add(ConsoleKey.LeftArrow, ConsoleModifiers.Shift, "SelectBackwardChar");
@@ -250,6 +263,7 @@ public static partial class KeyBindingCatalog
     Add(ConsoleKey.Insert, ConsoleModifiers.None, "ToggleInsertMode");
     Add(ConsoleKey.M, ConsoleModifiers.Control, "Enter");
     Add(ConsoleKey.J, ConsoleModifiers.Control, "Enter");
+    Add(ConsoleKey.Enter, ConsoleModifiers.Control, "Enter");
     Add(ConsoleKey.Escape, ConsoleModifiers.None, "Escape");
   }
 
@@ -264,6 +278,7 @@ public static partial class KeyBindingCatalog
     Add(ConsoleKey.Tab, ConsoleModifiers.None, "TabComplete");
     Add(ConsoleKey.Tab, ConsoleModifiers.Shift, "TabCompleteReverse");
     Add(ConsoleKey.Oem7, ConsoleModifiers.Alt, "PossibleCompletions");
+    Add(ConsoleKey.M, ConsoleModifiers.Alt, "PossibleCompletions");
 
     Add(ConsoleKey.F, ConsoleModifiers.Control, "ForwardChar");
     Add(ConsoleKey.B, ConsoleModifiers.Control, "BackwardChar");
@@ -275,7 +290,9 @@ public static partial class KeyBindingCatalog
     Add(ConsoleKey.P, ConsoleModifiers.Control, "PreviousHistory");
     Add(ConsoleKey.N, ConsoleModifiers.Control, "NextHistory");
     Add(ConsoleKey.OemComma, ConsoleModifiers.Alt | ConsoleModifiers.Shift, "BeginningOfHistory");
+    Add(ConsoleKey.P, ConsoleModifiers.Alt, "BeginningOfHistory");
     Add(ConsoleKey.OemPeriod, ConsoleModifiers.Alt | ConsoleModifiers.Shift, "EndOfHistory");
+    Add(ConsoleKey.N, ConsoleModifiers.Alt, "EndOfHistory");
     Add(ConsoleKey.R, ConsoleModifiers.Control, "ReverseSearchHistory");
     Add(ConsoleKey.S, ConsoleModifiers.Control, "ForwardSearchHistory");
 
@@ -302,6 +319,7 @@ public static partial class KeyBindingCatalog
     Add(ConsoleKey.Backspace, ConsoleModifiers.Control, "BackwardDeleteWord");
 
     Add(ConsoleKey.OemMinus, ConsoleModifiers.Control, "Undo");
+    Add(ConsoleKey.D7, ConsoleModifiers.Control, "Undo");
     Add(ConsoleKey.Z, ConsoleModifiers.Control, "Undo");
     Add(ConsoleKey.Z, ConsoleModifiers.Control | ConsoleModifiers.Shift, "Redo");
     Add(ConsoleKey.R, ConsoleModifiers.Alt, "RevertLine");
@@ -323,6 +341,7 @@ public static partial class KeyBindingCatalog
     Add(ConsoleKey.Insert, ConsoleModifiers.None, "ToggleInsertMode");
     Add(ConsoleKey.M, ConsoleModifiers.Control, "Enter");
     Add(ConsoleKey.J, ConsoleModifiers.Control, "Enter");
+    Add(ConsoleKey.Enter, ConsoleModifiers.Control, "Enter");
     Add(ConsoleKey.Escape, ConsoleModifiers.None, "Escape");
   }
 

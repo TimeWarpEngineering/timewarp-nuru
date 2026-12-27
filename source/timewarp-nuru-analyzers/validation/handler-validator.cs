@@ -7,11 +7,9 @@
 // - NURU_H001: Instance methods (not supported for code generation)
 // - NURU_H002: Lambdas with closures (captured variables)
 // - NURU_H003: Unsupported expression types
-// - NURU_H004: Private methods not accessible from generated code
+// - NURU_H004: Local functions and inaccessible method groups
 // - NURU_H006: Discard parameters in lambdas
 //
-// This replaces the syntax-level NuruHandlerAnalyzer with model-level validation
-// that integrates with the unified NuruAnalyzer.
 // - Closure detection walks DescendantNodesAndSelf, not DescendantNodes, so a body that is a single
 //   identifier such as `() => capturedLocal` is checked; DescendantNodes excludes the body node itself and
 //   silently missed that capture.
@@ -26,7 +24,8 @@
 //   method group and member access handlers an unresolvable symbol is left to the source generator.
 // - A bare identifier that names an instance member of the enclosing type is rejected as an instance method,
 //   the same as the member-access path (NURU_H001).
-// - Private static methods are rejected because generated code cannot call them.
+// - Generated code is an unrelated type in another file of the same assembly. Roslyn checks
+//   the accessibility of the method and its containing types. File-local types are out of scope.
 #endregion
 
 namespace TimeWarp.Nuru.Validation;
@@ -54,12 +53,8 @@ internal static class HandlerValidator
         ValidateAnonymousMethodHandler(anonymousMethodExpressionSyntax, semanticModel, location, diagnostics);
         break;
 
-      case IdentifierNameSyntax identifierNameSyntax:
-        ValidateMethodGroupHandler(identifierNameSyntax, semanticModel, location, diagnostics);
-        break;
-
-      case MemberAccessExpressionSyntax memberAccessExpressionSyntax:
-        ValidateMemberAccessHandler(memberAccessExpressionSyntax, semanticModel, location, diagnostics);
+      case IdentifierNameSyntax or MemberAccessExpressionSyntax:
+        ValidateMethodGroupHandler(handlerExpressionSyntax, semanticModel, location, diagnostics);
         break;
 
       default:
@@ -93,7 +88,7 @@ internal static class HandlerValidator
       }
     }
 
-    List<string> capturedVariables = DetectAnonymousMethodClosures(anonymousMethodExpressionSyntax, semanticModel);
+    List<string> capturedVariables = DetectClosures(anonymousMethodExpressionSyntax, semanticModel);
 
     if (capturedVariables.Count > 0)
     {
@@ -151,81 +146,64 @@ internal static class HandlerValidator
   }
 
   private static void ValidateMethodGroupHandler(
-    IdentifierNameSyntax identifierNameSyntax,
+    ExpressionSyntax handlerExpressionSyntax,
     SemanticModel semanticModel,
     Location location,
     List<Diagnostic> diagnostics)
   {
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(identifierNameSyntax);
-
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(handlerExpressionSyntax);
     IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
       ?? symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
 
     if (methodSymbol is null)
-    {
       return;
-    }
 
-    if (!methodSymbol.IsStatic)
+    if (methodSymbol.MethodKind == MethodKind.LocalFunction)
+    {
+      diagnostics.Add(Diagnostic.Create(
+        DiagnosticDescriptors.InaccessibleHandlerDiagnosticDescriptor,
+        location,
+        "Local function",
+        methodSymbol.Name));
+    }
+    else if (!methodSymbol.IsStatic)
     {
       diagnostics.Add(Diagnostic.Create(
         DiagnosticDescriptors.InstanceMethodNotSupportedDiagnosticDescriptor,
         location,
-        methodSymbol.Name));
+        handlerExpressionSyntax.ToString()));
     }
-    else if (methodSymbol.DeclaredAccessibility is Accessibility.Private or Accessibility.Protected)
+    else if (!IsAccessibleFromGeneratedCode(methodSymbol, semanticModel.Compilation))
     {
       diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.PrivateMethodNotAccessibleDiagnosticDescriptor,
+        DiagnosticDescriptors.InaccessibleHandlerDiagnosticDescriptor,
         location,
-        methodSymbol.Name));
+        "Method",
+        handlerExpressionSyntax.ToString()));
     }
   }
 
-  private static void ValidateMemberAccessHandler(
-    MemberAccessExpressionSyntax memberAccessExpressionSyntax,
-    SemanticModel semanticModel,
-    Location location,
-    List<Diagnostic> diagnostics)
+  private static bool IsAccessibleFromGeneratedCode(IMethodSymbol methodSymbol, Compilation compilation)
   {
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(memberAccessExpressionSyntax);
-
-    IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
-      ?? symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
-
-    if (methodSymbol is null)
+    for (INamedTypeSymbol? containingNamedTypeSymbol = methodSymbol.ContainingType; containingNamedTypeSymbol is not null; containingNamedTypeSymbol = containingNamedTypeSymbol.ContainingType)
     {
-      return;
+      if (containingNamedTypeSymbol.IsFileLocal)
+        return false;
     }
 
-    if (!methodSymbol.IsStatic)
-    {
-      string methodName = $"{memberAccessExpressionSyntax.Expression}.{memberAccessExpressionSyntax.Name}";
-      diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.InstanceMethodNotSupportedDiagnosticDescriptor,
-        location,
-        methodName));
-    }
-    else if (methodSymbol.DeclaredAccessibility is Accessibility.Private or Accessibility.Protected)
-    {
-      string methodName = $"{memberAccessExpressionSyntax.Expression}.{memberAccessExpressionSyntax.Name}";
-      diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.PrivateMethodNotAccessibleDiagnosticDescriptor,
-        location,
-        methodName));
-    }
+    return compilation.IsSymbolAccessibleWithin(methodSymbol, compilation.Assembly);
   }
 
   private static List<string> DetectClosures(
-    LambdaExpressionSyntax lambdaExpressionSyntax,
+    AnonymousFunctionExpressionSyntax anonymousFunctionExpressionSyntax,
     SemanticModel semanticModel)
   {
     List<string> capturedVariables = [];
 
-    if (lambdaExpressionSyntax.Body is null)
+    if (anonymousFunctionExpressionSyntax.Body is null)
       return capturedVariables;
 
-    foreach (IdentifierNameSyntax identifierNameSyntax in lambdaExpressionSyntax.Body.DescendantNodesAndSelf()
+    foreach (IdentifierNameSyntax identifierNameSyntax in anonymousFunctionExpressionSyntax.Body.DescendantNodesAndSelf()
       .OfType<IdentifierNameSyntax>())
     {
       string name = identifierNameSyntax.Identifier.Text;
@@ -257,75 +235,7 @@ internal static class HandlerValidator
       switch (symbol)
       {
         case ILocalSymbol or IParameterSymbol:
-          if (!IsDeclaredWithin(symbol, lambdaExpressionSyntax))
-          {
-            capturedVariables.Add(name);
-          }
-
-          break;
-
-        case IFieldSymbol fieldSymbol when !fieldSymbol.IsStatic:
-          capturedVariables.Add($"this.{name}");
-          break;
-
-        case IPropertySymbol propertySymbol when !propertySymbol.IsStatic:
-          capturedVariables.Add($"this.{name}");
-          break;
-
-        case IMethodSymbol:
-        case IFieldSymbol { IsStatic: true }:
-        case IPropertySymbol { IsStatic: true }:
-        case INamedTypeSymbol:
-        case INamespaceSymbol:
-          break;
-      }
-    }
-
-    return capturedVariables;
-  }
-
-  private static List<string> DetectAnonymousMethodClosures(
-    AnonymousMethodExpressionSyntax anonymousMethodExpressionSyntax,
-    SemanticModel semanticModel)
-  {
-    List<string> capturedVariables = [];
-
-    if (anonymousMethodExpressionSyntax.Block is null)
-      return capturedVariables;
-
-    foreach (IdentifierNameSyntax identifierNameSyntax in anonymousMethodExpressionSyntax.Block.DescendantNodes()
-      .OfType<IdentifierNameSyntax>())
-    {
-      string name = identifierNameSyntax.Identifier.Text;
-
-      if (identifierNameSyntax.Parent is MemberAccessExpressionSyntax memberAccessExpressionSyntax && memberAccessExpressionSyntax.Name == identifierNameSyntax)
-        continue;
-
-      if (identifierNameSyntax.Parent is MemberBindingExpressionSyntax memberBindingExpressionSyntax && memberBindingExpressionSyntax.Name == identifierNameSyntax)
-        continue;
-
-      if (identifierNameSyntax.Parent is NameColonSyntax nameColonSyntax && nameColonSyntax.Name == identifierNameSyntax)
-        continue;
-
-      if (identifierNameSyntax.Parent is NameEqualsSyntax nameEqualsSyntax && nameEqualsSyntax.Name == identifierNameSyntax)
-        continue;
-
-      if (IsObjectInitializerTarget(identifierNameSyntax))
-        continue;
-
-      SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(identifierNameSyntax);
-      ISymbol? symbol = symbolInfo.Symbol;
-
-      if (symbol is null)
-      {
-        capturedVariables.Add(name);
-        continue;
-      }
-
-      switch (symbol)
-      {
-        case ILocalSymbol or IParameterSymbol:
-          if (!IsDeclaredWithin(symbol, anonymousMethodExpressionSyntax))
+          if (!IsDeclaredWithin(symbol, anonymousFunctionExpressionSyntax))
           {
             capturedVariables.Add(name);
           }

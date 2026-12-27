@@ -1,5 +1,5 @@
 #region Purpose
-// ServiceExtractor partial: builder chain extraction and AddLogging configuration extraction.
+// ServiceExtractor partial: AddLogging configuration extraction.
 #endregion
 
 #region Design
@@ -19,28 +19,6 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class ServiceExtractor
 {
-  public static ServiceExtractionResult ExtractFromChain
-  (
-    IEnumerable<InvocationExpressionSyntax> builderChain,
-    SemanticModel semanticModel,
-    CancellationToken cancellationToken
-  )
-  {
-    ServiceExtractionResult serviceExtractionResult = ServiceExtractionResult.EmptyServiceExtractionResult;
-
-    foreach (InvocationExpressionSyntax invocationExpressionSyntax in builderChain)
-    {
-      string? methodName = GetMethodName(invocationExpressionSyntax);
-      if (methodName == "ConfigureServices")
-      {
-        ServiceExtractionResult extractedServiceExtractionResult = Extract(invocationExpressionSyntax, semanticModel, cancellationToken);
-        serviceExtractionResult = serviceExtractionResult.Merge(extractedServiceExtractionResult);
-      }
-    }
-
-    return serviceExtractionResult;
-  }
-
   public static LoggingConfiguration? ExtractLoggingConfiguration
   (
     InvocationExpressionSyntax configureServicesInvocationExpressionSyntax,
@@ -85,7 +63,7 @@ internal static partial class ServiceExtractor
         continue;
       }
 
-      return ExtractLoggingLambdaBody(invocationOperation);
+      return ExtractLoggingLambdaBody(invocationOperation, semanticModel, cancellationToken);
     }
 
     return null;
@@ -129,14 +107,12 @@ internal static partial class ServiceExtractor
     if (methodBodyCSharpSyntaxNode is null)
       return null;
 
-    SemanticModel methodSemanticModel = methodSyntaxNode.SyntaxTree == semanticModel.SyntaxTree
-      ? semanticModel
-      : semanticModel.Compilation.GetSemanticModel(methodSyntaxNode.SyntaxTree);
+    SemanticModel methodSemanticModel = semanticModel.ForNode(methodSyntaxNode);
 
     return ExtractLoggingFromLambdaBody(methodBodyCSharpSyntaxNode, methodSemanticModel, cancellationToken);
   }
 
-  private static LoggingConfiguration? ExtractLoggingLambdaBody(IInvocationOperation addLoggingInvocationOperation)
+  private static LoggingConfiguration? ExtractLoggingLambdaBody(IInvocationOperation addLoggingInvocationOperation, SemanticModel semanticModel, CancellationToken cancellationToken)
   {
     IArgumentOperation? configureArgumentOperation = addLoggingInvocationOperation.Arguments.FirstOrDefault(argumentOperation =>
       argumentOperation.Parameter?.Type is INamedTypeSymbol { Name: "Action", TypeArguments: [{ Name: "ILoggingBuilder" }] });
@@ -148,7 +124,7 @@ internal static partial class ServiceExtractor
 
     if (configureSyntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax)
     {
-      string bodyText = lambdaExpressionSyntax.Body.ToFullString().Trim();
+      string bodyText = LambdaBodyQualifier.Qualify(lambdaExpressionSyntax.Body, semanticModel, cancellationToken).Trim();
 
       string parameterName = lambdaExpressionSyntax switch
       {
@@ -164,7 +140,7 @@ internal static partial class ServiceExtractor
     if (configureSyntaxNode is AnonymousMethodExpressionSyntax { ParameterList.Parameters.Count: 1 } anonymousMethodExpressionSyntax)
     {
       return new LoggingConfiguration(
-        anonymousMethodExpressionSyntax.Block.ToFullString().Trim(),
+        LambdaBodyQualifier.Qualify(anonymousMethodExpressionSyntax.Block, semanticModel, cancellationToken).Trim(),
         anonymousMethodExpressionSyntax.ParameterList.Parameters[0].Identifier.Text);
     }
 

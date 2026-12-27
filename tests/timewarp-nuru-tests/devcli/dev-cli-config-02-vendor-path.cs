@@ -1,11 +1,7 @@
 #!/usr/bin/env -S dotnet --
 
 #region Purpose
-// Pins the vendor path in DevCliConfigLocator (task 632): .tools/timewarp/dev-cli/dev.jsonc wins
-// over the pilot .tools/devcli/dev.jsonc and the legacy .timewarp/dev.jsonc. Covers precedence
-// across all three, identical and conflicting copies, a malformed vendor file, absent config,
-// checkout isolation in a linked worktree, and the classifier on the vendor path and on the move
-// Nuru task 633 makes. The pilot and legacy cases stay in dev-cli-config-01-discovery.cs.
+// Only the vendor file configures either reader. Old files have no effect.
 #endregion
 
 #region Design
@@ -39,44 +35,9 @@ public class DevCliConfigVendorPathTests
 
   private const string ReadmeBuildJson = """{ "pullRequestBuild": { "buildPaths": ["readme.md"] } }""";
 
-  private const string CheckVersionJson = """{ "checkVersion": { "packages": ["Legacy.Package"] } }""";
+  private const string CheckVersionJson = """{ "checkVersionConfig": { "packages": ["Legacy.Package"] } }""";
 
   private const string AttestationJson = """{ "attestation": { "mode": "off" } }""";
-
-  public static async Task Candidates_are_in_precedence_order()
-  {
-    DevCliConfigLocator.Candidates.Select(devCliConfigCandidate => devCliConfigCandidate.RelativePath)
-      .ShouldBe([VendorPath, PilotPath, LegacyPath]);
-    DevCliConfigLocator.Candidates.Select(devCliConfigCandidate => devCliConfigCandidate.DevCliConfigSource)
-      .ShouldBe([DevCliConfigSource.Vendor, DevCliConfigSource.Pilot, DevCliConfigSource.Legacy]);
-    DevCliConfigLocator.RelativePathOf(DevCliConfigSource.None).ShouldBeNull();
-    await Task.CompletedTask;
-  }
-
-  public static async Task Vendor_only_is_selected()
-  {
-    DirectoryInfo repoDirectoryInfo = CreateMarkedRepository("devcli-vendor-only-");
-    try
-    {
-      WriteFile(repoDirectoryInfo.FullName, VendorPath, SkillsNonBuildJson);
-
-      DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Vendor);
-      devCliConfigLocation.RelativePath.ShouldBe(VendorPath);
-      devCliConfigLocation.ConfigPath.ShouldBe(FullPath(repoDirectoryInfo.FullName, VendorPath));
-      devCliConfigLocation.Diagnostic.ShouldBeNull();
-
-      using TestTerminal testTerminal = new();
-      RepoConfig repoConfig = await new RepoConfigService(testTerminal).LoadAsync(repoDirectoryInfo.FullName);
-      repoConfig.PullRequestBuildConfig.ShouldNotBeNull();
-      repoConfig.PullRequestBuildConfig.NonBuildPaths.ShouldBe(["skills/**"]);
-      testTerminal.ErrorOutput.ShouldBeEmpty();
-    }
-    finally
-    {
-      repoDirectoryInfo.Delete(recursive: true);
-    }
-  }
 
   public static async Task Vendor_wins_over_pilot_and_legacy_and_nothing_merges()
   {
@@ -87,72 +48,16 @@ public class DevCliConfigVendorPathTests
       WriteFile(repoDirectoryInfo.FullName, PilotPath, CheckVersionJson);
       WriteFile(repoDirectoryInfo.FullName, LegacyPath, AttestationJson);
 
-      DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Vendor);
-      devCliConfigLocation.Diagnostic.ShouldNotBeNull();
-      devCliConfigLocation.Diagnostic.ShouldContain($"{VendorPath}, {PilotPath} and {LegacyPath} all exist and differ.");
-      devCliConfigLocation.Diagnostic.ShouldContain($"Using {VendorPath}; {PilotPath} and {LegacyPath} are ignored and nothing is merged.");
-
-      using TestTerminal testTerminal = new();
-      RepoConfig repoConfig = await new RepoConfigService(testTerminal).LoadAsync(repoDirectoryInfo.FullName);
+      RepoConfig repoConfig = await RepoConfigService.LoadAsync(repoDirectoryInfo.FullName);
       repoConfig.PullRequestBuildConfig.ShouldNotBeNull();
       repoConfig.PullRequestBuildConfig.BuildPaths.ShouldBe(["readme.md"]);
       repoConfig.CheckVersionConfig.ShouldBeNull();
       repoConfig.AttestationConfig.ShouldBeNull();
-      testTerminal.ErrorContains(devCliConfigLocation.Diagnostic).ShouldBeTrue();
-      testTerminal.Output.ShouldBeEmpty();
     }
     finally
     {
       repoDirectoryInfo.Delete(recursive: true);
     }
-  }
-
-  public static async Task Identical_copies_on_every_path_are_silent()
-  {
-    DirectoryInfo repoDirectoryInfo = CreateMarkedRepository("devcli-vendor-same-");
-    try
-    {
-      WriteFile(repoDirectoryInfo.FullName, VendorPath, SkillsNonBuildJson);
-      WriteFile(repoDirectoryInfo.FullName, PilotPath, SkillsNonBuildJson);
-      DevCliConfigLocator.Locate(repoDirectoryInfo.FullName).Diagnostic.ShouldBeNull();
-
-      WriteFile(repoDirectoryInfo.FullName, LegacyPath, SkillsNonBuildJson);
-      DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Vendor);
-      devCliConfigLocation.Diagnostic.ShouldBeNull();
-
-      using TestTerminal testTerminal = new();
-      await new RepoConfigService(testTerminal).LoadAsync(repoDirectoryInfo.FullName);
-      testTerminal.ErrorOutput.ShouldBeEmpty();
-    }
-    finally
-    {
-      repoDirectoryInfo.Delete(recursive: true);
-    }
-  }
-
-  public static async Task Only_the_differing_copy_is_named()
-  {
-    DirectoryInfo repoDirectoryInfo = CreateMarkedRepository("devcli-vendor-one-differs-");
-    try
-    {
-      WriteFile(repoDirectoryInfo.FullName, VendorPath, SkillsNonBuildJson);
-      WriteFile(repoDirectoryInfo.FullName, PilotPath, SkillsNonBuildJson);
-      WriteFile(repoDirectoryInfo.FullName, LegacyPath, CheckVersionJson);
-
-      string? diagnostic = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName).Diagnostic;
-      diagnostic.ShouldNotBeNull();
-      diagnostic.ShouldStartWith($"Warning: {VendorPath} and {LegacyPath} both exist and differ.");
-      diagnostic.ShouldContain($"{LegacyPath} is ignored and nothing is merged");
-      diagnostic.ShouldNotContain(PilotPath);
-    }
-    finally
-    {
-      repoDirectoryInfo.Delete(recursive: true);
-    }
-
-    await Task.CompletedTask;
   }
 
   public static async Task Malformed_vendor_file_keeps_the_error_and_does_not_fall_back()
@@ -164,9 +69,7 @@ public class DevCliConfigVendorPathTests
       WriteFile(repoDirectoryInfo.FullName, PilotPath, SkillsNonBuildJson);
       WriteFile(repoDirectoryInfo.FullName, LegacyPath, SkillsNonBuildJson);
 
-      using TestTerminal testTerminal = new();
-      RepoConfigService repoConfigService = new(testTerminal);
-      await Should.ThrowAsync<System.Text.Json.JsonException>(() => repoConfigService.LoadAsync(repoDirectoryInfo.FullName).AsTask());
+      await Should.ThrowAsync<System.Text.Json.JsonException>(() => RepoConfigService.LoadAsync(repoDirectoryInfo.FullName).AsTask());
     }
     finally
     {
@@ -174,21 +77,17 @@ public class DevCliConfigVendorPathTests
     }
   }
 
-  public static async Task Absent_uses_defaults()
+  public static async Task Retired_paths_alone_use_defaults()
   {
     DirectoryInfo repoDirectoryInfo = CreateMarkedRepository("devcli-vendor-absent-");
     try
     {
-      Directory.CreateDirectory(Path.Combine(repoDirectoryInfo.FullName, ".tools", "timewarp", "dev-cli"));
+      WriteFile(repoDirectoryInfo.FullName, PilotPath, SkillsNonBuildJson);
+      WriteFile(repoDirectoryInfo.FullName, LegacyPath, SkillsNonBuildJson);
+      DevCliConfigLocator.Locate(repoDirectoryInfo.FullName).ShouldBeNull();
 
-      DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.None);
-      devCliConfigLocation.ConfigPath.ShouldBeNull();
-
-      using TestTerminal testTerminal = new();
-      RepoConfig repoConfig = await new RepoConfigService(testTerminal).LoadAsync(repoDirectoryInfo.FullName);
+      RepoConfig repoConfig = await RepoConfigService.LoadAsync(repoDirectoryInfo.FullName);
       repoConfig.PullRequestBuildConfig.ShouldBeNull();
-      testTerminal.ErrorOutput.ShouldBeEmpty();
     }
     finally
     {
@@ -196,40 +95,7 @@ public class DevCliConfigVendorPathTests
     }
   }
 
-  public static async Task Linked_worktree_reads_its_own_vendor_file()
-  {
-    DirectoryInfo parentDirectoryInfo = Directory.CreateTempSubdirectory("devcli-vendor-worktree-");
-    try
-    {
-      (string main, string worktree) = await CreateLinkedWorktreeAsync(parentDirectoryInfo.FullName);
-      WriteFile(main, VendorPath, CheckVersionJson);
-      WriteFile(worktree, PilotPath, SkillsNonBuildJson);
-      string nested = Path.Combine(worktree, "kanban", "deep");
-      Directory.CreateDirectory(nested);
-
-      DevCliConfigLocation pilotDevCliConfigLocation = DevCliConfigLocator.Locate(nested);
-      pilotDevCliConfigLocation.RepoRoot.ShouldBe(worktree);
-      pilotDevCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Pilot);
-      pilotDevCliConfigLocation.Diagnostic.ShouldBeNull();
-
-      WriteFile(worktree, VendorPath, ReadmeBuildJson);
-      DevCliConfigLocation vendorDevCliConfigLocation = DevCliConfigLocator.Locate(nested);
-      vendorDevCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Vendor);
-      vendorDevCliConfigLocation.ConfigPath.ShouldBe(FullPath(worktree, VendorPath));
-
-      using TestTerminal testTerminal = new();
-      RepoConfig repoConfig = await new RepoConfigService(testTerminal).LoadAsync(nested);
-      repoConfig.PullRequestBuildConfig.ShouldNotBeNull();
-      repoConfig.PullRequestBuildConfig.BuildPaths.ShouldBe(["readme.md"]);
-      repoConfig.CheckVersionConfig.ShouldBeNull();
-    }
-    finally
-    {
-      parentDirectoryInfo.Delete(recursive: true);
-    }
-  }
-
-  public static async Task Classifier_reads_the_vendor_path_and_reports_a_conflict()
+  public static async Task Classifier_ignores_retired_paths()
   {
     DirectoryInfo parentDirectoryInfo = Directory.CreateTempSubdirectory("devcli-vendor-classifier-");
     try
@@ -240,6 +106,10 @@ public class DevCliConfigVendorPathTests
       await CommitFileAsync(root, "skills/a.cs", "class A {}", "skills");
       string eventPath = await WriteEventAsync(parentDirectoryInfo.FullName, baseSha, await HeadAsync(root));
       string nested = Path.Combine(root, "skills");
+      WriteFile(root, PilotPath, SkillsNonBuildJson);
+      WriteFile(root, LegacyPath, SkillsNonBuildJson);
+      (await PullRequestBuildClassifier.DecideFromRepositoryAsync(nested, "pull_request", eventPath))
+        .RequiresBuild.ShouldBeTrue();
 
       WriteFile(root, VendorPath, SkillsNonBuildJson);
       PullRequestBuildDecision vendorPullRequestBuildDecision =
@@ -247,12 +117,6 @@ public class DevCliConfigVendorPathTests
       vendorPullRequestBuildDecision.RequiresBuild.ShouldBeFalse();
       vendorPullRequestBuildDecision.Message.ShouldStartWith(PullRequestBuildClassifier.SkipMessage);
       vendorPullRequestBuildDecision.Message.ShouldNotContain("Warning:");
-
-      WriteFile(root, PilotPath, ReadmeBuildJson);
-      PullRequestBuildDecision conflictPullRequestBuildDecision =
-        await PullRequestBuildClassifier.DecideFromRepositoryAsync(nested, "pull_request", eventPath);
-      conflictPullRequestBuildDecision.RequiresBuild.ShouldBeFalse();
-      conflictPullRequestBuildDecision.Message.ShouldContain($"{VendorPath} and {PilotPath} both exist and differ");
 
       WriteFile(root, VendorPath, "{ not json");
       PullRequestBuildDecision malformedPullRequestBuildDecision =
@@ -300,7 +164,7 @@ public class DevCliConfigVendorPathTests
         await PullRequestBuildClassifier.DecideFromRepositoryAsync(root, "pull_request", eventPath);
       pullRequestBuildDecision.RequiresBuild.ShouldBeTrue();
       pullRequestBuildDecision.ChangedPaths.ShouldBe([PilotPath, VendorPath], ignoreOrder: true);
-      DevCliConfigLocator.Locate(root).SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Vendor);
+      DevCliConfigLocator.Locate(root).ShouldBe(FullPath(root, VendorPath));
     }
     finally
     {
@@ -323,16 +187,6 @@ public class DevCliConfigVendorPathTests
     string fullPath = FullPath(root, relativePath);
     Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
     File.WriteAllText(fullPath, content);
-  }
-
-  private static async Task<(string Main, string Worktree)> CreateLinkedWorktreeAsync(string parent)
-  {
-    string main = Path.Combine(parent, "main");
-    string worktree = Path.Combine(parent, "linked");
-    await CommitFileAsync(main, "kanban/task.md", "a", "base");
-    CommandOutput worktreeCommandOutput = await GitAsync(main, "worktree", "add", "-b", "task", worktree);
-    worktreeCommandOutput.ExitCode.ShouldBe(0, worktreeCommandOutput.Stderr);
-    return (main, worktree);
   }
 
   private static async Task<string> WriteEventAsync(string directory, string baseSha, string headSha)

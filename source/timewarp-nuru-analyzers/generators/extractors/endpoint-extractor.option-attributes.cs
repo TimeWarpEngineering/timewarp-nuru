@@ -11,7 +11,6 @@
 // - A collection property repeats from its type even when IsRepeated is false.
 // - Repeated-option detection uses ITypeSymbol inspection, not substring matching, which would false-positive
 //   on user types like MyApp.IListManager. string is IEnumerable<char> but is never repeated.
-// - The long-form option name helper must match ExtractOptionFromAttribute.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -111,30 +110,16 @@ internal static partial class EndpointExtractor
     if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)
       return false;
 
-    if (IsCollectionInterface(namedTypeSymbol))
+    if (HandlerExtractor.IsCollectionInterface(namedTypeSymbol))
       return true;
 
     foreach (INamedTypeSymbol interfaceNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
     {
-      if (IsCollectionInterface(interfaceNamedTypeSymbol))
+      if (HandlerExtractor.IsCollectionInterface(interfaceNamedTypeSymbol))
         return true;
     }
 
     return false;
-  }
-
-  private static bool IsCollectionInterface(INamedTypeSymbol namedTypeSymbol)
-  {
-    if (namedTypeSymbol.TypeKind != TypeKind.Interface)
-      return false;
-
-    if (namedTypeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)
-      return true;
-
-    if (namedTypeSymbol.OriginalDefinition.ContainingNamespace?.ToDisplayString() != "System.Collections.Generic")
-      return false;
-
-    return namedTypeSymbol.OriginalDefinition.Name is "IList" or "ICollection";
   }
 
   private static string? GetTypeConstraintFromClrType(string clrTypeName)
@@ -158,54 +143,7 @@ internal static partial class EndpointExtractor
       }
     }
 
-    return clrTypeName switch
-    {
-      "int" or "global::System.Int32" => "int",
-      "long" or "global::System.Int64" => "long",
-      "short" or "global::System.Int16" => "short",
-      "byte" or "global::System.Byte" => "byte",
-      "float" or "global::System.Single" => "float",
-      "double" or "global::System.Double" => "double",
-      "decimal" or "global::System.Decimal" => "decimal",
-      "bool" or "global::System.Boolean" => "bool",
-      "char" or "global::System.Char" => "char",
-      "string" or "global::System.String" => null,
-      "global::System.Guid" or "System.Guid" or "Guid" => "guid",
-      "global::System.DateTime" or "System.DateTime" or "DateTime" => "datetime",
-      "global::System.DateTimeOffset" or "System.DateTimeOffset" or "DateTimeOffset" => "datetimeoffset",
-      "global::System.TimeSpan" or "System.TimeSpan" or "TimeSpan" => "timespan",
-      "sbyte" or "global::System.SByte" => "sbyte",
-      "ushort" or "global::System.UInt16" => "ushort",
-      "uint" or "global::System.UInt32" => "uint",
-      "ulong" or "global::System.UInt64" => "ulong",
-      "global::System.DateOnly" or "System.DateOnly" or "DateOnly" => "dateonly",
-      "global::System.TimeOnly" or "System.TimeOnly" or "TimeOnly" => "timeonly",
-      "global::System.Numerics.BigInteger" or "System.Numerics.BigInteger" or "BigInteger" => "biginteger",
-      "global::System.Uri" or "System.Uri" or "Uri" => "uri",
-      "global::System.Version" or "System.Version" or "Version" => "version",
-      "global::System.IO.FileInfo" or "System.IO.FileInfo" or "FileInfo" => "fileinfo",
-      "global::System.IO.DirectoryInfo" or "System.IO.DirectoryInfo" or "DirectoryInfo" => "directoryinfo",
-      "global::System.Net.IPAddress" or "System.Net.IPAddress" or "IPAddress" => "ipaddress",
-      _ => null
-    };
-  }
-
-  private static string ExtractOptionLongForm(AttributeData attributeData, string propertyName)
-  {
-    string longForm = propertyName.ToLowerInvariant();
-
-    if (attributeData.ConstructorArguments.Length > 0 && attributeData.ConstructorArguments[0].Value is string ctorLongForm)
-      longForm = ctorLongForm.TrimStart('-');
-
-    foreach (KeyValuePair<string, TypedConstant> namedArgumentKeyValuePair in attributeData.NamedArguments)
-    {
-      if (namedArgumentKeyValuePair.Key == "LongName")
-      {
-        longForm = (namedArgumentKeyValuePair.Value.Value as string)?.TrimStart('-') ?? longForm;
-        break;
-      }
-    }
-
-    return longForm;
+    string? constraint = TypeConversionMap.GetConstraint(clrTypeName);
+    return constraint == "string" ? null : constraint;
   }
 }

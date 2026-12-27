@@ -4,12 +4,12 @@
 #endregion
 
 #region Design
-// - Handler descriptors are reported by NuruHandlerAnalyzer when an unsupported handler shape is detected.
+// - Handler descriptors are reported by HandlerValidator when an unsupported handler shape is detected.
 // - Instance-method handlers (H001) are rejected because they capture `this`, which cannot be resolved at
 //   compile time.
 // - Closures (H002) are rejected because captured variables cannot be resolved in generated code.
-// - Handlers may only be lambdas, static methods or local functions (H003); private methods (H004) are not
-//   callable from generated code.
+// - Handlers may be lambdas or accessible static methods (H003). Generated code cannot call
+//   local functions or methods hidden by their own or a containing type’s accessibility (H004).
 // - Handler parameter names must match the route segments (H005) or the generated code does not compile.
 // - Discard parameters (H006) are rejected because the lambda body is inlined and a discard cannot be
 //   referenced.
@@ -26,11 +26,11 @@ internal static partial class DiagnosticDescriptors
   public static readonly DiagnosticDescriptor InstanceMethodNotSupportedDiagnosticDescriptor = new(
     id: "NURU_H001",
     title: "Instance method handler not supported",
-    messageFormat: "Instance method '{0}' cannot be used as handler. Use a lambda, static method, or local function instead.",
+    messageFormat: "Instance method '{0}' cannot be used as handler. Use a lambda or an accessible static method instead.",
     category: HandlerCategory,
     defaultSeverity: DiagnosticSeverity.Error,
     isEnabledByDefault: true,
-    description: "Instance methods capture 'this' which cannot be resolved at compile-time. Use a lambda expression, static method, or local function instead.");
+    description: "Instance methods capture 'this' which cannot be resolved at compile-time. Use a lambda expression or an accessible static method instead.");
 
   public static readonly DiagnosticDescriptor ClosureNotAllowedDiagnosticDescriptor = new(
     id: "NURU_H002",
@@ -44,20 +44,20 @@ internal static partial class DiagnosticDescriptors
   public static readonly DiagnosticDescriptor UnsupportedHandlerExpressionDiagnosticDescriptor = new(
     id: "NURU_H003",
     title: "Unsupported handler expression",
-    messageFormat: "Handler expression of type '{0}' is not supported. Use a lambda, static method, or local function.",
+    messageFormat: "Handler expression of type '{0}' is not supported. Use a lambda or an accessible static method.",
     category: HandlerCategory,
     defaultSeverity: DiagnosticSeverity.Error,
     isEnabledByDefault: true,
-    description: "Only lambda expressions, static methods, and local functions are supported as handlers.");
+    description: "Only lambda expressions and accessible static methods are supported as handlers.");
 
-  public static readonly DiagnosticDescriptor PrivateMethodNotAccessibleDiagnosticDescriptor = new(
+  public static readonly DiagnosticDescriptor InaccessibleHandlerDiagnosticDescriptor = new(
     id: "NURU_H004",
-    title: "Private method handler not accessible",
-    messageFormat: "Private method '{0}' cannot be used as handler. Handler generation will be skipped. Make the method internal or public, or use a lambda expression.",
+    title: "Handler not accessible from generated code",
+    messageFormat: "{0} '{1}' cannot be called from generated code. Use a lambda or a static method accessible from another file in this assembly.",
     category: HandlerCategory,
-    defaultSeverity: DiagnosticSeverity.Warning,
+    defaultSeverity: DiagnosticSeverity.Error,
     isEnabledByDefault: true,
-    description: "Private methods cannot be called from generated handlers. The route will use the delegate invoker instead. To generate a handler, make the method internal or public.");
+    description: "Generated code cannot call local functions. A static handler and all its containing types must be accessible to the generated code.");
 
   public static readonly DiagnosticDescriptor ParameterNameMismatchDiagnosticDescriptor = new(
     id: "NURU_H005",
@@ -103,4 +103,12 @@ internal static partial class DiagnosticDescriptors
     defaultSeverity: DiagnosticSeverity.Error,
     isEnabledByDefault: true,
     description: "Nuru builds the endpoint with new() when an accessible constructor takes no arguments (every parameter optional counts). Otherwise it calls an accessible constructor whose parameters all match, ignoring case, public settable properties that are bound as route parameters or options. An abstract or static type cannot be an endpoint. A type that fails these rules is skipped.");
+
+  public static readonly DiagnosticDescriptor MissingJsonRegistrationDiagnosticDescriptor = new(
+    id: "NURU_H010",
+    title: "Route result has no JSON registration",
+    messageFormat: "Route '{0}' returns '{1}' without a JsonSerializable registration in NuruUserTypesJsonContext. Check that TimeWarp.Nuru.Build runs before compilation.",
+    category: HandlerCategory,
+    defaultSeverity: DiagnosticSeverity.Warning,
+    isEnabledByDefault: true);
 }

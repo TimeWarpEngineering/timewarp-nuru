@@ -95,66 +95,14 @@ Only use hybrid patterns for:
 
 ---
 
-## Directory Structure
+## Sample folders
 
-```
-samples/
-├── fluent/           # 24+ Fluent DSL samples
-│   ├── 01-hello-world/
-│   ├── 02-calculator/
-│   ├── 03-syntax/
-│   ├── 04-async/
-│   ├── 05-pipeline/
-│   ├── 06-testing/
-│   ├── 07-configuration/
-│   ├── 08-type-converters/
-│   ├── 09-repl/
-│   ├── 10-logging/
-│   ├── 11-completion/
-│   └── 12-runtime-di/
-│
-├── endpoints/        # 24+ Endpoint DSL samples
-│   ├── 01-hello-world/
-│   ├── 02-calculator/
-│   ├── 02-calculator-contracts/
-│   ├── 03-syntax/
-│   ├── 04-async/
-│   ├── 05-pipeline/
-│   ├── 06-testing/
-│   ├── 07-configuration/
-│   ├── 08-type-converters/
-│   ├── 09-repl/
-│   ├── 10-logging/
-│   ├── 11-discovery/
-│   ├── 12-completion/
-│   └── 13-runtime-di/
-│
-└── hybrid/           # 5 edge case samples
-    ├── 01-migration/
-    ├── 02-unified-pipeline/
-    └── 03-when-to-mix/
-```
-
----
-
-## Examples Index
-
-| Feature | Fluent | Endpoint |
-|---------|--------|----------|
-| Hello World | `fluent-hello-world-lambda.cs` | `endpoint-hello-world.cs` |
-| Calculator | `fluent-calculator-delegate.cs` | `endpoint-calculator.cs` |
-| Route Syntax | `fluent-syntax-examples.cs` | `endpoint-syntax-examples.cs` |
-| Async | `fluent-async-examples.cs` | `endpoint-async-examples.cs` |
-| Pipeline | `fluent-pipeline-*.cs` (6 files) | `endpoint-pipeline-*.cs` (6 files) |
-| Testing | `fluent-testing-*.cs` (3 files) | `endpoint-testing-*.cs` (3 files) |
-| Configuration | `fluent-configuration-*.cs` (4 files) | `endpoint-configuration-*.cs` (4 files) |
-| Type Converters | `fluent-type-converters-*.cs` (2 files) | `endpoint-type-converters-*.cs` (2 files) |
-| REPL | `fluent-repl-*.cs` (4 files) | `endpoint-repl-*.cs` (4 files) |
-| Logging | `fluent-logging-*.cs` (2 files) | `endpoint-logging-*.cs` (2 files) |
-| Completion | `fluent-completion.cs` | `endpoint-completion.cs` |
-| Runtime DI | `fluent-runtime-di-*.cs` (2 files) | `endpoint-runtime-di-*.cs` (2 files) |
-
----
+- [Endpoints](endpoints/) — class-based commands and handlers
+- [Fluent](fluent/) — inline routes and handlers
+- [Hybrid](hybrid/) — migration and shared pipelines
+- [Configuration](configuration/) — application settings
+- [Editions](editions/) — publish subsets of a CLI
+- [Aspire and OpenTelemetry](aspire-otel/) — tracing and metrics
 
 ## Choosing a DSL
 
@@ -180,7 +128,7 @@ samples/
 
 ## Running Samples
 
-All samples are runfiles (single-file executables):
+Run these examples from the repository root:
 
 ```bash
 # Run any sample
@@ -188,16 +136,16 @@ dotnet run samples/endpoints/01-hello-world/endpoint-hello-world.cs
 dotnet run samples/fluent/01-hello-world/fluent-hello-world-lambda.cs
 
 # Most samples support --help
-dotnet run samples/endpoints/02-calculator/endpoint-calculator.cs -- --help
+dotnet run samples/endpoints/02-calculator/calculator.cs -- --help
 ```
 
 ---
 
 ## Additional Resources
 
-- **Documentation**: See `/docs/` folder
+- **Documentation**: See the [user guides](../documentation/user/overview.md)
 - **API Reference**: Run `dotnet run -- --help` on any sample
-- **Testing**: See `tests/timewarp-nuru-core-tests/`
+- **Testing**: See [Nuru tests](../tests/timewarp-nuru-tests/)
 
 ---
 

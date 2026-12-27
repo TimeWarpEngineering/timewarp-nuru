@@ -204,6 +204,11 @@ public class OperationEndpointDerivationInitializerTests
     argv.ShouldBe(1);
     testTerminal.ErrorContains("--Body is JSON. Pass it with --json-args.").ShouldBeTrue();
 
+    testTerminal.Clear();
+    int bare = await NuruApp.RunAsync(["t508jsonreq", "--Body", "--json-args", """{"Body":{"Name":"ada"}}"""]);
+    bare.ShouldBe(1);
+    testTerminal.ErrorContains("--Body is JSON. Pass it with --json-args.").ShouldBeTrue();
+
     int missing = await NuruApp.RunAsync(["t508jsonreq"]);
     missing.ShouldBe(1);
     testTerminal.ErrorContains("Error: pass --Body via --json-args.").ShouldBeTrue();

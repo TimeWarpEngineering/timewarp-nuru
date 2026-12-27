@@ -51,18 +51,13 @@ Inject `IOptions<T>` or `IConfiguration` directly into handler parameters:
 
 ```csharp
 NuruApp app = NuruApp.CreateBuilder()
-  .Map("db connect")
-    .WithHandler(ConnectToDatabaseAsync)
-    .AsCommand()
+  .Map("db timeout")
+    .WithHandler((IOptions<DatabaseOptions> options) => Console.WriteLine(options.Value.TimeoutSeconds))
+    .AsQuery()
     .Done()
   .Build();
 
-async Task ConnectToDatabaseAsync(IOptions<DatabaseOptions> dbOptions)
-{
-  DatabaseOptions db = dbOptions.Value;
-  Console.WriteLine($"Server: {db.Host}:{db.Port}");
-  Console.WriteLine($"Database: {db.DatabaseName}");
-}
+await app.RunAsync(args);
 ```
 
 An endpoint `Handler` constructor takes `IOptions<T>` the same way. The section is `[ConfigurationKey]`,
@@ -132,41 +127,17 @@ public class DatabaseOptionsValidator : IValidateOptions<DatabaseOptions>
 }
 ```
 
-The generator automatically detects validators and runs them at startup. Invalid configuration throws `OptionsValidationException` during `Build()` (fail-fast behavior).
-
-### Using DataAnnotations
-
-For simpler validation, use DataAnnotations with `ConfigureServices`:
-
-```csharp
-public class DatabaseOptions
-{
-  [Required]
-  public string ConnectionString { get; set; } = string.Empty;
-
-  [Range(1, 300)]
-  public int TimeoutSeconds { get; set; } = 30;
-}
-
-NuruApp app = NuruApp.CreateBuilder()
-  .ConfigureServices((services, config) =>
-  {
-    services.AddOptions<DatabaseOptions>()
-      .Bind(config.GetSection("Database"))
-      .ValidateDataAnnotations()
-      .ValidateOnStart();
-  })
-  .Build();
-```
+When Nuru binds `IOptions<DatabaseOptions>` for a handler, it runs the validator before calling the handler.
+A missing connection string or a timeout outside 1–300 seconds causes an `OptionsValidationException`.
+Validation happens when the command runs, not during `Build()`.
 
 ## Dependency Injection
 
-### ConfigureServices Overloads
+### Registering services
 
 Register services using `ConfigureServices`:
 
 ```csharp
-// When you don't need configuration access
 NuruApp app = NuruApp.CreateBuilder()
   .ConfigureServices(services =>
   {
@@ -174,22 +145,13 @@ NuruApp app = NuruApp.CreateBuilder()
     services.AddScoped<IRepository, Repository>();
   })
   .Build();
-
-// When you need access to configuration
-NuruApp app = NuruApp.CreateBuilder()
-  .ConfigureServices((services, config) =>
-  {
-    // Configure<T> needs .UseMicrosoftDependencyInjection(). Source-generated DI reports NURU052 and does not run it.
-    services.Configure<DatabaseOptions>(config.GetSection("Database"));
-
-    string? environment = config["Environment"];
-    if (environment == "Development")
-      services.AddSingleton<INotificationService, ConsoleNotificationService>();
-    else
-      services.AddSingleton<INotificationService, EmailNotificationService>();
-  })
-  .Build();
 ```
+
+The `ConfigureServices` callback takes only the service collection. Call `AddConfiguration()`
+and inject `IOptions<DatabaseOptions>` or `IConfiguration` into the handler.
+With `UseMicrosoftDependencyInjection()`, Nuru does not register `IConfiguration` for services.
+Pass the settings a service needs from the [handler](#using-options-in-handlers) to the service method.
+For validation, use [`IValidateOptions<T>`](#configuration-validation) as shown above.
 
 ### Service Lifetimes
 
@@ -269,5 +231,5 @@ Example `myapp.settings.json`:
 
 ## See Also
 
-- [samples/09-configuration/](../../../samples/09-configuration/) - Complete working examples
+- [samples/endpoints/07-configuration/](../../../samples/endpoints/07-configuration/) - Complete working examples
 - [Builder API](../reference/builder-api.md) - ConfigureServices reference

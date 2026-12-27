@@ -607,18 +607,15 @@ builder.Map("deploy --verbose")
 
 ### EnableCompletion()
 
-Enable dynamic completion and optionally register custom completion sources:
+Enable dynamic completion and optionally register custom completion sources. Nuru uses the executable name detected at run time.
 
 ```csharp
-public static TBuilder EnableCompletion<TBuilder>(
-    this TBuilder builder,
-    string? appName = null,
+public static NuruAppBuilder EnableCompletion(
+    this NuruAppBuilder builder,
     Action<CompletionSourceRegistry>? configure = null)
-    where TBuilder : NuruAppBuilder
 ```
 
 **Parameters:**
-- `appName` (optional): Application name for completion functions. Defaults to executable name.
 - `configure` (optional): Action to register custom completion sources.
 
 **Example:**
@@ -647,10 +644,9 @@ NuruApp.CreateBuilder()
 
 - **[Same CLI, every shell](../../posts/blogs/2026-10-18-same-cli-every-shell.md)** - Walkthrough with video: install completion in bash, zsh, fish and PowerShell from one app, every command included
 - **[Custom Completion Sources](custom-completion-sources.md)** - `ICompletionSource` registration and `CompletionDirective` flags
-- **[Getting Started](../getting-started.md#shell-completion-tab-completion)** - Quick setup guide
-- **[Shell Completion Example](../../../samples/shell-completion-example/)** - Complete working example
-- **[Task 026: Dynamic Completion](../../../kanban/backlog/026-dynamic-shell-completion-optional.md)** - Optional runtime-computed completions
+- **[Shell Completion Example](../../../samples/endpoints/11-completion/)** - Complete working example
+- **[Task 026: Dynamic Completion](../../../kanban/done/026-dynamic-shell-completion-optional/task.md)** - Optional runtime-computed completions
 
 ## Learn More
 
-- **Sample Application:** [samples/shell-completion-example/](../../../samples/shell-completion-example/)
+- **Sample Application:** [samples/endpoints/11-completion/](../../../samples/endpoints/11-completion/)

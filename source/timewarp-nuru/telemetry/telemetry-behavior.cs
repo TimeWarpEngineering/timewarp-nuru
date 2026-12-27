@@ -7,6 +7,7 @@
 // setup subscribes to. UseTelemetry registers it as the outermost behavior exactly once, so
 // every command span encloses the other behaviors. Failures record error.type only, never the
 // message: exception text can embed argv or secrets and must not leave the process over OTLP.
+// Count each invocation before dispatch so failed commands contribute to both invocations and errors.
 // Static instruments are shared across calls. Only a command without an ambient activity reads TRACEPARENT.
 // Adding AddBehavior(typeof(TelemetryBehavior)) on top of UseTelemetry does not create a second span. The
 // span is a child of Activity.Current when the caller has one. OTLP sinks must still be trusted (see
@@ -48,6 +49,7 @@ public sealed class TelemetryBehavior : INuruBehavior
     activity?.SetTag("command.type", behaviorContext.CommandTypeName);
     activity?.SetTag("command.name", behaviorContext.CommandName);
 
+    CommandsInvokedCounter.Add(1, new KeyValuePair<string, object?>("command", behaviorContext.CommandName));
     Stopwatch stopwatch = Stopwatch.StartNew();
 
     try
@@ -57,7 +59,6 @@ public sealed class TelemetryBehavior : INuruBehavior
       stopwatch.Stop();
       activity?.SetStatus(ActivityStatusCode.Ok);
 
-      CommandsInvokedCounter.Add(1, new KeyValuePair<string, object?>("command", behaviorContext.CommandName));
       CommandDurationHistogram.Record(stopwatch.Elapsed.TotalMilliseconds,
         new KeyValuePair<string, object?>("command", behaviorContext.CommandName),
         new KeyValuePair<string, object?>("status", "ok"));

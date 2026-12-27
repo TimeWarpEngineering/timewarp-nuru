@@ -154,7 +154,7 @@ public class CapabilitiesRoundtripTests
     capabilitiesResponse.Endpoints.Count.ShouldBeGreaterThan(0);
     AssertStandardInvocation(capabilitiesResponse.Invocation);
 
-    EndpointCapability greetEndpointCapability = capabilitiesResponse.Endpoints.First(e => e.Pattern.Contains("greet"));
+    EndpointCapability greetEndpointCapability = capabilitiesResponse.Endpoints.First(endpointCapability => endpointCapability.Pattern.Contains("greet"));
     greetEndpointCapability.Kind.ShouldBe(EndpointKind.Query);
     greetEndpointCapability.Description.ShouldBe("Greet someone");
     greetEndpointCapability.Parameters.Count.ShouldBe(1);
@@ -168,7 +168,7 @@ public class CapabilitiesRoundtripTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy --env {env}").WithHandler((DeployEnvironment env) => $"Deploying to {env}").Done()
+      .Map("deploy --env {deployEnvironment}").WithHandler((DeployEnvironment deployEnvironment) => $"Deploying to {deployEnvironment}").Done()
       .Build();
 
     await nuruApp.RunAsync(["--capabilities"]);
@@ -177,7 +177,7 @@ public class CapabilitiesRoundtripTests
     CapabilitiesResponse? capabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(output, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     capabilitiesResponse.ShouldNotBeNull();
-    EndpointCapability deployEndpointCapability = capabilitiesResponse.Endpoints.First(e => e.Pattern.Contains("deploy"));
+    EndpointCapability deployEndpointCapability = capabilitiesResponse.Endpoints.First(endpointCapability => endpointCapability.Pattern.Contains("deploy"));
     deployEndpointCapability.Options.Count.ShouldBe(1);
 
     OptionCapability envOptionCapability = deployEndpointCapability.Options[0];
@@ -203,7 +203,7 @@ public class CapabilitiesRoundtripTests
     CapabilitiesResponse? capabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(output, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     capabilitiesResponse.ShouldNotBeNull();
-    EndpointCapability greetEndpointCapability = capabilitiesResponse.Endpoints.First(e => e.Pattern.Contains("greet"));
+    EndpointCapability greetEndpointCapability = capabilitiesResponse.Endpoints.First(endpointCapability => endpointCapability.Pattern.Contains("greet"));
     greetEndpointCapability.Parameters[0].AllowedValues.ShouldBeNull("String parameter should not have AllowedValues");
 
     await Task.CompletedTask;

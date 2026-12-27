@@ -13,9 +13,8 @@ attempt to restate the convention itself — only what is actually implemented h
 
 - **Version SSOT:** `<Version>` in `source/Directory.Build.props`. There is no
   MinVer, no CI-injected version, and no per-project version overrides.
-- **Repo config:** `dev.jsonc` in this guide means the file DevCli discovers:
-  `.tools/timewarp/dev-cli/dev.jsonc`, else the pilot `.tools/devcli/dev.jsonc`, else the
-  legacy `.timewarp/dev.jsonc`. See
+- **Repo config:** In this guide, `dev.jsonc` means `.tools/timewarp/dev-cli/dev.jsonc`.
+  DevCli reads only this path. See
   [dev-config.md](../../../source/timewarp-nuru-devcli/dev-config.md).
 - **One version, lockstep.** Every packable project in the repo shares that single
   version and releases together. The packable set is never hand-maintained: it is
@@ -38,16 +37,20 @@ attempt to restate the convention itself — only what is actually implemented h
 ### 1. Bump the version and merge to master
 
 Open a PR that changes `<Version>` in `source/Directory.Build.props` (it may ride a
-feature PR or stand alone). Once it merges to master, the `push` event runs
-`workflow.yml` in **merge** mode: `dev workflow` executes
-`clean → build → verify-samples → test`; on success the `Packages-{run_number}`
-`.nupkg` artifact is uploaded (`GeneratePackageOnBuild` produces the nupkgs
-during Build). Upload is green-`master` only — not PRs, failed runs, probe, or
-release-mode (458-002 already downloaded those bytes). `if-no-files-found:
-error` fails the job if the nupkgs are missing. After upload, older
-`Packages-*` artifacts are deleted, keeping the two newest (`retention-days: 7`
-is the backstop). This is the CI-tested artifact a later release will promote —
-nothing is published yet.
+feature PR or stand alone). The push to master starts `workflow.yml`. A full run
+executes four jobs in parallel, each with its own `dev workflow --stage` value:
+`build`, `samples`, `test-multi` and `test-standalone`. The build job produces the
+NuGet packages through `GeneratePackageOnBuild`.
+
+When the green key matches a successful run, CI can reuse its validation.
+A `pack-only` run executes just the build job. A `skip` runs no stage jobs and
+still checks attestation. On master it carries forward the packages from an
+earlier green master run with the same key. A release can therefore promote
+packages built at an earlier commit.
+
+After a successful master run, the `ci` job uploads the new or carried packages
+as `Packages-{run_number}`. Missing packages fail the upload. CI keeps the two
+newest `Packages-*` artifacts for up to seven days. Publication happens at release.
 
 ### 2. Cut the release with `dev release`
 
@@ -73,7 +76,8 @@ failure aborts with an operator-facing reason and a nonzero exit code:
    `checkVersionConfig.packages` when configured, else the derived `IsPackable`
    set (`dev release` has no `--package` override — that flag exists only on
    the standalone `check-version` command), and applies a **stricter**
-   verdict than `check-version` itself: **None** published passes; **All**
+   verdict than `check-version` itself. **Behind** aborts if any selected package
+   has a higher version on a declared feed. Otherwise **None** published passes. **All**
    published aborts ("bump the version"); **Partial** also **aborts** here — at
    this point in `dev release` guard 6 has already confirmed no `v{Version}` tag
    exists yet, so a `Partial` result can only mean an *untagged* prior push (an old
@@ -124,12 +128,16 @@ failure aborts with an operator-facing reason and a nonzero exit code:
    ```
 
    Refusal: **"release target `<sha12>` is not attested (`<status>`) — refusing
-   before the tag"**, followed by the target commit, its tree, the status
-   (`NoNote`, `RefMissing`, `BadSignature`, `TreeMismatch`, `ParseFailure`,
+   before the tag"**. If the notes fetch fails and no local note is available,
+   the headline instead says **"release target `<sha12>` could not be verified
+   because fetching attestation notes failed (FetchFailed) — refusing before the tag"**.
+   The block includes the target commit, its tree, the status
+   (`FetchFailed`, `NoNote`, `RefMissing`, `BadSignature`, `TreeMismatch`, `ParseFailure`,
    `UnknownKey`, `VerifierUnavailable`) and the remedy:
 
    | Status | Remedy |
    |---|---|
+   | `FetchFailed` | Check the first Git error line and access to `origin`, then rerun `dev release`. |
    | `UnknownKey` | Update `TimeWarp.Nuru.DevCli` so its key registry knows the note's `key_id`. |
    | `VerifierUnavailable` | Install `openssl`. |
    | any other, target is `HEAD` | `git pull --ff-only`, `ganda repo attest` (it pushes the notes ref), rerun `dev release`. |
@@ -194,9 +202,11 @@ distinct failure class:
   verify on the same tree before tagging, so this gate should only trip when the
   mode or the notes ref changed after `dev release` ran.
 
-**Step 2/6 — Check Version.** Runs the standalone `check-version` gate directly
-(not the stricter `ReleaseGuard.CheckPublishState` guard 7 uses) — here `None` and
-`Partial` both proceed, only `All` aborts, **"version already released."** `Partial`
+**Step 2/6 — Check Version.** The release job calls `CheckVersionService`.
+`Behind` aborts before any resume or symbol retry. A failed lookup or an empty
+package set also stops the job. `All` aborts with "version already released"
+unless the tag pins this version for a symbol retry. `None` and `Partial`
+both proceed. `Partial`
 is safe to let through at this point because the tag was already created and
 pushed back in `dev release` step 3, so the tag-pin check in Step 1/6 above has
 already pinned this run to the same commit the earlier partial push used.
@@ -291,7 +301,10 @@ mismatch," not a silent mixed-commit publish.
 
 ### Partial-publish resume
 
-If an earlier attempt pushed some but not all packages under one version (`check-
+Once any selected package has a higher version on a declared feed, `Behind`
+blocks both partial-publish resumes and symbol retries, even at the tagged commit.
+
+Otherwise, if an earlier attempt pushed some but not all packages under one version (`check-
 version`'s `Partial` state — some packages already on NuGet.org, some not), the gate
 passes with a warning and the run resumes: `--skip-duplicate` no-ops the
 already-published packages and pushes only the rest. This is safe only when the

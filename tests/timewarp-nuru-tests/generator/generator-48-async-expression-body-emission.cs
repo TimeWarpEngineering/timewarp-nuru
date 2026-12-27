@@ -21,6 +21,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen48AsyncExpressionBodyEmission
 {
   using Microsoft.CodeAnalysis;
   using Microsoft.CodeAnalysis.CSharp;
+  using Microsoft.CodeAnalysis.Diagnostics;
   using TimeWarp.Nuru.Generators;
 
   [TestTag("generator")]
@@ -28,6 +29,22 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen48AsyncExpressionBodyEmission
   {
     [ModuleInitializer]
     internal static void Register() => RegisterTests<AsyncExpressionBodyEmissionTests>();
+
+    private sealed class MediatorOptionsProvider : AnalyzerConfigOptionsProvider
+    {
+      public override AnalyzerConfigOptions GlobalOptions { get; } = new MediatorOptions();
+      public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
+      public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
+
+      private sealed class MediatorOptions : AnalyzerConfigOptions
+      {
+        public override bool TryGetValue(string key, out string value)
+        {
+          value = "true";
+          return key == "build_property.TimeWarpMediatorGenerator";
+        }
+      }
+    }
 
     private static string GenerateForHandler(string handler, string terminal = ".AsQuery()")
     {
@@ -63,6 +80,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen48AsyncExpressionBodyEmission
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
       GeneratorDriverRunResult generatorDriverRunResult = CSharpGeneratorDriver.Create(new NuruGenerator())
+        .WithUpdatedAnalyzerConfigOptions(new MediatorOptionsProvider())
         .RunGenerators(cSharpCompilation)
         .GetRunResult();
 

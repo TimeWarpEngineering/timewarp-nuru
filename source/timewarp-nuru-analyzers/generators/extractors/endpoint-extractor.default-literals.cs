@@ -13,6 +13,9 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
+  internal static string? ParameterDefaultLiteral(IParameterSymbol parameterSymbol) =>
+    ParameterDefault(parameterSymbol, parameterSymbol.Type).Code;
+
   private static PropertyDefault ParameterDefault(IParameterSymbol parameterSymbol, ITypeSymbol propertyTypeSymbol)
   {
     if (!parameterSymbol.HasExplicitDefaultValue)
@@ -22,6 +25,11 @@ internal static partial class EndpointExtractor
     if (value is not null
         && UnwrapNullableType(propertyTypeSymbol) is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumNamedTypeSymbol)
     {
+      if (MatchingEnumMember(enumNamedTypeSymbol, value) is { } fieldSymbol)
+      {
+        return new PropertyDefault(fieldSymbol.ToDisplayString(FullyQualifiedMemberSymbolDisplayFormat), fieldSymbol.Name);
+      }
+
       return new PropertyDefault(FormatEnumCast(enumNamedTypeSymbol, value), EnumDisplay(enumNamedTypeSymbol, value));
     }
 
@@ -41,8 +49,8 @@ internal static partial class EndpointExtractor
 
   private static string EnumDisplay(INamedTypeSymbol enumNamedTypeSymbol, object value)
   {
-    if (MatchingEnumMemberName(enumNamedTypeSymbol, value) is { } memberName)
-      return memberName;
+    if (MatchingEnumMember(enumNamedTypeSymbol, value) is { } fieldSymbol)
+      return fieldSymbol.Name;
 
     if (FlagsMemberNames(enumNamedTypeSymbol, value) is { } flagNames)
       return flagNames;
@@ -85,7 +93,7 @@ internal static partial class EndpointExtractor
     return string.Join(", ", names);
   }
 
-  private static string? MatchingEnumMemberName(INamedTypeSymbol enumNamedTypeSymbol, object? value)
+  private static IFieldSymbol? MatchingEnumMember(INamedTypeSymbol enumNamedTypeSymbol, object? value)
   {
     if (value is null)
       return null;
@@ -96,7 +104,7 @@ internal static partial class EndpointExtractor
         continue;
 
       if (EnumBitsEqual(fieldSymbol.ConstantValue, value))
-        return fieldSymbol.Name;
+        return fieldSymbol;
     }
 
     return null;
@@ -111,36 +119,19 @@ internal static partial class EndpointExtractor
   private static string IntegralDisplay(object? value)
   {
     object? unwrapped = UnwrapEnumBox(value);
-    return unwrapped switch
-    {
-      byte number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      sbyte number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      short number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      ushort number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      int number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      uint number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      long number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      ulong number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      _ => "0"
-    };
+    return unwrapped is IFormattable formattable
+      ? formattable.ToString(null, global::System.Globalization.CultureInfo.InvariantCulture)
+      : "0";
   }
 
-  private static string FormatIntegralLiteral(object? value)
-  {
-    object? unwrapped = UnwrapEnumBox(value);
-    return unwrapped switch
+  private static string FormatIntegralLiteral(object? value) =>
+    IntegralDisplay(value) + (UnwrapEnumBox(value) switch
     {
-      byte number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      sbyte number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      short number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      ushort number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      int number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
-      uint number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture) + "u",
-      long number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture) + "L",
-      ulong number => number.ToString(global::System.Globalization.CultureInfo.InvariantCulture) + "UL",
-      _ => "0"
-    };
-  }
+      uint => "u",
+      long => "L",
+      ulong => "UL",
+      _ => ""
+    });
 
   private static object? UnwrapEnumBox(object? value)
   {
@@ -211,15 +202,5 @@ internal static partial class EndpointExtractor
     }
 
     return text + suffix;
-  }
-
-  private static string? ExtractPropertyDefaultValue(PropertyDeclarationSyntax propertyDeclarationSyntax)
-  {
-    if (propertyDeclarationSyntax.Initializer?.Value is { } initializerValueExpressionSyntax)
-    {
-      return initializerValueExpressionSyntax.ToString();
-    }
-
-    return null;
   }
 }

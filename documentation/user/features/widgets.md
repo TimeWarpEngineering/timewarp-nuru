@@ -550,7 +550,4 @@ terminal.WriteTable(t => t
 ## See Also
 
 - [Terminal Abstractions](terminal-abstractions.md) - ITerminal interface and colored output
-- [Testing Samples](../../../samples/testing/) - Complete testing examples
-- [Rule Widget Demo](../../../samples/terminal/rule-widget.cs) - Rule widget examples
-- [Panel Widget Demo](../../../samples/terminal/panel-widget.cs) - Panel widget examples
-- [Table Widget Demo](../../../samples/terminal/table-widget.cs) - Table widget examples
+- [Testing Samples](../../../samples/endpoints/06-testing/) - Complete testing examples

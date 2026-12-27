@@ -189,20 +189,12 @@ internal static partial class JsonArgsEmitter
     return id + "_" + n;
   }
 
-  private static string[] GroupWords(RouteDefinition routeDefinition)
-  {
-    if (string.IsNullOrEmpty(routeDefinition.GroupPrefix))
-      return [];
-
-    return routeDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-  }
-
-  private static int ReservedAfter(List<SegmentDefinition> segments, int index, bool aliasMode)
+  private static int ReservedAfter(List<SegmentDefinition> segments, int index)
   {
     int count = 0;
     for (int i = index + 1; i < segments.Count; i++)
     {
-      if (!aliasMode && segments[i] is LiteralDefinition)
+      if (segments[i] is LiteralDefinition)
         count++;
 
       if (segments[i] is EndOfOptionsSeparatorDefinition)
@@ -210,23 +202,6 @@ internal static partial class JsonArgsEmitter
     }
 
     return count;
-  }
-
-  private static string FlagCondition(OptionDefinition optionDefinition)
-  {
-    string? longCheck = optionDefinition.LongForm is not null
-      ? $"routeArgs[__i] == \"--{Escape(optionDefinition.LongForm)}\""
-      : null;
-    string? shortCheck = optionDefinition.ShortForm is not null
-      ? $"routeArgs[__i] == \"-{Escape(optionDefinition.ShortForm)}\""
-      : null;
-    return (longCheck, shortCheck) switch
-    {
-      (not null, not null) => $"{longCheck} || {shortCheck}",
-      (not null, null) => longCheck,
-      (null, not null) => shortCheck!,
-      _ => "false"
-    };
   }
 
   private static string Escape(string value) => EmitterStringUtils.EscapeForStringLiteral(value);

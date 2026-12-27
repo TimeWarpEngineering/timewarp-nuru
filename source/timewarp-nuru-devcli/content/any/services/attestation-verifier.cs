@@ -88,7 +88,7 @@
 //      caller shells out to `openssl pkeyutl -verify -rawin` with these
 //      three byte blobs and maps exit 0/nonzero to Valid/BadSignature.)
 //
-// Valid, RefMissing, BadSignature, and VerifierUnavailable are NEVER
+// Valid, RefMissing, FetchFailed, BadSignature, and VerifierUnavailable are NEVER
 // produced by Evaluate — they are orchestration-layer outcomes recorded by
 // the caller once it has (a) established whether the notes ref exists at
 // all remotely (RefMissing) and (b) actually shelled out to openssl
@@ -129,6 +129,8 @@ internal enum AttestationVerificationStatus
   Valid,
 
   RefMissing,
+
+  FetchFailed,
 
   NoNote,
 

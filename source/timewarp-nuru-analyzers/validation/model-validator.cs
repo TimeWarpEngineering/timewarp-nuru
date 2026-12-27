@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// - Validators run in a fixed order: overlap, REPL default route (R004), reserved json-args (R005), unknown
+// - Validators run in a fixed order: overlap, REPL conflicts (R004, R006), reserved json-args (R005), unknown
 //   type constraint (S010), service validation, then extension-method validation (NURU052).
 // - Extension-method validation runs only when extension method calls were detected during service
 //   extraction.
@@ -13,6 +13,22 @@ namespace TimeWarp.Nuru.Validation;
 
 internal static class ModelValidator
 {
+  public static ImmutableArray<RouteDefinition> ValidatePatterns(
+    IEnumerable<RouteDefinition> routes,
+    IReadOnlyDictionary<string, Location> routeLocations,
+    List<Diagnostic> diagnostics)
+  {
+    ImmutableArray<RouteDefinition>.Builder validRoutesBuilder = ImmutableArray.CreateBuilder<RouteDefinition>();
+    foreach (RouteDefinition routeDefinition in routes)
+    {
+      RoutePatternValidator routePatternValidator = new(RouteLocationLookup.FindOrNone(routeDefinition, routeLocations), diagnostics);
+      if (routePatternValidator.IsValid(routeDefinition))
+        validRoutesBuilder.Add(routeDefinition);
+    }
+
+    return validRoutesBuilder.ToImmutable();
+  }
+
   public static ImmutableArray<Diagnostic> Validate(
     AppModel appModel,
     IReadOnlyDictionary<string, Location> routeLocations,

@@ -1,10 +1,11 @@
 #!/usr/bin/env -S dotnet --
 
 #region Purpose
-// Pins that the runtime type converter rejects undefined enum values, for plain and [Flags] enums.
+// Pins that generated route binding rejects undefined enum values, for plain and [Flags] enums.
 #endregion
 
 #region Design
+// Normal (10) and High (20) would otherwise combine to Critical (30).
 // Numeric input is rejected for [Flags] enums even when the number equals a defined combination (3 equals
 // ReadWrite); a valid integer that maps to no defined member is rejected for plain enums.
 #endregion
@@ -39,6 +40,23 @@ public class EnumUndefinedValueTests
     Write = 2,
     Execute = 4,
     ReadWrite = 3
+  }
+
+  public static async Task Should_reject_plain_enum_names_that_combine_to_a_defined_member()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("set-priority {priority:Priority}")
+        .WithHandler((Priority priority) => $"priority:{priority}")
+        .AsCommand()
+        .Done()
+      .Build();
+
+    int exitCode = await nuruApp.RunAsync(["set-priority", "Normal,High"]);
+
+    exitCode.ShouldBe(1);
+    testTerminal.ErrorContains("Error").ShouldBeTrue();
   }
 
   public static async Task Should_reject_undefined_numeric_enum_value_positional()
@@ -184,8 +202,8 @@ public class EnumUndefinedValueTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("grant --perm {perm:FilePermissions}")
-        .WithHandler((FilePermissions perm) => $"perm:{perm}")
+      .Map("grant --perm {filePermissions:FilePermissions}")
+        .WithHandler((FilePermissions filePermissions) => $"perm:{filePermissions}")
         .AsCommand()
         .Done()
       .Build();
@@ -201,8 +219,8 @@ public class EnumUndefinedValueTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("grant --perm {perm:FilePermissions}")
-        .WithHandler((FilePermissions perm) => $"perm:{perm}")
+      .Map("grant --perm {filePermissions:FilePermissions}")
+        .WithHandler((FilePermissions filePermissions) => $"perm:{filePermissions}")
         .AsCommand()
         .Done()
       .Build();
@@ -218,8 +236,8 @@ public class EnumUndefinedValueTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("grant --perm {perm:FilePermissions}")
-        .WithHandler((FilePermissions perm) => $"perm:{perm}")
+      .Map("grant --perm {filePermissions:FilePermissions}")
+        .WithHandler((FilePermissions filePermissions) => $"perm:{filePermissions}")
         .AsCommand()
         .Done()
       .Build();
@@ -235,8 +253,8 @@ public class EnumUndefinedValueTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("grant --perm {perm:FilePermissions}")
-        .WithHandler((FilePermissions perm) => $"perm:{perm}")
+      .Map("grant --perm {filePermissions:FilePermissions}")
+        .WithHandler((FilePermissions filePermissions) => $"perm:{filePermissions}")
         .AsCommand()
         .Done()
       .Build();
@@ -252,8 +270,8 @@ public class EnumUndefinedValueTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("grant --perm {perm:FilePermissions}")
-        .WithHandler((FilePermissions perm) => $"perm:{perm}")
+      .Map("grant --perm {filePermissions:FilePermissions}")
+        .WithHandler((FilePermissions filePermissions) => $"perm:{filePermissions}")
         .AsCommand()
         .Done()
       .Build();
@@ -269,8 +287,8 @@ public class EnumUndefinedValueTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("grant --perm {perm:FilePermissions}")
-        .WithHandler((FilePermissions perm) => $"perm:{perm}")
+      .Map("grant --perm {filePermissions:FilePermissions}")
+        .WithHandler((FilePermissions filePermissions) => $"perm:{filePermissions}")
         .AsCommand()
         .Done()
       .Build();
@@ -285,8 +303,8 @@ public class EnumUndefinedValueTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("grant --perm {perm:FilePermissions}")
-        .WithHandler((FilePermissions perm) => $"perm:{perm}")
+      .Map("grant --perm {filePermissions:FilePermissions}")
+        .WithHandler((FilePermissions filePermissions) => $"perm:{filePermissions}")
         .AsCommand()
         .Done()
       .Build();

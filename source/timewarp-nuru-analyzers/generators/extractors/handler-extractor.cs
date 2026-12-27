@@ -103,8 +103,7 @@ internal static partial class HandlerExtractor
           typeName: typeName,
           segmentName: paramName.ToLowerInvariant(),
           isOptional: parameterSyntax.Default is not null,
-          defaultValue: parameterSyntax.Default?.Value.ToString(),
-          requiresConversion: typeName != "global::System.String"));
+          defaultValue: parameterSyntax.Default?.Value.ToString()));
       }
     }
 
@@ -247,8 +246,7 @@ internal static partial class HandlerExtractor
             typeName: typeName,
             segmentName: paramName.ToLowerInvariant(),
             isOptional: parameterSyntax.Default is not null,
-            defaultValue: parameterSyntax.Default?.Value.ToString(),
-            requiresConversion: typeName != "global::System.String"));
+            defaultValue: parameterSyntax.Default?.Value.ToString()));
         }
       }
     }

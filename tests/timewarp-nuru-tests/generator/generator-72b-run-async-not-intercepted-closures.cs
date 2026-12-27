@@ -9,9 +9,9 @@
 #endregion
 
 #region Design
-// Roslyn-hosted like generator-69, so the CI multi-mode assembly excludes it (CS0433) and it runs
-// standalone. Assertions read the generator diagnostics and the compile errors of the output.
-// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// This Roslyn test runs standalone. See tests/ci-tests/Directory.Build.props for the multi-mode CS0433 conflict.
+// Assertions read the generator diagnostics and the compile errors of the output.
+// The reference filter mirrors a consumer build, which loads TimeWarp.Nuru.Analyzers as an analyzer only.
 // When a lambda assigns a captured local and then runs it, its own interpretation binds that call; the outer walk must not bind it too (CS9153).
 // An inner lambda runs after the outer method assigns a later app, so binding it to the earlier one runs the wrong app; likewise an argument runs while app is still the earlier one.
 // A null initializer, null!, (null), default!, a cast of null and a later app = null! hold no app, so the one Build() assignment still traces the closure call.
@@ -255,6 +255,66 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
 
       generatorRun.GeneratorDiagnostics.ShouldContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error, Describe(generatorRun.GeneratorDiagnostics));
       I001(generatorRun).ShouldBeEmpty(Describe(generatorRun.GeneratorDiagnostics));
+
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_not_add_a_warning_to_an_endpoint_error()
+    {
+      const string Source = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using TimeWarp.Mediator;
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder().DiscoverEndpoints().Build();
+        return await app.RunAsync(["gen72-work"]);
+
+        public interface IMissingService { }
+
+        [NuruRoute("gen72-work")]
+        public sealed class Work : IQuery<string>
+        {
+          public sealed class Handler(IMissingService service) : IRequestHandler<Work, string>
+          {
+            public ValueTask<string> Handle(Work query, CancellationToken cancellationToken)
+              => ValueTask.FromResult(service.ToString()!);
+          }
+        }
+        """;
+
+      GeneratorRun generatorRun = Run(Source);
+
+      generatorRun.GeneratorDiagnostics.ShouldContain(static diagnostic => diagnostic.Id == "NURU050", Describe(generatorRun.GeneratorDiagnostics));
+      I001(generatorRun).ShouldBeEmpty(Describe(generatorRun.GeneratorDiagnostics));
+
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_count_logging_from_an_excluded_app()
+    {
+      const string Source = """
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Logging;
+        using TimeWarp.Nuru;
+
+        NuruApp broken = NuruApp.CreateBuilder()
+          .ConfigureServices(s => s.AddLogging())
+          .Map("gen72-work {").WithHandler(() => "work").AsCommand().Done()
+          .Build();
+        await broken.RunAsync(args);
+        NuruApp valid = NuruApp.CreateBuilder()
+          .Map("gen72-log").WithHandler((ILogger<Category> logger) => "ok").AsCommand().Done()
+          .Build();
+        return await valid.RunAsync(args);
+
+        public sealed class Category { }
+        """;
+
+      GeneratorRun generatorRun = Run(Source);
+
+      generatorRun.GeneratorDiagnostics.ShouldContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error, Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }

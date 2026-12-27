@@ -3,120 +3,52 @@
 #endregion
 
 #region Design
-// - Binding name derivation must pick the same name as the segment path, which reports NURU_A005.
+// - Bind the extracted segment directly so defaults, option names and types are resolved once.
 // - A referenced-assembly bool documented [DefaultValue(true)] cannot be a flag either; its compiled
 //   initializer still runs when the caller omits it.
-// - Group options stay on ExtractGroupOptionBindingsFromBaseClasses.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  private static ImmutableArray<ParameterBinding> BuildPropertyBindings(
-    INamedTypeSymbol classNamedTypeSymbol,
-    bool hasOperation,
-    Compilation? compilation,
-    CancellationToken cancellationToken)
+  private static PropertySegment BindProperty(IPropertySymbol propertySymbol, SegmentDefinition segmentDefinition)
   {
-    ImmutableArray<ParameterBinding>.Builder propertyBindingsBuilder = ImmutableArray.CreateBuilder<ParameterBinding>();
+    if (propertySymbol.SetMethod is null)
+      return new(segmentDefinition, null);
 
-    foreach (IPropertySymbol propertySymbol in classNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
+    string name = propertySymbol.Name;
+    ParameterBinding parameterBinding = segmentDefinition switch
     {
-      if (propertySymbol.SetMethod is null && propertySymbol.IsReadOnly)
-        continue;
-
-      foreach (AttributeData attributeData in propertySymbol.GetAttributes())
-      {
-        if (IsMetadataAttribute(attributeData, ParameterAttributeMetadataName))
-        {
-          string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-          bool isCatchAll = attributeData.NamedArguments.Any(keyValuePair =>
-            keyValuePair.Key == "IsCatchAll" && keyValuePair.Value.Value is true);
-
-          string segmentName = ParameterSegmentName(attributeData, propertySymbol, diagnosticsBuilder: null);
-          if (isCatchAll)
-          {
-            propertyBindingsBuilder.Add(ParameterBinding.FromCatchAll(
-              parameterName: propertySymbol.Name,
-              typeName: typeName,
-              segmentName: segmentName));
-          }
-          else
-          {
-            propertyBindingsBuilder.Add(ParameterBinding.FromParameter(
-              parameterName: propertySymbol.Name,
-              typeName: typeName,
-              segmentName: segmentName,
-              isOptional: propertySymbol.NullableAnnotation == NullableAnnotation.Annotated,
-              requiresConversion: typeName != "global::System.String"));
-          }
-
-          break;
-        }
-
-        if (IsMetadataAttribute(attributeData, OptionAttributeMetadataName))
-        {
-          string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-          string optionLongForm = ExtractOptionLongForm(attributeData, propertySymbol.Name);
-          if (typeName is "bool" or "global::System.Boolean")
-          {
-            PropertyDefault propertyDefault = ExtractPropertyDefaultValueFromSymbol(propertySymbol, compilation, cancellationToken);
-            if (IsTrueBoolDefault(propertyDefault))
-            {
-              propertyBindingsBuilder.Add(ParameterBinding.FromOption(
-                parameterName: propertySymbol.Name,
-                typeName: typeName,
-                optionName: optionLongForm,
-                isOptional: true,
-                requiresConversion: true));
-            }
-            else
-            {
-              propertyBindingsBuilder.Add(ParameterBinding.FromFlag(propertySymbol.Name, optionLongForm));
-            }
-          }
-          else
-          {
-            propertyBindingsBuilder.Add(ParameterBinding.FromOption(
-              parameterName: propertySymbol.Name,
-              typeName: typeName,
-              optionName: optionLongForm,
-              isOptional: true,
-              isArray: IsRepeatedOptionType(propertySymbol.Type),
-              requiresConversion: typeName != "global::System.String",
-              isEnumType: HandlerExtractor.IsEnumBindableType(propertySymbol.Type)));
-          }
-
-          break;
-        }
-      }
-    }
-
-    if (hasOperation)
-      AddDerivedPropertyBindings(classNamedTypeSymbol, propertyBindingsBuilder, compilation, cancellationToken);
-
-    ExtractGroupOptionBindingsFromBaseClasses(classNamedTypeSymbol, propertyBindingsBuilder, compilation, cancellationToken);
-    return propertyBindingsBuilder.ToImmutable();
+      ParameterDefinition { IsCatchAll: true } parameterDefinition =>
+        ParameterBinding.FromCatchAll(name, parameterDefinition.ResolvedClrTypeName!, parameterDefinition.Name),
+      ParameterDefinition parameterDefinition =>
+        ParameterBinding.FromParameter(name, parameterDefinition.ResolvedClrTypeName!, parameterDefinition.Name, parameterDefinition.IsOptional),
+      OptionDefinition { IsFlag: true } optionDefinition =>
+        ParameterBinding.FromFlag(name, optionDefinition.LongForm!),
+      OptionDefinition optionDefinition =>
+        ParameterBinding.FromOption(name, optionDefinition.ResolvedClrTypeName!, optionDefinition.LongForm!, optionDefinition.IsOptional,
+          isArray: optionDefinition.IsRepeated,
+          isEnumType: HandlerExtractor.IsEnumBindableType(propertySymbol.Type)),
+      _ => throw new InvalidOperationException("A property must be a parameter or option.")
+    };
+    return new(segmentDefinition, parameterBinding);
   }
 
   private static HandlerDefinition CreateMediatorHandler(
     INamedTypeSymbol classNamedTypeSymbol,
-    string messageType,
+    ImmutableArray<ParameterBinding> bindings,
     bool handlerVisible,
     Compilation compilation,
-    CancellationToken cancellationToken,
     EquatableArray<string> constructorArgumentsEquatableArray = default)
   {
     string commandTypeName = classNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    ImmutableArray<ParameterBinding> bindings = BuildPropertyBindings(classNamedTypeSymbol, hasOperation: true, compilation, cancellationToken);
-    HandlerReturnType handlerReturnType = InferReturnTypeFromInterfaces(classNamedTypeSymbol);
     ResponseShape responseShape = DescribeResponse(compilation, classNamedTypeSymbol);
 
     return HandlerDefinition.ForMediator(
       commandTypeName: commandTypeName,
       propertyBindingsEquatableArray: bindings,
-      handlerReturnType: handlerReturnType,
+      handlerReturnType: responseShape.HandlerReturnType,
       handlerVisible: handlerVisible,
       handlerInterfaceName: responseShape.HandlerInterfaceName,
       returnsProblemPair: responseShape.ReturnsProblemPair,
@@ -125,34 +57,6 @@ internal static partial class EndpointExtractor
       constructorArgumentsEquatableArray: constructorArgumentsEquatableArray,
       problemRendererTypeName: responseShape.ProblemRendererTypeName,
       successResultValueKind: responseShape.SuccessResultValueKind);
-  }
-
-  private static void AddDerivedPropertyBindings(
-    INamedTypeSymbol classNamedTypeSymbol,
-    ImmutableArray<ParameterBinding>.Builder propertyBindingsBuilder,
-    Compilation? compilation,
-    CancellationToken cancellationToken)
-  {
-    for (INamedTypeSymbol? namedTypeSymbol = classNamedTypeSymbol;
-         namedTypeSymbol is not null && namedTypeSymbol.SpecialType != SpecialType.System_Object;
-         namedTypeSymbol = namedTypeSymbol.BaseType)
-    {
-      if (!SymbolEqualityComparer.Default.Equals(namedTypeSymbol, classNamedTypeSymbol) && HasNuruRouteGroup(namedTypeSymbol))
-        continue;
-
-      foreach (IPropertySymbol propertySymbol in namedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
-      {
-        if (!IsDerivableProperty(propertySymbol) || HasCliMemberAttribute(propertySymbol))
-          continue;
-
-        if (propertyBindingsBuilder.Any(eachParameterBinding => eachParameterBinding.ParameterName == propertySymbol.Name))
-          continue;
-
-        ParameterBinding? parameterBinding = TryDeriveBinding(propertySymbol, compilation, cancellationToken);
-        if (parameterBinding is not null)
-          propertyBindingsBuilder.Add(parameterBinding);
-      }
-    }
   }
 
   private static bool HasNuruRouteGroup(INamedTypeSymbol namedTypeSymbol)
@@ -318,27 +222,5 @@ internal static partial class EndpointExtractor
       IsInitOnly: PropertyIsInitOnly(propertySymbol),
       CapabilityDefaultValue: propertyDefault.Display,
       IsRequiredMember: propertySymbol.IsRequired);
-  }
-
-  private static ParameterBinding? TryDeriveBinding(
-    IPropertySymbol propertySymbol,
-    Compilation? compilation,
-    CancellationToken cancellationToken)
-  {
-    if (TryDeriveSegment(propertySymbol, 0, compilation, cancellationToken) is not OptionDefinition optionDefinition)
-      return null;
-
-    string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    if (optionDefinition.IsFlag)
-      return ParameterBinding.FromFlag(propertySymbol.Name, optionDefinition.LongForm ?? propertySymbol.Name);
-
-    return ParameterBinding.FromOption(
-      parameterName: propertySymbol.Name,
-      typeName: typeName,
-      optionName: optionDefinition.LongForm ?? propertySymbol.Name,
-      isOptional: optionDefinition.IsOptional,
-      isArray: optionDefinition.IsRepeated,
-      requiresConversion: typeName != "global::System.String",
-      isEnumType: HandlerExtractor.IsEnumBindableType(propertySymbol.Type));
   }
 }

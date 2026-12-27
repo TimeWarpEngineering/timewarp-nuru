@@ -98,9 +98,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen35IDataService
         "\n",
         generatorDriverRunResult.Results[0].GeneratedSources.Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
-      generatedSource.ShouldContain("global::IData svc = __Resolve__svc_DataImpl();");
+      generatedSource.ShouldContain("global::IData __bound_svc = __Resolve__svc_DataImpl();");
 
-      generatedSource.ShouldContain("string name = __positionalArgs_0[1];");
+      generatedSource.ShouldContain("string __bound_name = __positionalArgs_0[1];");
 
       await Task.CompletedTask;
     }

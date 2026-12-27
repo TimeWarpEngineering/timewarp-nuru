@@ -58,24 +58,4 @@ internal static class InterceptSiteExtractor
       _ => invocationExpressionSyntax.Expression.GetLocation()
     };
   }
-
-  public static bool IsValid(InterceptSiteModel interceptSiteModel)
-  {
-    if (string.IsNullOrEmpty(interceptSiteModel.FilePath))
-      return false;
-
-    if (interceptSiteModel.Line < 1)
-      return false;
-
-    if (interceptSiteModel.Column < 1)
-      return false;
-
-    return true;
-  }
-
-  public static string FormatForDiagnostic(InterceptSiteModel interceptSiteModel)
-  {
-    string fileName = Path.GetFileName(interceptSiteModel.FilePath);
-    return $"{fileName}({interceptSiteModel.Line},{interceptSiteModel.Column})";
-  }
 }

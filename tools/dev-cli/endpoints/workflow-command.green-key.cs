@@ -17,13 +17,13 @@ public sealed partial class WorkflowCommand
 {
   internal sealed partial class Handler
   {
-    private async Task RunGreenKeySkipAsync()
+    private async Task RunGreenKeySkipAsync(CiMode ciMode)
     {
-      string repoRoot = ResolveRepoRoot();
+      string repoRoot = RepositoryRoot;
       ReleasePipeline.AttestationStepResult attestationStepResult = await ReleasePipeline.RunAttestationPolicyStepAsync(
         repoRoot,
         cliAttestationMode: null,
-        AttestationConfigResolver.DefaultPrAttestationMode).ConfigureAwait(false);
+        AttestationConfigResolver.DefaultPrAttestationMode, ciMode).ConfigureAwait(false);
       if (attestationStepResult.ShouldAbort)
       {
         AbortPipeline("attestation required (mode=require) and not valid");
@@ -69,7 +69,8 @@ public sealed partial class WorkflowCommand
         return;
       }
 
-      string? mismatch = await CarriedSetMismatchAsync(repoRoot).ConfigureAwait(false);
+      string? mismatch = await PackageSetCheck.FindMismatchAsync(repoRoot, PackableProjectService, CancellationToken.None)
+        .ConfigureAwait(false);
       if (mismatch is not null)
       {
         ClearCarriedPackages(repoRoot);
@@ -83,29 +84,6 @@ public sealed partial class WorkflowCommand
         + carryRun.ToString(CultureInfo.InvariantCulture)
         + " artifact="
         + downloadedDownloadArtifactOutcome.ArtifactName);
-    }
-
-    private async Task<string?> CarriedSetMismatchAsync(string repoRoot)
-    {
-      IReadOnlyList<PackableProject> projects = await PackableProjectService
-        .GetPackableProjectsAsync(repoRoot, CancellationToken.None)
-        .ConfigureAwait(false);
-      string? version = PropsVersionReader.Read(repoRoot);
-      if (projects.Count == 0 || string.IsNullOrWhiteSpace(version))
-      {
-        return "derived=unreadable";
-      }
-
-      string directory = Path.Combine(repoRoot, "artifacts", "packages");
-      string[] files = Directory.Exists(directory) ? Directory.GetFiles(directory, "*.nupkg") : [];
-      IReadOnlyList<string> names = [.. files.Select(Path.GetFileName).OfType<string>()];
-      PackageSetVerification packageSetVerification = CiRunPromotion.VerifyPackageSet(names, projects, version);
-      if (packageSetVerification.IsMatch)
-      {
-        return null;
-      }
-
-      return "missing=" + string.Join(",", packageSetVerification.Missing) + " unexpected=" + string.Join(",", packageSetVerification.Unexpected);
     }
 
     private static void ClearCarriedPackages(string repoRoot)

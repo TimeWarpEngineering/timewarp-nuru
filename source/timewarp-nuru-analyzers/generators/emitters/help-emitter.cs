@@ -35,8 +35,7 @@ internal static class HelpEmitter
     ("cls", "Clear the screen"),
     ("clear-history", "Clear command history"),
     ("history", "Show command history"),
-    ("key-bindings", "Show REPL key bindings"),
-    ("help", "Show REPL help")
+    ("key-bindings", "Show REPL key bindings")
   ];
 
   public static void Emit(StringBuilder stringBuilder, AppModel appModel, string methodSuffix = "")
@@ -62,8 +61,8 @@ internal static class HelpEmitter
     EmitHeader(stringBuilder, appModel);
     EmitUsage(stringBuilder, promotedRoutes, hasOtherCommands);
     EmitPromotedDescriptions(stringBuilder, promotedRoutes);
-    EmitPromotedParameters(stringBuilder, promotedRoutes);
-    EmitOptions(stringBuilder, appModel, promotedRoutes);
+    EmitParameters(stringBuilder, [.. promotedRoutes.SelectMany(routeDefinition => routeDefinition.Parameters)], "    ", root: true);
+    EmitOptions(stringBuilder, [.. promotedRoutes.SelectMany(routeDefinition => routeDefinition.Options)], "    ", appModel);
     EmitPromotedExamples(stringBuilder, promotedRoutes);
     EmitCommands(stringBuilder, appModel, visibleRoutes);
 
@@ -263,9 +262,8 @@ internal static class HelpEmitter
     }
   }
 
-  private static void EmitPromotedParameters(StringBuilder stringBuilder, List<RouteDefinition> promotedRoutes)
+  internal static void EmitParameters(StringBuilder stringBuilder, List<ParameterDefinition> parameters, string indent, bool root)
   {
-    List<ParameterDefinition> parameters = [.. promotedRoutes.SelectMany(routeDefinition => routeDefinition.Parameters)];
     if (parameters.Count == 0)
     {
       return;
@@ -273,14 +271,13 @@ internal static class HelpEmitter
 
     bool anyDescriptions = parameters.Any(eachParameterDefinition => !string.IsNullOrEmpty(eachParameterDefinition.Description));
 
-    stringBuilder.AppendLine("    terminal.WriteLine(\"Parameters:\".Cyan().Bold());");
-    stringBuilder.AppendLine("    terminal.WriteTable(table => table");
-    stringBuilder.AppendLine("      .AddKeyColumn(\"Name\")");
-    stringBuilder.AppendLine("      .AddKeyColumn(\"Required\")");
-    stringBuilder.AppendLine("      .AddKeyColumn(\"Type\")");
+    EmitTableStart(stringBuilder, indent, root, "Parameters");
+    stringBuilder.AppendLine($"{indent}  .AddKeyColumn(\"Name\")");
+    stringBuilder.AppendLine($"{indent}  .AddKeyColumn(\"Required\")");
+    stringBuilder.AppendLine($"{indent}  .AddKeyColumn(\"Type\")");
     if (anyDescriptions)
     {
-      stringBuilder.AppendLine("      .AddTextColumn(\"Description\")");
+      stringBuilder.AppendLine($"{indent}  .AddTextColumn(\"Description\")");
     }
 
     foreach (ParameterDefinition parameterDefinition in parameters)
@@ -305,16 +302,17 @@ internal static class HelpEmitter
       if (anyDescriptions)
       {
         string description = parameterDefinition.Description ?? "";
-        stringBuilder.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(name)}\", \"{EmitterStringUtils.EscapeForStringLiteral(required)}\", \"{EmitterStringUtils.EscapeForStringLiteral(type)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
+        stringBuilder.AppendLine($"{indent}  .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(name)}\", \"{EmitterStringUtils.EscapeForStringLiteral(required)}\", \"{EmitterStringUtils.EscapeForStringLiteral(type)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
       }
       else
       {
-        stringBuilder.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(name)}\", \"{EmitterStringUtils.EscapeForStringLiteral(required)}\", \"{EmitterStringUtils.EscapeForStringLiteral(type)}\")");
+        stringBuilder.AppendLine($"{indent}  .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(name)}\", \"{EmitterStringUtils.EscapeForStringLiteral(required)}\", \"{EmitterStringUtils.EscapeForStringLiteral(type)}\")");
       }
     }
 
-    stringBuilder.AppendLine("    );");
-    stringBuilder.AppendLine("    terminal.WriteLine();");
+    stringBuilder.AppendLine($"{indent});");
+    if (root)
+      stringBuilder.AppendLine("    terminal.WriteLine();");
   }
 
   private static void EmitPromotedExamples(StringBuilder stringBuilder, List<RouteDefinition> promotedRoutes)
@@ -366,24 +364,41 @@ internal static class HelpEmitter
       : $"{optionDisplay} <{valueName}>";
   }
 
-  private static void EmitOptions(StringBuilder stringBuilder, AppModel appModel, List<RouteDefinition> promotedRoutes)
+  private static void EmitTableStart(StringBuilder stringBuilder, string indent, bool root, string title)
   {
-    HelpModel optionsHelpModel = appModel.OptionsHelpModel ?? HelpModel.DefaultHelpModel;
+    string terminal = root ? "terminal" : "app.Terminal";
+    if (!root)
+      stringBuilder.AppendLine($"{indent}{terminal}.WriteLine();");
 
-    stringBuilder.AppendLine("    terminal.WriteLine(\"Options:\".Cyan().Bold());");
-    stringBuilder.AppendLine("    terminal.WriteTable(table => table");
-    stringBuilder.AppendLine("      .AddKeyColumn(\"Option\")");
-    stringBuilder.AppendLine("      .AddTextColumn(\"Description\")");
-    foreach (RouteDefinition routeDefinition in promotedRoutes)
+    string style = root ? ".Cyan().Bold()" : "";
+    stringBuilder.AppendLine($"{indent}{terminal}.WriteLine(\"{title}:\"{style});");
+    stringBuilder.AppendLine($"{indent}{terminal}.WriteTable(table => table");
+  }
+
+  internal static void EmitOptions(StringBuilder stringBuilder, List<OptionDefinition> options, string indent, AppModel? rootAppModel = null)
+  {
+    if (options.Count == 0 && rootAppModel is null)
+      return;
+
+    EmitTableStart(stringBuilder, indent, rootAppModel is not null, "Options");
+    stringBuilder.AppendLine($"{indent}  .AddKeyColumn(\"Option\")");
+    stringBuilder.AppendLine($"{indent}  .AddTextColumn(\"Description\")");
+    foreach (OptionDefinition optionDefinition in options)
     {
-      foreach (OptionDefinition optionDefinition in routeDefinition.Options)
-      {
-        string optionDisplay = FormatOptionDisplay(optionDefinition);
-        string description = optionDefinition.Description ?? (optionDefinition.IsOptional ? "(optional)" : "");
-        stringBuilder.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(optionDisplay)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
-      }
+      string optionDisplay = FormatOptionDisplay(optionDefinition);
+      string description = optionDefinition.Description ?? (optionDefinition.IsOptional ? "(optional)" : "");
+      stringBuilder.AppendLine($"{indent}  .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(optionDisplay)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
     }
 
+    if (rootAppModel is not null)
+      EmitBuiltInOptions(stringBuilder, rootAppModel);
+
+    stringBuilder.AppendLine($"{indent});");
+  }
+
+  private static void EmitBuiltInOptions(StringBuilder stringBuilder, AppModel appModel)
+  {
+    HelpModel optionsHelpModel = appModel.OptionsHelpModel ?? HelpModel.DefaultHelpModel;
     stringBuilder.AppendLine("      .AddRow(\"--help, -h\", \"Show this help message\")");
     stringBuilder.AppendLine("      .AddRow(\"--version\", \"Show version information\")");
     stringBuilder.AppendLine("      .AddRow(\"--capabilities\", \"Show capabilities for AI tools\")");
@@ -410,7 +425,6 @@ internal static class HelpEmitter
     }
 
     stringBuilder.AppendLine("      .HideHeaders()         // ← Remove headers");
-    stringBuilder.AppendLine("    );");
   }
 
   private static bool ShouldListRoute(RouteDefinition routeDefinition, HelpModel optionsHelpModel)

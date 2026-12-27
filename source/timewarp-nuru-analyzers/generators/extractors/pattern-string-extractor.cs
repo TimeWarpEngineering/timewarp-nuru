@@ -1,5 +1,5 @@
 #region Purpose
-// Extracts route segments from pattern strings using the existing PatternParser.
+// Extracts route segments from pattern strings using the syntax parser.
 #endregion
 
 #region Design
@@ -18,20 +18,9 @@ namespace TimeWarp.Nuru.Generators;
 
 internal sealed record PatternParseResult(
   ImmutableArray<SegmentDefinition> Segments,
-  IReadOnlyList<ParseError>? ParseErrors,
-  IReadOnlyList<SemanticError>? SemanticErrors)
+  IReadOnlyList<ParseError>? ParseErrors)
 {
-  public bool Success => (ParseErrors is null || ParseErrors.Count == 0) &&
-                         (SemanticErrors is null || SemanticErrors.Count == 0);
-
-  public static PatternParseResult Ok(ImmutableArray<SegmentDefinition> segments) =>
-    new(segments, null, null);
-
-  public static PatternParseResult Failed(
-    ImmutableArray<SegmentDefinition> segments,
-    IReadOnlyList<ParseError>? parseErrors,
-    IReadOnlyList<SemanticError>? semanticErrors) =>
-    new(segments, parseErrors, semanticErrors);
+  public bool Success => ParseErrors is null;
 }
 
 internal static class PatternStringExtractor
@@ -45,35 +34,13 @@ internal static class PatternStringExtractor
   public static PatternParseResult ExtractSegmentsWithErrors(string pattern)
   {
     if (string.IsNullOrWhiteSpace(pattern))
-      return PatternParseResult.Ok([]);
-
-    bool success = PatternParser.TryParse(
-      pattern,
-      out _,
-      out IReadOnlyList<ParseError>? parseErrors,
-      out IReadOnlyList<SemanticError>? semanticErrors);
-
-    if (!success)
-    {
-      return PatternParseResult.Failed(
-        [],
-        parseErrors,
-        semanticErrors);
-    }
+      return new([], null);
 
     Parser parser = new();
-    ParseResult<Syntax> parseResult = parser.Parse(pattern);
-
-    if (!parseResult.Success || parseResult.Value is null)
-    {
-      return PatternParseResult.Failed(
-        [],
-        parseErrors,
-        semanticErrors);
-    }
-
-    ImmutableArray<SegmentDefinition> segments = ConvertSyntaxSegments(parseResult.Value.Segments);
-    return PatternParseResult.Ok(segments);
+    ParseResult<Syntax> parseResult = parser.Parse(pattern, validatePattern: false);
+    return parseResult.Success && parseResult.Value is not null
+      ? new(ConvertSyntaxSegments(parseResult.Value.Segments), null)
+      : new([], parseResult.ParseErrors);
   }
 
   private static ImmutableArray<SegmentDefinition> ConvertSyntaxSegments(IReadOnlyList<SegmentSyntax> segments)
@@ -110,7 +77,7 @@ internal static class PatternStringExtractor
         ShortForm: optionSyntax.ShortForm,
         ParameterName: optionSyntax.ParameterSyntax?.Name,
         TypeConstraint: optionSyntax.ParameterSyntax?.Type,
-        Description: optionSyntax.Description,
+        Description: optionSyntax.Description ?? optionSyntax.ParameterSyntax?.Description,
         ExpectsValue: optionSyntax.ParameterSyntax is not null,
         IsOptional: optionSyntax.IsOptional,
         IsRepeated: optionSyntax.ParameterSyntax?.IsRepeated ?? false,
@@ -136,42 +103,23 @@ internal static class PatternStringExtractor
     return isNullable ? $"{resolvedBase}?" : resolvedBase;
   }
 
-  public static ImmutableArray<ParameterBinding> BuildBindings
+  public static ParameterBinding? TryBindParameter
   (
     ImmutableArray<SegmentDefinition> segments,
-    ImmutableArray<(string Name, string TypeName, bool IsOptional, bool IsEnumType)> handlerParameters
+    ParameterBinding parameterBinding
   )
   {
-    ImmutableArray<ParameterBinding>.Builder bindingsBuilder = ImmutableArray.CreateBuilder<ParameterBinding>();
+    string paramName = parameterBinding.ParameterName;
+    string typeName = parameterBinding.ParameterTypeName;
+    bool isOptional = parameterBinding.IsOptional;
+    bool isEnumType = parameterBinding.IsEnumType;
 
-    foreach ((string paramName, string typeName, bool isOptional, bool isEnumType) in handlerParameters)
-    {
-      string paramNameLower = paramName.ToLowerInvariant();
-
-      ParameterBinding? parameterBinding = TryBindParameter(segments, paramName, paramNameLower, typeName, isOptional, isEnumType);
-      if (parameterBinding is not null)
-        bindingsBuilder.Add(parameterBinding);
-    }
-
-    return bindingsBuilder.ToImmutable();
-  }
-
-  private static ParameterBinding? TryBindParameter
-  (
-    ImmutableArray<SegmentDefinition> segments,
-    string paramName,
-    string paramNameLower,
-    string typeName,
-    bool isOptional,
-    bool isEnumType
-  )
-  {
     foreach (SegmentDefinition segmentDefinition in segments)
     {
       switch (segmentDefinition)
       {
         case ParameterDefinition parameterDefinition
-          when string.Equals(parameterDefinition.Name, paramNameLower, StringComparison.OrdinalIgnoreCase):
+          when string.Equals(parameterDefinition.Name, paramName, StringComparison.OrdinalIgnoreCase):
           if (parameterDefinition.IsCatchAll)
           {
             return ParameterBinding.FromCatchAll(paramName, typeName, parameterDefinition.Name);
@@ -182,12 +130,11 @@ internal static class PatternStringExtractor
             typeName: typeName,
             segmentName: parameterDefinition.Name,
             isOptional: isOptional || parameterDefinition.IsOptional,
-            requiresConversion: typeName != "global::System.String",
             isEnumType: isEnumType);
 
         case OptionDefinition optionDefinition
-          when string.Equals(optionDefinition.LongForm, paramNameLower, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(optionDefinition.ShortForm, paramNameLower, StringComparison.OrdinalIgnoreCase)
+          when string.Equals(optionDefinition.LongForm, paramName, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(optionDefinition.ShortForm, paramName, StringComparison.OrdinalIgnoreCase)
             || string.Equals(CSharpIdentifierUtils.ToCamelCase(optionDefinition.LongForm ?? ""), paramName, StringComparison.OrdinalIgnoreCase):
           string optionName = optionDefinition.LongForm ?? optionDefinition.ShortForm!;
           if (optionDefinition.IsFlag)
@@ -201,19 +148,17 @@ internal static class PatternStringExtractor
             optionName: optionName,
             isOptional: isOptional || optionDefinition.IsOptional,
             isArray: optionDefinition.IsRepeated,
-            requiresConversion: typeName != "global::System.String",
             isEnumType: isEnumType);
 
         case OptionDefinition optionDefinition
           when optionDefinition.ParameterName is not null &&
-               string.Equals(optionDefinition.ParameterName, paramNameLower, StringComparison.OrdinalIgnoreCase):
+               string.Equals(optionDefinition.ParameterName, paramName, StringComparison.OrdinalIgnoreCase):
           return ParameterBinding.FromOption(
             parameterName: paramName,
             typeName: typeName,
             optionName: optionDefinition.LongForm ?? optionDefinition.ShortForm!,
             isOptional: isOptional || optionDefinition.ParameterIsOptional,
             isArray: optionDefinition.IsRepeated,
-            requiresConversion: typeName != "global::System.String",
             isEnumType: isEnumType);
       }
     }

@@ -11,11 +11,11 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `build [--verbose,-v]` | Opt-in Release build of the root solution. See [Switching commands](#switching-commands) | None |
 | `clean` | Clean solution and build artifacts | `IRepoCleanService` (TimeWarp.Amuru) |
 | `self-install` | AOT compile dev CLI to ./bin | None (standalone) |
-| `check-version` | Verify version is ready to release — three-state publish gate, plus an honest prerelease-increment distance (warns when more than one ahead; `--strict` exits non-zero) | `NuGetVersionService`, `IRepoConfigService`, `IPackableProjectService` |
+| `check-version` | Verify version is ready to release — rejects versions behind the latest on any declared feed, plus an honest prerelease-increment distance (warns when more than one ahead; `--strict` exits non-zero) | `NuGetVersionService`, `IRepoConfigService`, `IPackableProjectService` |
 | `release` | Cut a release: create tag `v{Version}` (from `source/Directory.Build.props`) and the GitHub Release, gated by working-tree/branch/sync/tag-availability/publish-state/CI-run/target-attestation guards; `--dry-run` runs every guard and previews the exact commands without creating anything | `NuGetVersionService`, `IRepoConfigService`, `IPackableProjectService` |
-| `audit [--force] [--verbose,-v]` | Run this repo's fast pre-test checks, one line each with wall time, then a passed/failed summary; exits 1 when any check fails. With no checks it prints that there is nothing to run and exits 0. With a pass cache, skips the run when these inputs already passed (`--force` runs anyway). `ganda repo audit` runs it. See [Repo audit checks](dev-audit.md) | None (checks come from `DevAuditChecks.AddRepoChecks`, the optional cache from `DevAuditChecks.ConfigurePassCache`) |
-| `doctor [--fix] [--json] [--only <areas>] [--skip <areas>]` | Check that this machine and checkout can build, test and release the repo: .NET SDK against `global.json`, native AOT toolchain, `./bin/dev` present and current, the TimeWarp GitHub Packages source and a credential, `gh` with a login, `pwsh`, `git`, plus the repo's own checks. One line per check (pass, warn, fail) with a remedy; exits 1 only on a fail. `--fix` runs the local, reversible fixes and checks again; sudo and login remedies are printed only. No network call. See [Machine and checkout checks](dev-doctor.md) | None (repo checks come from `DevDoctorChecks.AddRepoChecks`) |
-| `test [files...] [--filter] [--filter-tag]... [--exclude-tag]... [--filter-class] [--filter-method]` | Opt-in (compile `content/any/test/`). Run the full suite, or only the named files one at a time in order with a PASS/FAIL line each; exits 1 when any file fails. Selection options use Jaribu's names; a runner that cannot honour one refuses the run. See [Running tests](dev-test.md) | None (the runner comes from `DevTestRunners.ConfigureRunner`; `JaribuDevTestRunner` or `DotNetDevTestRunner` in `content/any/test-runners/` is ready-made) |
+| `audit [--force] [--verbose,-v]` | Run this repo's fast pre-test checks, one line each with wall time, then a passed/failed summary; exits 1 when any check fails. With no checks it prints that there is nothing to run and exits 0. With a pass cache, skips the run when these inputs already passed (`--force` runs anyway). `ganda repo audit` runs it. See [Repo audit checks](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-audit.md) | None (checks come from `DevAuditChecks.AddRepoChecks`, the optional cache from `DevAuditChecks.ConfigurePassCache`) |
+| `doctor [--fix] [--json] [--only <areas>] [--skip <areas>]` | Check that this machine and checkout can build, test and release the repo: .NET SDK against `global.json`, native AOT toolchain, `./bin/dev` present and current, the TimeWarp GitHub Packages source and a credential when the repo declares that feed, `gh` with a login, `pwsh`, `git`, plus the repo's own checks. One line per check (pass, warn, fail) with a remedy; exits 1 only on a fail. `--fix` runs the local, reversible fixes and checks again; sudo and login remedies are printed only. No network call. See [Machine and checkout checks](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-doctor.md) | None (repo checks come from `DevDoctorChecks.AddRepoChecks`) |
+| `test [files...] [--filter] [--filter-tag]... [--exclude-tag]... [--filter-class] [--filter-method]` | Opt-in (compile `content/any/test/`). Run the full suite, or only the named files one at a time in order with a PASS/FAIL line each; exits 1 when any file fails. Selection options use Jaribu's names; a runner that cannot honour one refuses the run. See [Running tests](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-test.md) | None (the runner comes from `DevTestRunners.ConfigureRunner`; `JaribuDevTestRunner` or `DotNetDevTestRunner` in `content/any/test-runners/` is ready-made) |
 | `benchmark list` | Print the repo's named benchmarks, one per line (`--json` for an array). Empty means the repo is not in a perf sweep. See [Benchmark contract](#benchmark-contract-dev-benchmark) | None (benchmarks come from `DevBenchmarks.AddRepoBenchmarks`) |
 | `benchmark run <name> --base <ref>` | Build and run the named benchmark at the base ref and at the working tree in the same run, then print one JSON verdict (`win`, `noise`, or `regression`) on stdout | None |
 
@@ -23,8 +23,9 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 
 | Service | Description |
 |---------|-------------|
-| `IRepoConfigService` / `RepoConfigService` | Reads per-repo config from `.tools/timewarp/dev-cli/dev.jsonc`, else the pilot `.tools/devcli/dev.jsonc`, else the legacy `.timewarp/dev.jsonc`. See [Configuration file location](dev-config.md). Takes `ITerminal` for the conflict warning |
-| `DevCliConfigLocator` (`DevCliConfigLocation`, `DevCliConfigSource`) | The one rule for which `dev.jsonc` a repo uses, shared by `RepoConfigService` and `PullRequestBuildClassifier`: resolves the repo or linked-worktree root, selects the file, and reports differing copies |
+| `GreenKeyLedger` | Opt in with `<Compile Include="$(NuruDevCliContentDirectory)green-key/*.cs" />`. Pass `new GreenKeyPaths(ExcludedPrefixes: ["notes/"], ExcludedFiles: ["changes.md"])` as the second argument to `ObserveAsync`. Match workflow `paths-ignore` and exclude only paths CI never reads. See the [consumer example](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/tests/devcli-consumer-check/green-key-workflow.cs). |
+| `IRepoConfigService` / `RepoConfigService` | Reads per-repo config from `.tools/timewarp/dev-cli/dev.jsonc` |
+| `DevCliConfigLocator` | Finds the config in the repository or linked-worktree root for both readers |
 | `IPackableProjectService` / `PackableProjectService` | Derives the packable project set (`IsPackable=true`, via real MSBuild evaluation) under a repo's `source/` tree — no hand-maintained project/package-ID lists |
 | `TagAssertion` | Pure release-gate check: tag must equal `v` + `<Version>` from `source/Directory.Build.props` |
 | `CheckVersionConfig` | Config model for the check-version command (`packages`, `feeds`) |
@@ -34,10 +35,10 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `NuGetVersionService` | Reads a package's versions from the feeds the repo declares (`LookupAsync(packageId, feeds, cancellationToken)`): nuget.org, the org GitHub Packages feed, or both. Both URLs are constants. An undeclared feed is never contacted, and without `github-packages` no GitHub token is resolved |
 | `PackageFeedLookup` / `PackagePublishVerdict` / `PackageFeedUnreadableException` | One package's versions on the declared feeds. `Check(version)` is Published (on any declared feed), NotPublished, or Unknown (on no declared feed while the declared GitHub Packages feed is unreadable). `FormatUnknownRefusal` is the shared refusal text |
 | `GitHubPackagesCredential` | The GitHub Packages token: `GITHUB_TOKEN`, then `GH_TOKEN`, then `gh auth token` |
-| `CheckVersionOutcome` (enum) / `CheckVersionAbort` | How a check-version run ended (`CheckVersionCommand.Handler.LastCheckVersionOutcome`), and the pipeline abort line for it |
+| `CheckVersionService` / `CheckVersionResult` | `CheckAsync` returns a `CheckVersionOutcome` (NewVersion, PartiallyPublished, AlreadyReleased, LookupFailed, NoPackages or Behind) and an `AbortReason` for refusals |
 | `PublishState` (enum) / `PublishStateClassifier` | Pure none/some/all classification of published packages for the `check-version` gate; throws on zero packages or an out-of-range published count |
 | `PrereleaseDistance` | Pure prerelease-increment distance between source and the latest published version. Defined only when major.minor.patch and the prerelease label match and only the numeric identifier differs |
-| `ReleasePipeline` | Opt in with [the release sources](migration-notes.md) to verify and publish CI packages to a configured feed and optionally notify a site after success |
+| `ReleasePipeline` | Opt in with [the release sources](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/migration-notes.md) to verify and publish CI packages to a configured feed and optionally notify a site after success |
 | `WorkflowStageSpan` | Records workflow stage timing and outcomes for telemetry |
 | `CiRunPromotion` | Pure logic for release-mode artifact promotion: orders candidate CI runs for a commit, selects a run's `Packages-*` artifact (including expiry handling), and verifies a downloaded `.nupkg` set against the derived packable set — no process execution |
 | `ReleaseGuard` (`GuardVerdict`) | Pure per-guard classifiers for the `release` gate: working tree clean, on master, synced with origin, tag `v{Version}` available (neither local nor remote), and publish state (none/partial/all) — no process execution |
@@ -51,7 +52,7 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `IDevAuditCheck` / `DevAuditCheckResult` | One repo-specific `dev audit` check: `Name`, `RunAsync(DevAuditContext, CancellationToken)`, and `Pass(message?)` or `Fail(message)` |
 | `DevAuditContext` | What one `dev audit` run hands each check and the pass cache: `RepoRoot`, `Force` (`--force`), `Verbose` (`--verbose`, `-v`) |
 | `DevAuditChecks` | The `dev audit` registry. `All()` returns the checks the repo adds in its `AddRepoChecks` partial method; none by default. `Named(...)` / `Select(checks, names)` pick checks by name (an unknown name throws). `PassCache()` returns the cache the repo sets in `ConfigurePassCache`; none by default |
-| `IDevAuditPassCache` / `DevAuditTreeStamp` | The optional `dev audit` pass cache: `KeyAsync` (null: cannot name these inputs, run everything), `HasPass`, `RecordPass`. `DevAuditTreeStamp.Create(ignoredEntries?)` keys the committed tree (without `kanban/` by default) plus the SDK version, and stores the last passing key in `artifacts/dev-audit/passed.key` |
+| `IDevAuditPassCache` | Optional repo-supplied cache for `dev audit` with `KeyAsync`, `HasPass` and `RecordPass` |
 | `DevAuditRunner` (`DevAuditSummary`) | Runs the checks in order with the context, prints the per-check lines and the summary, and returns the passed/failed counts, `Skipped`, and exit code. With a pass cache it skips a run whose inputs already passed and records a pass only when every check passed |
 | `IDevDoctorCheck` / `DevDoctorCheckResult` / `DevDoctorFixOutcome` | One `dev doctor` check: `Name`, `Area`, `RunAsync(DevDoctorContext, CancellationToken)` returning `Pass(detail)`, `Warn(detail, remedy, fix)` or `Fail(detail, remedy, fix)`, and an optional `FixAsync` for a `DevDoctorFix.Local` remedy (`NeedsHuman` remedies are printed, never run) |
 | `DevDoctorChecks` | The `dev doctor` registry. `Common()` is the checks DevCli ships; `All()` adds the ones the repo registers in its `AddRepoChecks` partial method |
@@ -81,16 +82,14 @@ output or `dev build --verbose` for the command and full normal MSBuild output.
 The SDK selects the solution in the Git root and builds Release. Replace
 `dev build --clean` with `dev clean` followed by `dev build`.
 
-Switch test independently with the [dotnet test runner](dev-test.md#dotnet-test).
+Switch test independently with the [dotnet test runner](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-test.md#dotnet-test).
 
 ## Configuration
 
 ### Configuration file location
 
-DevCli reads `.tools/timewarp/dev-cli/dev.jsonc`, else the pilot `.tools/devcli/dev.jsonc`, else
-the legacy `.timewarp/dev.jsonc`, else uses defaults, from the repository or linked-worktree root. Explicit values win over the file.
-`DevCliConfigLocator` is the one rule. See [dev-config.md](dev-config.md) for the precedence,
-what happens when more than one file exists, errors, and the staged migration.
+DevCli reads `.tools/timewarp/dev-cli/dev.jsonc` from the repository or linked-worktree root.
+Explicit values win over the file. See [dev-config.md](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-config.md) for defaults and migration.
 
 ### Package set
 
@@ -102,21 +101,21 @@ no configuration at all — the derived set is correct as long as packable proje
 `source/` directory at the repo root, following the convention that project layout mirrors
 package boundaries.
 
-Create a `dev.jsonc` file ([location](dev-config.md)) only to override the derived set:
+Create a `dev.jsonc` file ([location](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-config.md)) only to override the derived set:
 
 ```jsonc
 {
   "checkVersionConfig": {
     // packages: comma-separated NuGet package IDs to check.
     // Optional — omit to use the derived (IsPackable=true) set under source/.
-    "packages": "TimeWarp.Nuru,TimeWarp.Nuru.Analyzers",
+    "packages": "TimeWarp.Nuru",
     // feeds: nuget.org | github-packages, comma-separated. Default: nuget.org.
     "feeds": "nuget.org"
   }
 }
 ```
 
-If neither file exists, `IRepoConfigService` returns defaults and the package set is fully
+If the file does not exist, `IRepoConfigService` returns defaults and the package set is fully
 derived.
 
 ### Feeds (`checkVersionConfig.feeds`)
@@ -201,7 +200,7 @@ if (!pullRequestBuildDecision.RequiresBuild)
 
 `repoRoot` is the repository root or any directory inside it, including inside a linked worktree;
 the call resolves the root as described in
-[Configuration file location](dev-config.md). The call:
+[Configuration file location](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-config.md). The call:
 
 1. Reads `GITHUB_EVENT_NAME`. Anything other than `pull_request` builds, including `push`,
    `release`, `workflow_dispatch`, and a local run with no event name.
@@ -210,9 +209,7 @@ the call resolves the root as described in
 3. Runs `git diff --name-only --no-renames base...head` in `repoRoot`. A moved file is listed at
    both paths, so a move out of a build root builds. The checkout needs the history between
    the two commits (`fetch-depth: 0`); a shallow checkout fails the diff, and a failed diff builds.
-4. Reads `pullRequestBuild` from `.tools/timewarp/dev-cli/dev.jsonc`, else `.tools/devcli/dev.jsonc`,
-   else `.timewarp/dev.jsonc`, and applies the rule below. When more than one exists and they
-   differ, the message ends with the warning.
+4. Reads `pullRequestBuild` from `.tools/timewarp/dev-cli/dev.jsonc` and applies the rule below.
 
 An unreadable event, a failed diff, and an unreadable or invalid `dev.jsonc` build. Only a
 definite all-non-build diff skips.
@@ -220,11 +217,11 @@ definite all-non-build diff skips.
 ### The rule
 
 A pull request skips build and test only when **every** changed path is a non-build path.
-It is ganda's `WorkflowChangeFilter.RequiresBuild`, ported exactly:
+DevCli extends ganda's `WorkflowChangeFilter.RequiresBuild` to cover local GitHub actions.
 
 | Path | Result |
 |------|--------|
-| `.github/workflows/**` | build |
+| `.github/workflows/**`, `.github/actions/**` | build, always |
 | `source/**`, `tests/**`, `tools/**`, `msbuild/**` (markdown too) | build, always |
 | `kanban/**`, `documentation/**`, `assets/**`, `notes/**`, the rest of `.github/**` | skip |
 | a file named `.editorconfig` anywhere else (warnings are errors) | build |
@@ -253,8 +250,8 @@ An entry is a repo-relative path. `dir`, `dir/`, and `dir/**` mean the directory
 else is one exact path (`readme.md` is the root readme only). No other wildcards: an entry with
 `*` or `?` anywhere else is invalid, and an invalid entry makes the decision build with a message
 naming it. `buildPaths` win over every non-build list. `nonBuildPaths` cannot make `source/`,
-`tests/`, `tools/`, `msbuild/`, `.github/workflows/`, or `.editorconfig` non-build; the rule
-checks those first.
+`tests/`, `tools/`, `msbuild/`, `.github/workflows/`, `.github/actions/`, or `.editorconfig` non-build.
+The rule checks those first.
 
 The additions live in `dev.jsonc`, not in a call argument, so the call is the same line in
 every repo (ganda's audit looks for it) and the additions are data that a person or an audit
@@ -270,20 +267,20 @@ the one call and writes `code=true|false` to `GITHUB_OUTPUT`; the stage jobs run
 ## Repo audit checks (`dev audit`)
 
 DevCli owns the `audit` route; a repo adds `IDevAuditCheck`s, an optional pass cache, and
-in-process subset runs. See [dev-audit.md](dev-audit.md).
+in-process subset runs. See [dev-audit.md](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-audit.md).
 
 ## Machine and checkout checks (`dev doctor`)
 
 `dev audit` checks the repo's tracked content and its fixes are commits. `dev doctor` checks the
 machine and the checkout, and its fixes never change a tracked file. On a fresh clone with no
-`./bin/dev`, run it as `dotnet run tools/dev-cli/dev.cs doctor`. See [dev-doctor.md](dev-doctor.md).
+`./bin/dev`, run it as `dotnet run tools/dev-cli/dev.cs doctor`. See [dev-doctor.md](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-doctor.md).
 
 ## Running tests (`dev test`)
 
 `dev test` runs the repo's full suite, or `dev test <file1> <file2> ...` runs only those files,
 each alone and in order, with Jaribu's `--filter`, `--filter-tag`, `--exclude-tag`,
 `--filter-class` and `--filter-method`. It is opt-in; the repo registers how tests run. See
-[dev-test.md](dev-test.md).
+[dev-test.md](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-test.md).
 
 ## Benchmark contract (`dev benchmark`)
 
@@ -410,7 +407,7 @@ the tree cannot be built or a sample fails. Keep one sample short (milliseconds 
 two): the run takes `2 * (warmup + samples)` of them.
 
 The registry is a partial method for the same reasons as `DevAuditChecks` (see
-[Repo audit checks](dev-audit.md)): source-only, AOT-safe, no reflection or DI.
+[Repo audit checks](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-audit.md)): source-only, AOT-safe, no reflection or DI.
 A repo without benchmarks writes nothing.
 
 Bench runs stay off the pull request path. They are for a perf sweep or a manual check.
@@ -427,12 +424,9 @@ The source files will be automatically included in your project's compilation vi
 
 ## Requirements
 
-- TimeWarp.Nuru (the CLI framework)
-- TimeWarp.Amuru and TimeWarp.Amuru.Tools 3.0.0-beta.9+. The content calls the typed `Gh.*`
-  and `DotNet.*` builders and `Git` from TimeWarp.Amuru.Tools, so the consumer references both
-  packages (`<PackageReference Include="TimeWarp.Amuru" />` and
-  `<PackageReference Include="TimeWarp.Amuru.Tools" />`)
-- TimeWarp.Terminal (for ITerminal)
+- NuGet restores TimeWarp.Nuru, TimeWarp.Terminal, TimeWarp.Mediator, TimeWarp.Amuru and
+  TimeWarp.Amuru.Tools as dependencies of DevCli. If your project pins any of these packages
+  directly, use at least the version required by DevCli.
 - Global usings in the consuming project. The content files have no file-level `using`
   directives (TimeWarp.SourceGenerators TW0007), so the consumer's `global-usings.cs` (or
   `<Using Include>` items) must import `System`, `System.Collections.Generic`,
@@ -465,7 +459,7 @@ return await nuruApp.RunAsync(args);
 ## Migration Notes
 
 Breaking changes and the steps a consuming repo takes for each release are in
-[migration-notes.md](migration-notes.md).
+[migration-notes.md](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/migration-notes.md).
 
 ## Source-Only Package
 

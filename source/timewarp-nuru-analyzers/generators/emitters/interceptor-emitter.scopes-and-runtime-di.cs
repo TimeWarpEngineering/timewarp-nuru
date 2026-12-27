@@ -28,22 +28,16 @@ internal static partial class InterceptorEmitter
     ImmutableArray<ServiceDefinition> cachedProcessServices
   )
   {
-    ImmutableArray<ServiceDefinition> sessionServices = DependencyGraphBuilder.TopologicalSort
-    (
-      [.. allServices.Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.SessionScoped).DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)]
-    );
-    ImmutableArray<ServiceDefinition> commandServices = DependencyGraphBuilder.TopologicalSort
-    (
-      [.. allServices.Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.CommandScoped).DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)]
-    );
-    ImmutableArray<ServiceDefinition> replCommandServices = DependencyGraphBuilder.TopologicalSort
-    (
-      [
-        .. allServices
-          .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime is ServiceLifetime.CommandScoped or ServiceLifetime.Scoped)
-          .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
-      ]
-    );
+    ImmutableArray<ServiceDefinition> sessionServices =
+    [.. allServices.Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.SessionScoped).DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)];
+    ImmutableArray<ServiceDefinition> commandServices =
+    [.. allServices.Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.CommandScoped).DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)];
+    ImmutableArray<ServiceDefinition> replCommandServices =
+    [
+      .. allServices
+        .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime is ServiceLifetime.CommandScoped or ServiceLifetime.Scoped)
+        .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
+    ];
 
     stringBuilder.AppendLine("  private static T __TrackCommand<T>(T instance) where T : class");
     stringBuilder.AppendLine("  {");
@@ -177,16 +171,16 @@ internal static partial class InterceptorEmitter
         continue;
 
       string suffix = apps.Length > 1 ? $"_{appIndex}" : "";
-      string? lambdaBody = appModel.ConfigureServicesLambdaBody;
+      EquatableArray<string> bodiesEquatableArray = appModel.ConfigureServicesBodiesEquatableArray;
 
-      if (!string.IsNullOrEmpty(lambdaBody))
+      for (int index = 0; index < bodiesEquatableArray.Length; index++)
       {
         stringBuilder.AppendLine("  /// <summary>");
         stringBuilder.AppendLine($"  /// User's ConfigureServices delegate for app {appIndex}, invoked at runtime.");
         stringBuilder.AppendLine("  /// This preserves extension method calls (AddLogging, AddDbContext, etc.).");
         stringBuilder.AppendLine("  /// </summary>");
-        stringBuilder.AppendLine($"  private static void __ConfigureServices{suffix}(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
-        stringBuilder.AppendLine($"  {lambdaBody}");
+        stringBuilder.AppendLine($"  private static void __ConfigureServices{suffix}_{index}(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
+        stringBuilder.AppendLine($"  {bodiesEquatableArray[index]}");
         stringBuilder.AppendLine();
       }
 
@@ -222,11 +216,12 @@ internal static partial class InterceptorEmitter
         stringBuilder.AppendLine();
       }
 
-      if (!string.IsNullOrEmpty(lambdaBody))
+      if (bodiesEquatableArray.Length > 0)
       {
         stringBuilder.AppendLine("    // Invoke user's ConfigureServices delegate at runtime");
         stringBuilder.AppendLine("    // This ensures extension methods (AddLogging, AddDbContext, etc.) work correctly");
-        stringBuilder.AppendLine($"    __ConfigureServices{suffix}(services);");
+        for (int index = 0; index < bodiesEquatableArray.Length; index++)
+          stringBuilder.AppendLine($"    __ConfigureServices{suffix}_{index}(services);");
       }
       else if (appModel.ServicesEquatableArray.Length > 0)
       {
@@ -314,6 +309,7 @@ internal static partial class InterceptorEmitter
 
     stringBuilder.AppendLine("  // Static HttpClient fields - AOT path: compile-time deterministic");
 
+    HashSet<string> emittedFields = [];
     foreach (AppModel appModel in generatorModel.AppsEquatableArray)
     {
       if (!appModel.HasHttpClients)
@@ -326,31 +322,25 @@ internal static partial class InterceptorEmitter
 
         string fieldName = GetHttpClientFieldName(httpClientConfiguration.ServiceTypeName);
 
+        if (!emittedFields.Add(fieldName))
+          continue;
+
+        string clientName = httpClientConfiguration.LambdaParameterName;
         stringBuilder.AppendLine($"  private static readonly global::System.Net.Http.HttpClient {fieldName} = Create_{fieldName}();");
         stringBuilder.AppendLine($"  private static global::System.Net.Http.HttpClient Create_{fieldName}()");
         stringBuilder.AppendLine("  {");
-        stringBuilder.AppendLine("    var client = new global::System.Net.Http.HttpClient();");
+        stringBuilder.AppendLine($"    var {clientName} = new global::System.Net.Http.HttpClient();");
 
-        if (httpClientConfiguration.ConfigurationLambdaBody is not null)
+        if (httpClientConfiguration.ConfigurationLambdaBody is { } body)
         {
-          string lambdaBody = httpClientConfiguration.ConfigurationLambdaBody.TrimEnd();
+          string lambdaBody = body.TrimEnd();
+          if (!lambdaBody.StartsWith('{', StringComparison.Ordinal) && !lambdaBody.EndsWith(';', StringComparison.Ordinal))
+            lambdaBody += ";";
 
-          if (lambdaBody.StartsWith('{', StringComparison.Ordinal) && lambdaBody.EndsWith('}', StringComparison.Ordinal))
-          {
-            string inner = lambdaBody[1..^1].Trim();
-            inner = inner.Replace(httpClientConfiguration.LambdaParameterName + ".", "client.", StringComparison.Ordinal);
-            stringBuilder.AppendLine($"    {inner}");
-          }
-          else
-          {
-            string body = lambdaBody.Replace(httpClientConfiguration.LambdaParameterName + ".", "client.", StringComparison.Ordinal);
-            if (!body.EndsWith(';', StringComparison.Ordinal))
-              body += ";";
-            stringBuilder.AppendLine($"    {body}");
-          }
+          stringBuilder.AppendLine($"    {lambdaBody}");
         }
 
-        stringBuilder.AppendLine("    return client;");
+        stringBuilder.AppendLine($"    return {clientName};");
         stringBuilder.AppendLine("  }");
         stringBuilder.AppendLine();
       }

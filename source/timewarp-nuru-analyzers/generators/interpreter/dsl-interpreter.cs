@@ -9,7 +9,7 @@
 // - Uses SemanticModel for accurate type resolution
 // - Evaluates expressions recursively with variable resolution
 // - Dispatches to IR builders based on method name
-// - Uses marker interfaces (IIrRouteSource, IIrAppBuilder, IIrGroupBuilder, IIrRouteBuilder)
+// - Dispatches Map and WithGroupPrefix through the shared IrRouteSource base
 //   for polymorphic dispatch without explicit type enumeration
 // - Fails fast on unrecognized DSL methods
 // - State (VariableState, BuiltApps, BuildCalls, CollectedDiagnostics, BoundEntryPointCalls, AppAssignments)
@@ -35,7 +35,7 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "Polymorphic dispatch pattern requires object? return types")]
 public sealed partial class DslInterpreter
 {
-  private readonly SemanticModel SemanticModel;
+  private SemanticModel SemanticModel;
   private readonly CancellationToken CancellationToken;
 
   private Dictionary<ISymbol, object?> VariableState = null!;
@@ -155,8 +155,8 @@ public sealed partial class DslInterpreter
 
   private sealed record AppAssignment(SyntaxTree SyntaxTree, int Position, IrAppBuilder? IrAppBuilder);
 
-  private sealed class BuiltAppMarker(IIrAppBuilder irAppBuilder)
+  private sealed class BuiltAppMarker(IrAppBuilder irAppBuilder)
   {
-    public IIrAppBuilder IrAppBuilder { get; } = irAppBuilder;
+    public IrAppBuilder IrAppBuilder { get; } = irAppBuilder;
   }
 }

@@ -5,23 +5,24 @@
 #region Design
 // The parser is split across parser.segments.cs, parser.validation.cs and parser.navigation.cs.
 // Errors do not stop parsing: a segment error is recorded, the parser resynchronises and carries on,
-// so one bad segment does not hide later ones. After parsing, the SemanticValidator runs on the tree.
+// so one bad segment does not hide later ones.
 // Adjacent parameter blocks with no whitespace, such as a-b braces back to back, are rejected, and the
 // error spans the whole second parameter so editor squiggles cover the segment. That diagnostic is
 // recorded even when parsing later throws, and the check itself does not throw.
-// Option descriptions run until a token that starts a new segment; unexpected tokens inside a
-// description are skipped.
+// Copy description text from the pattern after the pipe up to the closing brace for a parameter
+// or the next segment for an option. Trim outer whitespace and preserve punctuation and spacing inside.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-internal sealed partial class Parser : IParser
+internal sealed partial class Parser
 {
 #if !ANALYZER_BUILD
   private readonly ILogger<Parser> Logger;
   private readonly ILoggerFactory? LoggerFactory;
 #endif
   private IReadOnlyList<Token> Tokens = [];
+  private string Pattern = string.Empty;
   private int CurrentIndex;
   private List<ParseError>? ParseErrors;
 
@@ -37,10 +38,13 @@ internal sealed partial class Parser : IParser
   public Parser() { }
 #endif
 
-  public ParseResult<Syntax> Parse(string pattern)
+  public ParseResult<Syntax> Parse(string pattern) => Parse(pattern, validatePattern: true);
+
+  internal ParseResult<Syntax> Parse(string pattern, bool validatePattern)
   {
     ArgumentNullException.ThrowIfNull(pattern);
 
+    Pattern = pattern;
     CurrentIndex = 0;
     ParseErrors = null;
 
@@ -64,7 +68,7 @@ internal sealed partial class Parser : IParser
     List<SegmentSyntax> segments = ParsePattern();
     Syntax syntax = new(segments);
 
-    IReadOnlyList<SemanticError>? semanticErrors = SemanticValidator.Validate(syntax);
+    IReadOnlyList<SemanticError>? semanticErrors = validatePattern ? new PatternErrors().Collect(syntax) : null;
 
     ParseResult<Syntax> parseResult = new()
     {
@@ -161,7 +165,7 @@ internal sealed partial class Parser : IParser
 
   private string ConsumeDescription(bool stopAtRightBrace)
   {
-    List<string> description = [];
+    int start = Previous().EndPosition;
 
     while (!IsAtEnd())
     {
@@ -180,22 +184,10 @@ internal sealed partial class Parser : IParser
         }
       }
 
-      if (token.RouteTokenType == RouteTokenType.Identifier)
-      {
-        description.Add(token.Value);
-        Advance();
-      }
-      else if (token.RouteTokenType == RouteTokenType.EndOfInput)
-      {
-        break;
-      }
-      else
-      {
-        Advance();
-      }
+      Advance();
     }
 
-    return string.Join(" ", description);
+    return Pattern.Substring(start, Peek().Position - start).Trim();
   }
 
   private void AddParseError(ParseError parseError)

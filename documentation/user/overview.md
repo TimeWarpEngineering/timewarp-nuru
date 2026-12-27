@@ -53,14 +53,7 @@ Technical reference materials:
 - Supported types
 - API documentation
 
-### [Tutorials](tutorials/)
-Step-by-step learning paths:
-- Your first CLI app
-- Adding dependency injection
-- Testing CLI applications
-
 ## Related Documentation
 
 - **[Samples](../../samples/)** - Complete working examples you can run
 - **[Developer Documentation](../developer/overview.md)** - For contributors to TimeWarp.Nuru
-- **[Cocona Comparison](../../samples/cocona-comparison/)** - Migration guides from Cocona

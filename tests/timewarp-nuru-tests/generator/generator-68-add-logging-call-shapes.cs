@@ -1,4 +1,5 @@
 #!/usr/bin/env -S dotnet --
+#:property PublishAot=false
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
 #:project $(SourceDirectory)timewarp-nuru-analyzers/timewarp-nuru-analyzers.csproj
 #:package Microsoft.CodeAnalysis.CSharp
@@ -11,11 +12,12 @@
 #endregion
 
 #region Design
-// Roslyn-hosted like generator-67, so the CI multi-mode assembly excludes it (CS0433) and it runs
-// standalone. The parameterless test also emits the compiled app, loads it, and runs one command,
+// Loading the emitted assembly and inspecting its probe requires a JIT host.
+// This Roslyn test runs standalone. See tests/ci-tests/Directory.Build.props for the multi-mode CS0433 conflict.
+// The parameterless test also emits the compiled app, loads it, and runs one command,
 // so it checks the logger's runtime type, not just the generated text. The app records the injected
 // types in a static probe the test reads by reflection, which keeps console output out of it.
-// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// The reference filter mirrors a consumer build, which loads TimeWarp.Nuru.Analyzers as an analyzer only.
 // A factory with no providers emits nothing inside the LoggerFactory.Create lambda, and the delegate gets the factory's Logger<T>, not a NullLogger.
 // LoggerFactory.Create returns an internal wrapper type, so the test only rules out the null factory.
 // A method group may not be reachable from the generated class and an empty factory would drop its providers, so it stays unsupported and NURU_H007 says so.
@@ -165,7 +167,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
       GeneratorRun generatorRun = Run("s => LoggingServiceCollectionExtensions.AddLogging(s, b => b.SetMinimumLevel(LogLevel.Warning))");
 
       ShouldConfigureLogging(generatorRun);
-      generatorRun.GeneratedSource.ShouldContain("b.SetMinimumLevel(LogLevel.Warning);");
+      generatorRun.GeneratedSource.ShouldContain("b.SetMinimumLevel(global::Microsoft.Extensions.Logging.LogLevel.Warning);");
 
       await Task.CompletedTask;
     }
@@ -175,7 +177,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
       GeneratorRun generatorRun = Run("s => s.AddLogging(configure: b => b.SetMinimumLevel(LogLevel.Warning))");
 
       ShouldConfigureLogging(generatorRun);
-      generatorRun.GeneratedSource.ShouldContain("b.SetMinimumLevel(LogLevel.Warning);");
+      generatorRun.GeneratedSource.ShouldContain("b.SetMinimumLevel(global::Microsoft.Extensions.Logging.LogLevel.Warning);");
 
       await Task.CompletedTask;
     }
@@ -185,7 +187,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
       GeneratorRun generatorRun = Run("s => s.AddLogging(delegate (ILoggingBuilder lb) { lb.SetMinimumLevel(LogLevel.Warning); })");
 
       ShouldConfigureLogging(generatorRun);
-      generatorRun.GeneratedSource.ShouldContain("lb.SetMinimumLevel(LogLevel.Warning);");
+      generatorRun.GeneratedSource.ShouldContain("lb.SetMinimumLevel(global::Microsoft.Extensions.Logging.LogLevel.Warning);");
 
       await Task.CompletedTask;
     }

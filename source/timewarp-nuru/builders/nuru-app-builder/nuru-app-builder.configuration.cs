@@ -14,10 +14,10 @@
 //   appsettings.{Environment}.json, {ApplicationName}.settings.json,
 //   {ApplicationName}.settings.{Environment}.json, user secrets (Development/DEBUG builds only;
 //   runfiles need #:property UserSecretsId=<guid>), environment variables, command line args.
-//   The resulting IConfiguration is injectable into handlers. In ConfigureServices((s, config) =>)
-//   config may be null when AddConfiguration was not called.
-// - UseTelemetry(): when called the generator emits ActivitySource/Meter, TracerProvider and
-//   MeterProvider with OTLP export, command spans and metrics, and a flush when RunAsync completes.
+//   The resulting IConfiguration is injectable into handlers.
+// - UseTelemetry(): the generator configures the enabled tracing and metrics providers with OTLP
+//   export. They subscribe to TimeWarp.Nuru for workflows and TimeWarp.Nuru.Behavior for commands.
+//   The providers flush when RunAsync completes.
 //   When not called none of it is generated, so OpenTelemetry packages stay fully AOT-trimmable.
 // - UseMicrosoftDependencyInjection(): default DI is source-generated static instantiation (AOT
 //   friendly, fast start) and only handles services with visible parameterless constructors or
@@ -39,48 +39,46 @@
 
 namespace TimeWarp.Nuru;
 
-public partial class NuruAppBuilder
+public sealed partial class NuruAppBuilder
 {
-  public virtual NuruAppBuilder AddConfiguration(string[]? args = null)
+  public NuruAppBuilder AddConfiguration(string[]? args = null)
   {
+    _ = args;
     return this;
   }
 
-  public virtual NuruAppBuilder ConfigureServices(Action<IServiceCollection> configure)
+  public NuruAppBuilder ConfigureServices(Action<IServiceCollection> configure)
   {
+    _ = configure;
     return this;
   }
 
-  public virtual NuruAppBuilder ConfigureServices(Action<IServiceCollection, IConfiguration?> configure)
-  {
-    return this;
-  }
-
-  public virtual NuruAppBuilder UseTerminal(ITerminal terminal)
+  public NuruAppBuilder UseTerminal(ITerminal terminal)
   {
     ArgumentNullException.ThrowIfNull(terminal);
     Terminal = terminal;
     return this;
   }
 
-  public virtual NuruAppBuilder UseTelemetry()
+  public NuruAppBuilder UseTelemetry()
   {
     return this;
   }
 
-  public virtual NuruAppBuilder UseTelemetry(Action<NuruTelemetryOptions> configure)
+  public NuruAppBuilder UseTelemetry(Action<NuruTelemetryOptions> configure)
+  {
+    _ = configure;
+    return this;
+  }
+
+  public NuruAppBuilder UseMicrosoftDependencyInjection()
   {
     return this;
   }
 
-  public virtual NuruAppBuilder UseMicrosoftDependencyInjection()
-  {
-    return this;
-  }
+  public NuruAppBuilder UseDirectInvoke() => this;
 
-  public virtual NuruAppBuilder UseDirectInvoke() => this;
+  public NuruAppBuilder UseVerbatimRendererOutput() => this;
 
-  public virtual NuruAppBuilder UseVerbatimRendererOutput() => this;
-
-  public virtual NuruAppBuilder UseProblemRendererForErrors() => this;
+  public NuruAppBuilder UseProblemRendererForErrors() => this;
 }

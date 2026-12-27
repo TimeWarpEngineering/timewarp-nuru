@@ -26,6 +26,8 @@
 // - `var` is kept as written: it binds to the inferred type, which may be unnameable (anonymous type).
 // - Replacement names use ParseTypeName, not ParseName, because an alias can name a tuple, array or keyword
 //   type.
+// - Two referenced assemblies can expose the same extension class name (LoggingBuilderExtensions).
+//   Keep extension syntax when a static call would be ambiguous, and qualify its arguments as usual.
 // - A reduced extension call with explicit type arguments is left as written: the static form would need all
 //   of them.
 // - A right-hand side of a member access, an alias-qualified name, and argument or initializer labels resolve
@@ -48,7 +50,7 @@ internal static class LambdaBodyQualifier
       if (!semanticModel.Compilation.ContainsSyntaxTree(bodySyntaxNode.SyntaxTree))
         return bodySyntaxNode.ToFullString();
 
-      semanticModel = semanticModel.Compilation.GetSemanticModel(bodySyntaxNode.SyntaxTree);
+      semanticModel = semanticModel.ForNode(bodySyntaxNode);
     }
 
     Dictionary<RoslynSyntaxNode, Func<RoslynSyntaxNode, RoslynSyntaxNode?>> replacements = [];
@@ -210,7 +212,15 @@ internal static class LambdaBodyQualifier
     if (memberAccessExpressionSyntax.Name is GenericNameSyntax && reducedFromMethodSymbol.TypeParameters.Length != methodSymbol.TypeParameters.Length)
       return null;
 
-    return methodSymbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    INamedTypeSymbol containerNamedTypeSymbol = methodSymbol.ContainingType;
+    if (!SymbolEqualityComparer.Default.Equals(
+          semanticModel.Compilation.GetTypeByMetadataName(containerNamedTypeSymbol.ToDisplayString()),
+          containerNamedTypeSymbol))
+    {
+      return null;
+    }
+
+    return containerNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
   }
 
   private static ExpressionSyntax? ToStaticExtensionCall(InvocationExpressionSyntax rewrittenInvocationExpressionSyntax, string containingType)

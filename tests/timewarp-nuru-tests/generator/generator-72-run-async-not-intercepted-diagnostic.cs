@@ -11,9 +11,9 @@
 #endregion
 
 #region Design
-// Roslyn-hosted like generator-69, so the CI multi-mode assembly excludes it (CS0433) and it runs
-// standalone. Assertions read the generator diagnostics and the compile errors of the output.
-// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// This Roslyn test runs standalone. See tests/ci-tests/Directory.Build.props for the multi-mode CS0433 conflict.
+// Assertions read the generator diagnostics and the compile errors of the output.
+// The reference filter mirrors a consumer build, which loads TimeWarp.Nuru.Analyzers as an analyzer only.
 // target?.RunAsync(...) must be reported when it is neither intercepted nor otherwise handled.
 // Each call binds to the app the local holds at that point; binding through the final value puts the first app's calls on the second and two interceptors for one call site fail to compile.
 // A lambda or local function declared between two assignments runs after the second, so source order would bind it to the first app; a captured local assigned two apps is not traced.
@@ -100,6 +100,31 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotIntercepted
         warnings[i].Severity.ShouldBe(DiagnosticSeverity.Warning);
         warnings[i].Location.GetLineSpan().StartLinePosition.Line.ShouldBe(4 + i);
       }
+
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_warn_only_for_untraced_repl_calls()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+        NuruApp app = NuruApp.CreateBuilder()
+          .AddRepl()
+          .Map("work").WithHandler(() => "work").AsCommand().Done()
+          .Build();
+        await app.RunReplAsync();
+        return await app.RunAsync(args);
+
+        static System.Threading.Tasks.Task<int>? Run(NuruApp? target) => target?.RunReplAsync();
+        """;
+
+      GeneratorRun generatorRun = Run(Source);
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      Diagnostic[] warnings = I001(generatorRun);
+      warnings.Length.ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
+      warnings[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("RunReplAsync()");
+      warnings[0].Location.GetLineSpan().StartLinePosition.Line.ShouldBe(8);
+      generatorRun.GeneratorDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "NURU_I002");
 
       await Task.CompletedTask;
     }

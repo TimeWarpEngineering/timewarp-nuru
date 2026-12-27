@@ -2,11 +2,11 @@
 
 Save a key binding profile once and have every Nuru REPL load it. The file is JSON. Apps do not need to set a profile in code.
 
-Built-in profile names (`Default`, `Emacs`, `Vi`, `VSCode`) and the programmatic `CustomKeyBindingProfile` API are described in [REPL Key Bindings](repl-key-bindings.md). The `key-bindings` command lists those built-in catalogs. It does not print the effective bindings from a JSON file loaded here.
+Built-in profile names (`Default`, `Emacs`, `Vi`, `VSCode`) and the programmatic `CustomKeyBindingProfile` API are described in [REPL Key Bindings](repl-key-bindings.md). The `key-bindings` command shows the effective bindings from the loaded JSON file.
 
 ## Search order
 
-The REPL auto-loads a file only when `ReplOptions.KeyBindingProfile` is unset and `ReplOptions.KeyBindingProfileName` is still `"Default"`. An explicit profile instance or any other profile name wins, and the files below are not read.
+The REPL auto-loads a file only when `ReplOptions.KeyBindingProfile` is unset and `ReplOptions.KeyBindingProfileName` is still `KeyBindingProfileName.Default`. An explicit profile instance or any other profile name wins, and the files below are not read.
 
 When auto-load runs, the first existing file is used:
 
@@ -75,7 +75,7 @@ Arrow aliases: `Left`, `Right`, `Up`, `Down` (or the `LeftArrow` enum names). Ot
 
 Punctuation that needs Shift on a US keyboard includes Shift in the result: `+` is `OemPlus` + Shift, `<` is `OemComma` + Shift, `_` is `OemMinus` + Shift. `=` is `OemPlus` without Shift.
 
-The built-in Alt+= binding (possible completions) uses `ConsoleKey.Oem7`, which is the quote key on a US keyboard. To remove that binding, use `Alt+Oem7`.
+Default and Emacs bind possible completions to `Alt+M` and `Alt+Oem7` (the quote key on a US keyboard). Remove both chords to disable that action.
 
 ## Action names
 
@@ -167,7 +167,7 @@ Or pick a built-in name, which also skips the JSON search:
 ```csharp
 .AddRepl(options =>
 {
-  options.KeyBindingProfileName = "Vi";
+  options.KeyBindingProfileName = KeyBindingProfileName.Vi;
 })
 ```
 

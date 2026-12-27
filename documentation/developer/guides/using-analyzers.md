@@ -35,22 +35,22 @@ builder.Map("deploy {env}").WithHandler(handler).AsCommand().Done();
 ```
 
 ### NURU_P002: Unbalanced Braces
-Catches missing opening or closing braces in parameters.
+Catches missing closing braces in parameters.
 
 ```csharp
 // ❌ Error: Missing closing brace
 builder.Map("deploy {env").WithHandler(handler).AsCommand().Done();
 
-// ❌ Error: Missing opening brace
+// ❌ NURU_P006: Unexpected closing brace
 builder.Map("deploy env}").WithHandler(handler).AsCommand().Done();
 
 // ✅ Correct
 builder.Map("deploy {env}").WithHandler(handler).AsCommand().Done();
 ```
 
-### NURU_P003: Invalid Option Format
+### Option syntax
 
-The diagnostic message is “options must start with '--' or '-'”. A token that already starts with `-` or `--` is an option. That includes multi-character single-dash names.
+A token that already starts with `-` or `--` is an option. That includes multi-character single-dash names.
 
 ```csharp
 // ✅ Correct: Double-dash for long options
@@ -67,24 +67,21 @@ builder.Map("build -bl").WithHandler(handler).AsCommand().Done();
 builder.Map("build --verbose,-v").WithHandler(handler).AsCommand().Done();
 ```
 
-Matching is exact, so POSIX-style flag grouping (`-la` meaning `-l` and `-a`) is not supported. The current parser does not construct `InvalidOptionFormatError` for a dash-prefixed token.
+Matching is exact, so POSIX-style flag grouping (`-la` meaning `-l` and `-a`) is not supported.
 
 ### NURU_P004: Invalid Type Constraint
-Validates that parameter types are supported.
+
+A type constraint must start with a letter or underscore. The remaining characters can be letters, digits, or underscores.
 
 ```csharp
-// ❌ Error: Unsupported type
-builder.Map("process {id:integer}").WithHandler(handler).AsCommand().Done();  // Should be 'int'
+// ❌ NURU_P004 because the name contains a hyphen
+builder.Map("process {id:my-type}").WithHandler(handler).AsCommand().Done();
 
-// ✅ Supported types:
-builder.Map("delay {ms:int}").WithHandler(handler).AsCommand().Done();
-builder.Map("scale {factor:double}").WithHandler(handler).AsCommand().Done();
-builder.Map("schedule {when:DateTime}").WithHandler(handler).AsCommand().Done();
-builder.Map("fetch {id:Guid}").WithHandler(handler).AsCommand().Done();
-builder.Map("wait {duration:TimeSpan}").WithHandler(handler).AsCommand().Done();
+// ✅ Use int for an integer ID
+builder.Map("process {id:int}").WithHandler(handler).AsCommand().Done();
 ```
 
-Supported types: `string`, `int`, `double`, `bool`, `DateTime`, `Guid`, `long`, `decimal`, `TimeSpan`
+A valid identifier such as `integer` passes the parser. If the analyzer cannot resolve the name, it reports NURU_S010. See [Supported Types](../../user/reference/supported-types.md).
 
 ### NURU_P005: Invalid Character
 Detects invalid characters in route patterns.
@@ -136,7 +133,7 @@ builder.Map("run {source} {dest}").WithHandler(handler).AsCommand().Done();
 ```
 
 ### NURU_S002: Conflicting Optional Parameters
-Having multiple consecutive optional parameters creates parsing ambiguity.
+Only one positional parameter may be optional, even when options separate the parameters.
 
 ```csharp
 // ❌ Error: Multiple optionals - ambiguous!
@@ -185,7 +182,7 @@ builder.Map("build --config,-c {m} --count,-n {n}").WithHandler(handler).AsComma
 ```
 
 ### NURU_S006: Optional Before Required
-Optional parameters must appear after all required parameters.
+An optional positional parameter must follow all required positional parameters and literals.
 
 ```csharp
 // ❌ Error: Optional before required
@@ -221,7 +218,7 @@ builder.Map("run --verbose -- {*args}").WithHandler(handler).AsCommand().Done();
 
 ## Typed endpoints
 
-`.Map<TEndpoint>()` takes no pattern argument. The route lives on `[NuruRoute]`. There is no `NURU_D001` diagnostic.
+`.Map<TEndpoint>()` takes no pattern argument. The route lives on `[NuruRoute]`. See [NURU_D001](../../user/features/analyzer.md#all-error-codes) for unreadable builder arguments.
 
 ```csharp
 using TimeWarp.Mediator;

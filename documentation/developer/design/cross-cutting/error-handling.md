@@ -67,8 +67,7 @@ The Parser builds an AST from tokens and validates syntax correctness. Parse err
 **Parse Error Types (NURU_P###):**
 - **NURU_P001**: Invalid parameter syntax (`<param>` instead of `{param}`)
 - **NURU_P002**: Unbalanced braces (`deploy {env` missing `}`)
-- **NURU_P003**: Invalid option format (`-verbose` should be `--verbose`)
-- **NURU_P004**: Invalid type constraint (`{id:integer}` should be `{id:int}`)
+- **NURU_P004**: The constraint in `{id:my-type}` contains a hyphen. Start with a letter or underscore and use only letters, digits, and underscores. Unknown identifiers trigger NURU_S010. See [Supported Types](../../../user/reference/supported-types.md).
 - **NURU_P005**: Invalid character (unsupported characters in pattern)
 - **NURU_P006**: Unexpected token (parser encountered unexpected syntax)
 - **NURU_P007**: Null route pattern (pattern string is null)
@@ -82,21 +81,21 @@ The Parser builds an AST from tokens and validates syntax correctness. Parse err
 // Parser throws: PatternException with UnbalancedBracesError (NURU_P002)
 ```
 
-### Stage 3: Semantic Validation (SemanticValidator)
+### Stage 3: Semantic Validation (PatternRules)
 
 **Input**: Valid AST
 **Output**: Validated route + SemanticError[]
 **Errors**: **NURU_S001-S008** - Semantic Errors
 
-The SemanticValidator checks logical correctness of syntactically valid patterns. Semantic errors indicate patterns that create ambiguity or conflicts.
+`PatternRules` checks segment order, names, aliases and catch-all constraints. `PatternErrors` collects errors for the public parser. `RoutePatternValidator` reports diagnostics for fluent and attribute routes in the generator.
 
 **Semantic Error Types (NURU_S###):**
 - **NURU_S001**: Duplicate parameter names in route
-- **NURU_S002**: Conflicting optional parameters (multiple consecutive)
+- **NURU_S002**: Multiple optional positional parameters
 - **NURU_S003**: Catch-all parameter not at end of route
 - **NURU_S004**: Mixed catch-all with optional parameters
 - **NURU_S005**: Option with duplicate alias
-- **NURU_S006**: Optional parameter before required parameter
+- **NURU_S006**: Optional positional parameter before a required parameter or literal
 - **NURU_S007**: Invalid end-of-options separator
 - **NURU_S008**: Options after end-of-options separator
 
@@ -106,7 +105,7 @@ The SemanticValidator checks logical correctness of syntactically valid patterns
 ```csharp
 // Optional before required - syntactically valid but semantically ambiguous
 "copy {source?} {dest}"
-// SemanticValidator throws: PatternException with OptionalBeforeRequiredError (NURU_S006)
+// PatternParser.Parse throws: PatternException with OptionalBeforeRequiredError (NURU_S006)
 ```
 
 ### Stage 4: Compile-Time Analysis (Roslyn Analyzer)

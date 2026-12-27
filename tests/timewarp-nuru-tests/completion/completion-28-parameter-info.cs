@@ -31,10 +31,10 @@ public class CompletionParameterInfoTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("copy {source} {dest}").WithHandler((string source, string dest) => $"{source}->{dest}").AsCommand().Done()
-      .EnableCompletion(configure: registry =>
+      .EnableCompletion(configure: completionSourceRegistry =>
       {
-        registry.RegisterForParameter("source", new FixedSource("from-a", "from-b"));
-        registry.RegisterForParameter("dest", new FixedSource("to-a", "to-b"));
+        completionSourceRegistry.RegisterForParameter("source", new FixedSource("from-a", "from-b"));
+        completionSourceRegistry.RegisterForParameter("dest", new FixedSource("to-a", "to-b"));
       })
       .Build();
 
@@ -53,10 +53,10 @@ public class CompletionParameterInfoTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("move {source} {dest}").WithHandler((string source, string dest) => $"{source}->{dest}").AsCommand().Done()
-      .EnableCompletion(configure: registry =>
+      .EnableCompletion(configure: completionSourceRegistry =>
       {
-        registry.RegisterForParameter("source", new FixedSource("from-a", "from-b"));
-        registry.RegisterForParameter("dest", new FixedSource("to-a", "to-b"));
+        completionSourceRegistry.RegisterForParameter("source", new FixedSource("from-a", "from-b"));
+        completionSourceRegistry.RegisterForParameter("dest", new FixedSource("to-a", "to-b"));
       })
       .Build();
 
@@ -75,10 +75,8 @@ public class CompletionParameterInfoTests
       .UseTerminal(testTerminal)
       .Map("git {repo}").WithHandler((string repo) => repo).AsCommand().Done()
       .Map("github {user}").WithHandler((string user) => user).AsCommand().Done()
-      .EnableCompletion(configure: registry =>
-      {
-        registry.RegisterForParameter("repo", new FixedSource("repo-one", "repo-two"));
-      })
+      .EnableCompletion(configure: completionSourceRegistry =>
+        completionSourceRegistry.RegisterForParameter("repo", new FixedSource("repo-one", "repo-two")))
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "github"]);
@@ -94,13 +92,22 @@ public class CompletionParameterInfoTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("ship {target:ShipTarget}").WithHandler((ShipTarget target) => target.ToString()).AsCommand().Done()
-      .EnableCompletion(configure: registry =>
-      {
-        registry.RegisterForType(typeof(ShipTarget), new FixedSource("custom-alpha", "custom-beta"));
-      })
+      .Map("ship {shipTarget:ShipTarget}").WithHandler((ShipTarget shipTarget) => shipTarget.ToString()).AsCommand().Done()
+      .EnableCompletion(configure: completionSourceRegistry =>
+        completionSourceRegistry.RegisterForType(typeof(ShipTarget), new FixedSource("custom-alpha", "custom-beta", "unrelated")))
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
+    testTerminal.QueueKeys("ship C");
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueLine("exit");
+    await nuruApp.RunReplAsync();
+    testTerminal.OutputContains("unrelated").ShouldBeFalse();
+    testTerminal.OutputContains("custom-alpha").ShouldBeTrue();
+    testTerminal.OutputContains("custom-beta").ShouldBeTrue();
+
+    testTerminal.ClearOutput();
     int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "ship"]);
 
     exitCode.ShouldBe(0);
@@ -115,10 +122,8 @@ public class CompletionParameterInfoTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("pause {ms:int}").WithHandler((int ms) => ms).AsCommand().Done()
-      .EnableCompletion(configure: registry =>
-      {
-        registry.RegisterForType(typeof(int), new FixedSource("100", "250"));
-      })
+      .EnableCompletion(configure: completionSourceRegistry =>
+        completionSourceRegistry.RegisterForType(typeof(int), new FixedSource("100", "250")))
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "pause"]);
@@ -135,10 +140,8 @@ public class CompletionParameterInfoTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("pack {*files}").WithHandler((string[] files) => files.Length).AsCommand().Done()
-      .EnableCompletion(configure: registry =>
-      {
-        registry.RegisterForType(typeof(string[]), new FixedSource("a.txt", "b.txt"));
-      })
+      .EnableCompletion(configure: completionSourceRegistry =>
+        completionSourceRegistry.RegisterForType(typeof(string[]), new FixedSource("a.txt", "b.txt")))
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "pack"]);
@@ -155,10 +158,8 @@ public class CompletionParameterInfoTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("pack {*files}").WithHandler((string[] files) => files.Length).AsCommand().Done()
-      .EnableCompletion(configure: registry =>
-      {
-        registry.RegisterForType(typeof(string[]), new FixedSource("a.txt", "b.txt"));
-      })
+      .EnableCompletion(configure: completionSourceRegistry =>
+        completionSourceRegistry.RegisterForType(typeof(string[]), new FixedSource("a.txt", "b.txt")))
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["__complete", "3", "app", "pack", "a.txt"]);

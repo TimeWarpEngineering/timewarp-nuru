@@ -19,10 +19,8 @@
 // only what the route declares, never inferred. Query is read-only and idempotent, IdempotentCommand
 // idempotent, Command neither, Unspecified no hints.
 // CreateTools: tool names are unique; a route whose name is taken gets _2, _3 and so on in catalog
-// order, and the override lookup uses the final name. GetToolName: only the literal words of the
-// pattern count (parameters and options are skipped); the route-group prefix is already in the pattern,
-// and groupPath is metadata that never adds words; characters outside A-Z a-z 0-9 _ - . become _; a
-// route with no literal words is named default.
+// order, and the override lookup uses the final name. GetToolName joins only the generated LiteralWords.
+// Null and empty lists both name the default route. Characters outside A-Z a-z 0-9 _ - . become _.
 // CreateInputSchema: a flag option is boolean, binds false when its key is absent, and is never
 // required. Option and parameter descriptions are published as written; a type schema's own
 // description yields to the member's description.
@@ -55,6 +53,9 @@ public static partial class NuruMcpToolCatalog
 
     foreach (EndpointCapability endpointCapability in publishedCapabilitiesResponse.Endpoints)
     {
+      if (nuruMcpHostOptions.RouteFilter?.Invoke(endpointCapability) == false)
+        continue;
+
       string baseName = GetToolName(endpointCapability, nuruMcpHostOptions.ToolNameSeparator);
       string name = baseName;
       for (int suffix = 2; !names.Add(name); suffix++)
@@ -96,19 +97,9 @@ public static partial class NuruMcpToolCatalog
     ArgumentNullException.ThrowIfNull(endpointCapability);
     ArgumentNullException.ThrowIfNull(separator);
 
-    List<string> words = [];
-    foreach (string token in endpointCapability.Pattern.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-    {
-      if (token.StartsWith('{', StringComparison.Ordinal) || token.StartsWith('-', StringComparison.Ordinal))
-        continue;
-
-      words.Add(token);
-    }
-
-    if (words.Count == 0)
-      return NuruMcpHostOptions.DefaultRouteToolName;
-
-    return Sanitize(string.Join(separator, words));
+    return endpointCapability.LiteralWords is { Count: > 0 } words
+      ? Sanitize(string.Join(separator, words))
+      : NuruMcpHostOptions.DefaultRouteToolName;
   }
 
   public static JsonElement CreateInputSchema(EndpointCapability endpointCapability)

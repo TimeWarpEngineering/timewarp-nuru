@@ -106,7 +106,7 @@ internal sealed partial class Parser
       }
 
       string baseType = typeConstraint.TrimEnd('?');
-      if (!IsValidTypeConstraint(baseType))
+      if (!IsValidIdentifierFormat(baseType))
       {
         AddParseError
         (
@@ -126,13 +126,35 @@ internal sealed partial class Parser
       description = ConsumeDescription(stopAtRightBrace: true);
     }
 
-    Token rightBraceToken = Consume(RouteTokenType.RightBrace, "Expected '}'");
+    if (!Check(RouteTokenType.RightBrace) && !HasClosingBraceBeforeNextParameter())
+    {
+      AddParseError(new UnbalancedBracesError(startPos, Previous().EndPosition - startPos, Pattern));
+      throw new ParseException("Expected '}'");
+    }
 
+    Consume(RouteTokenType.RightBrace, "Expected '}'");
     return new ParameterSyntax(paramName, isCatchAll, isOptional, false, typeConstraint, description, isRaw)
     {
       Position = startPos,
-      Length = rightBraceToken.EndPosition - startPos
+      Length = Previous().EndPosition - startPos
     };
+  }
+
+  private bool HasClosingBraceBeforeNextParameter()
+  {
+    for (int i = CurrentIndex; i < Tokens.Count; i++)
+    {
+      switch (Tokens[i].RouteTokenType)
+      {
+        case RouteTokenType.RightBrace:
+          return true;
+        case RouteTokenType.LeftBrace:
+        case RouteTokenType.EndOfInput:
+          return false;
+      }
+    }
+
+    return false;
   }
 
   private OptionSyntax ParseOption()
@@ -232,7 +254,6 @@ internal sealed partial class Parser
     if (token.Value.StartsWith('<', StringComparison.Ordinal) && token.Value.EndsWith('>', StringComparison.Ordinal))
     {
       string paramName = token.Value[1..^1];
-      string suggestion = $"{{{paramName}}}";
 
       AddParseError
       (
@@ -241,7 +262,7 @@ internal sealed partial class Parser
           token.Position,
           token.Length,
           token.Value,
-          suggestion
+          paramName
         )
       );
     }

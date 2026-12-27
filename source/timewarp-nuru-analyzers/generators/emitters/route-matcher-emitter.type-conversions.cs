@@ -34,7 +34,7 @@ internal static partial class RouteMatcherEmitter
         continue;
 
       string varName = parameterDefinition.CamelCaseName;
-      string escapedVarName = CSharpIdentifierUtils.EscapeIfKeyword(varName);
+      string escapedVarName = CSharpIdentifierUtils.BindingLocal(varName);
       string uniqueVarName = $"__{varName}_{routeIndex}";
 
       string typeConstraint = parameterDefinition.TypeConstraint ?? "";

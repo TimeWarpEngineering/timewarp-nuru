@@ -20,14 +20,7 @@
       "CA1014": 1,
       "CA1724": 1,
       "CA1812": 1,
-      "IDE0290": 1,
-      "IL2026": 1,
-      "IL2067": 1,
-      "IL2070": 1,
-      "IL2075": 1,
-      "IL2104": 1,
-      "IL3050": 1,
-      "IL3053": 1
+      "IDE0290": 1
     },
     "benchmarks/aot-benchmarks/Directory.Build.props": {
       "IL2026": 1,
@@ -118,9 +111,6 @@
       "CA1031": 2,
       "CA2025": 1
     },
-    "source/timewarp-nuru-mcp/timewarp-nuru-mcp.csproj": {
-      "CA2007": 1
-    },
     "source/timewarp-nuru-mcphost/console-redirect.cs": {
       "RS0030": 1
     },
@@ -156,9 +146,6 @@
     "source/timewarp-nuru/help/help-options.cs": {
       "CA2227": 1
     },
-    "source/timewarp-nuru/invocation/nuru-call-context.cs": {
-      "RCS1174": 1
-    },
     "source/timewarp-nuru/io/nuru-console-router.cs": {
       "CA2000": 1,
       "CA2213": 1,
@@ -186,21 +173,8 @@
     "source/timewarp-nuru/serialization/nuru-json-serializer-context.cs": {
       "IL2026": 1
     },
-    "source/timewarp-nuru/serialization/safe-exception-converter.cs": {
-      "IL2026": 1,
-      "IL3050": 1
-    },
     "source/timewarp-nuru/timewarp-nuru.csproj": {
-      "CA1303": 1,
-      "CS8785": 1
-    },
-    "source/timewarp-nuru/type-conversion/default-type-converters.cs": {
-      "IL2070": 1
-    },
-    "spikes/roslynk-cli/schema/Directory.Build.props": {
-      "IL2026": 1,
-      "IL2075": 1,
-      "IL3050": 1
+      "CA1303": 1
     },
     "tests/Directory.Build.props": {
       "CA1031": 1,
@@ -213,8 +187,6 @@
       "CA2000": 1,
       "CA2007": 1,
       "CS0050": 1,
-      "CS8785": 1,
-      "NURU_H004": 1,
       "RCS1046": 1,
       "RCS1102": 1,
       "RCS1110": 1
@@ -258,14 +230,10 @@
       "CA1307": 1,
       "CA1515": 1,
       "CA1707": 1,
-      "CA2007": 1,
-      "CS8785": 1
+      "CA2007": 1
     },
     "tests/timewarp-nuru-daemon-tests/daemon-01-server.cs": {
       "RS0030": 1
-    },
-    "tests/timewarp-nuru-mcp-tests/Directory.Build.props": {
-      "CS0436": 1
     },
     "tests/timewarp-nuru-mcphost-tests/mcphost-01-tools.cs": {
       "RS0030": 2
@@ -465,22 +433,6 @@
       "IL2104": 1,
       "IL3053": 1,
       "RCS1046": 1
-    },
-    "tools/dev-cli/telemetry-proof/Directory.Build.props": {
-      "CA1031": 1,
-      "CA1050": 1,
-      "CA1303": 1,
-      "CA1515": 1,
-      "CA1707": 1,
-      "CA1849": 1,
-      "CA2000": 1,
-      "CA2007": 1,
-      "CA2016": 1,
-      "CS0050": 1,
-      "IDE0065": 1,
-      "RCS1046": 1,
-      "RCS1102": 1,
-      "RCS1110": 1
     }
   }
 }

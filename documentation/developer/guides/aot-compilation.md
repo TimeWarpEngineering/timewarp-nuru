@@ -10,7 +10,7 @@ Direct delegate routing works seamlessly with Native AOT:
 
 ```csharp
 #!/usr/bin/dotnet --
-#:package TimeWarp.Nuru
+#:package TimeWarp.Nuru@4.0.0-beta.30
 
 using TimeWarp.Nuru;
 
@@ -153,18 +153,18 @@ Here's a complete example that works with full Native AOT:
 
 ```csharp
 #!/usr/bin/dotnet --
-#:package TimeWarp.Nuru
+#:package TimeWarp.Nuru@4.0.0-beta.30
 
 using TimeWarp.Nuru;
 
 NuruApp app = NuruApp.CreateBuilder()
     .Map("add {x:int} {y:int}")
-        .WithHandler(Add)
+        .WithHandler(Handlers.Add)
         .WithDescription("Add two numbers")
         .AsQuery()
         .Done()
     .Map("greet {name}")
-        .WithHandler(Greet)
+        .WithHandler(Handlers.Greet)
         .WithDescription("Greet someone")
         .AsCommand()
         .Done()
@@ -177,15 +177,18 @@ NuruApp app = NuruApp.CreateBuilder()
 
 return await app.RunAsync(args);
 
-int Add(int x, int y)
+internal static class Handlers
 {
-    Console.WriteLine($"{x} + {y} = {x + y}");
-    return x + y;
-}
+    internal static int Add(int x, int y)
+    {
+        Console.WriteLine($"{x} + {y} = {x + y}");
+        return x + y;
+    }
 
-void Greet(string name)
-{
-    Console.WriteLine($"Hello, {name}!");
+    internal static void Greet(string name)
+    {
+        Console.WriteLine($"Hello, {name}!");
+    }
 }
 ```
 

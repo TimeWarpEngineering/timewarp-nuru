@@ -82,9 +82,19 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen53InvalidRoutePatterns
         message.ShouldContain(messageFragment);
       }
 
-      string generated = GeneratedCode(generatorDriverRunResult);
-      generated.ShouldContain("// Route: greet {name}");
-      generated.ShouldNotContain($"// Route: {pattern}");
+      generatorDriverRunResult.GeneratedTrees.ShouldBeEmpty();
+    }
+
+    public static async Task Should_suggest_a_single_pair_of_parameter_braces()
+    {
+      AssertDiagnosedAndNotEmitted("deploy <env>", "NURU_P001", "use curly braces: {env}");
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_diagnose_invalid_constraint_names()
+    {
+      AssertDiagnosedAndNotEmitted("use {value:not-a-type}", "NURU_P004", "Invalid type constraint 'not-a-type' - use a valid identifier");
+      await Task.CompletedTask;
     }
 
     public static async Task Should_diagnose_adjacent_parameters_and_not_emit_route()
@@ -112,10 +122,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen53InvalidRoutePatterns
 
     public static async Task Should_still_diagnose_unbalanced_brace_and_not_emit_route()
     {
-      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator("greet {name");
-
-      AllDiagnostics(generatorDriverRunResult).ShouldContain(diagnostic => diagnostic.Id.StartsWith("NURU_P", StringComparison.Ordinal));
-      GeneratedCode(generatorDriverRunResult).ShouldNotContain("// Route: greet {name\n");
+      AssertDiagnosedAndNotEmitted("greet {name", "NURU_P002", "Unbalanced braces in route pattern: greet {name");
       await Task.CompletedTask;
     }
 

@@ -177,7 +177,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen44ReferencedTypeArguments
       generated.ShouldContain("global::M7Symbols.M7Behavior");
       generated.ShouldContain("global::M7Symbols.IM7Filter");
       generated.ShouldContain("global::M7Symbols.M7Service");
-      generated.ShouldContain("__httpClient_IM7Client");
+      generated.ShouldContain("__httpClient_M7Symbols_002EIM7Client");
 
       await Task.CompletedTask;
     }

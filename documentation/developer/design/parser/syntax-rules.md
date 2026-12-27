@@ -39,7 +39,7 @@ All opening braces `{` must have matching closing braces `}`.
 // ❌ Error: Missing closing brace
 .Map("deploy {env", handler);
 
-// ❌ Error: Missing opening brace
+// ❌ NURU_P006: Unexpected closing brace
 .Map("deploy env}", handler);
 
 // ✅ Correct: Balanced braces
@@ -48,7 +48,7 @@ All opening braces `{` must have matching closing braces `}`.
 
 **Why:** Unbalanced braces create ambiguity about where parameters begin and end.
 
-### NURU_P003: Invalid Option Format
+### Option syntax
 
 Long options use double dash `--`. Single-dash options support both single-character
 (`-v`) and multi-character (`-bl`, `-verbosity`) names, matching real-world tools like
@@ -70,30 +70,19 @@ equality, so multi-character short options are unambiguous. The trade-off: POSIX
 flag grouping (`-la` meaning `-l -a`) is not supported — grouping and multi-character
 shorts are mutually exclusive conventions.
 
-NURU_P003 is reserved for malformed option syntax; it does not fire for multi-character
-single-dash options.
-
 ### NURU_P004: Invalid Type Constraint
 
-Type constraints must be one of the supported types.
-
-**Supported types:** `string`, `int`, `double`, `bool`, `DateTime`, `Guid`, `long`, `decimal`, `TimeSpan`
+A type constraint must start with a letter or underscore. The remaining characters can be letters, digits, or underscores.
 
 ```csharp
-// ❌ Error: Unsupported type 'integer'
-.Map("process {id:integer}", handler);
+// ❌ NURU_P004 because the name contains a hyphen
+builder.Map("process {id:my-type}").WithHandler(handler).AsCommand().Done();
 
-// ❌ Error: Unsupported type 'float'
-.Map("calc {value:float}", handler);
-
-// ✅ Correct: Use 'int'
-.Map("process {id:int}", handler);
-
-// ✅ Correct: Use 'double' for floating point
-.Map("calc {value:double}", handler);
+// ✅ Use int for an integer ID
+builder.Map("process {id:int}").WithHandler(handler).AsCommand().Done();
 ```
 
-**Why:** Only explicitly supported types ensure proper parameter binding and type conversion.
+A valid identifier such as `integer` passes the parser. If the analyzer cannot resolve the name, it reports NURU_S010. See [Supported Types](../../../user/reference/supported-types.md).
 
 ### NURU_P005: Invalid Character
 
@@ -166,7 +155,7 @@ Semantic errors are detected after successful parsing, during validation of the 
 
 #### NURU_S006: Optional Parameters Must Come After Required
 
-Optional positional parameters must appear after all required parameters.
+An optional positional parameter must follow all required positional parameters and literals.
 
 ```csharp
 // ✅ Valid: Required before optional
@@ -180,13 +169,13 @@ Optional positional parameters must appear after all required parameters.
 
 #### NURU_S002: Only ONE Optional Positional Parameter Allowed
 
-Having multiple consecutive optional parameters creates parsing ambiguity.
+Only one positional parameter may be optional, even when options separate the parameters.
 
 ```csharp
 // ✅ Valid: Single optional at end
 .Map("deploy {env} {version?}", (string env, string? version) => ...)
 
-// ❌ Error NURU_S002: Multiple consecutive optionals
+// ❌ Error NURU_S002: Multiple optional positional parameters
 .Map("deploy {env?} {version?}", (string? env, string? version) => ...)
 ```
 

@@ -30,7 +30,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("fetch {url:Uri}").WithHandler((Uri url) => $"scheme:{url.Scheme},host:{url.Host}").AsQuery().Done()
+      .Map("fetch {uri:Uri}").WithHandler((Uri uri) => $"scheme:{uri.Scheme},host:{uri.Host}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["fetch", "https://example.com/path"]);
@@ -47,7 +47,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("open {path:Uri}").WithHandler((Uri path) => $"isAbsolute:{path.IsAbsoluteUri}").AsQuery().Done()
+      .Map("open {uri:Uri}").WithHandler((Uri uri) => $"isAbsolute:{uri.IsAbsoluteUri}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["open", "/relative/path"]);
@@ -63,7 +63,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("link {url:Uri?}").WithHandler((Uri? url) => $"host:{url?.Host ?? "none"}").AsQuery().Done()
+      .Map("link {uri:Uri?}").WithHandler((Uri? uri) => $"host:{uri?.Host ?? "none"}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["link", "https://example.com"]);
@@ -79,7 +79,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("download --url {target:Uri}").WithHandler((Uri target) => $"host:{target.Host}").AsQuery().Done()
+      .Map("download --url {uri:Uri}").WithHandler((Uri uri) => $"host:{uri.Host}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["download", "--url", "https://files.example.com/data.zip"]);
@@ -95,7 +95,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("upload --callback {url:Uri?}").WithHandler((Uri? url) => $"callback:{url?.Host ?? "none"}").AsQuery().Done()
+      .Map("upload --callback {uri:Uri?}").WithHandler((Uri? uri) => $"callback:{uri?.Host ?? "none"}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["upload", "--callback", "https://webhook.example.com"]);
@@ -111,7 +111,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("read {file:FileInfo}").WithHandler((FileInfo file) => $"name:{file.Name},ext:{file.Extension}").AsQuery().Done()
+      .Map("read {fileInfo:FileInfo}").WithHandler((FileInfo fileInfo) => $"name:{fileInfo.Name},ext:{fileInfo.Extension}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["read", "/tmp/test.txt"]);
@@ -128,7 +128,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("edit {file:FileInfo?}").WithHandler((FileInfo? file) => $"name:{file?.Name ?? "none"}").AsQuery().Done()
+      .Map("edit {fileInfo:FileInfo?}").WithHandler((FileInfo? fileInfo) => $"name:{fileInfo?.Name ?? "none"}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["edit", "/tmp/document.md"]);
@@ -144,7 +144,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("process --input {file:FileInfo}").WithHandler((FileInfo file) => $"input:{file.Name}").AsQuery().Done()
+      .Map("process --input {fileInfo:FileInfo}").WithHandler((FileInfo fileInfo) => $"input:{fileInfo.Name}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["process", "--input", "/data/input.csv"]);
@@ -160,7 +160,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("compile --config {cfg:FileInfo?}").WithHandler((FileInfo? cfg) => $"config:{cfg?.Name ?? "default"}").AsQuery().Done()
+      .Map("compile --config {fileInfo:FileInfo?}").WithHandler((FileInfo? fileInfo) => $"config:{fileInfo?.Name ?? "default"}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["compile", "--config", "/etc/app.conf"]);
@@ -176,7 +176,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("list {dir:DirectoryInfo}").WithHandler((DirectoryInfo dir) => $"name:{dir.Name}").AsQuery().Done()
+      .Map("list {directoryInfo:DirectoryInfo}").WithHandler((DirectoryInfo directoryInfo) => $"name:{directoryInfo.Name}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["list", "/tmp/mydir"]);
@@ -192,7 +192,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("scan {dir:DirectoryInfo?}").WithHandler((DirectoryInfo? dir) => $"name:{dir?.Name ?? "none"}").AsQuery().Done()
+      .Map("scan {directoryInfo:DirectoryInfo?}").WithHandler((DirectoryInfo? directoryInfo) => $"name:{directoryInfo?.Name ?? "none"}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["scan", "/var/log"]);
@@ -208,7 +208,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("backup --dest {dir:DirectoryInfo}").WithHandler((DirectoryInfo dir) => $"dest:{dir.Name}").AsQuery().Done()
+      .Map("backup --dest {directoryInfo:DirectoryInfo}").WithHandler((DirectoryInfo directoryInfo) => $"dest:{directoryInfo.Name}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["backup", "--dest", "/mnt/backup"]);
@@ -224,7 +224,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("sync --target {dir:DirectoryInfo?}").WithHandler((DirectoryInfo? dir) => $"target:{dir?.Name ?? "current"}").AsQuery().Done()
+      .Map("sync --target {directoryInfo:DirectoryInfo?}").WithHandler((DirectoryInfo? directoryInfo) => $"target:{directoryInfo?.Name ?? "current"}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["sync", "--target", "/home/user/docs"]);
@@ -240,8 +240,8 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy {source:DirectoryInfo} {target:Uri}").WithHandler((DirectoryInfo source, Uri target) =>
-        $"source:{source.Name},target:{target.Host}").AsQuery().Done()
+      .Map("deploy {directoryInfo:DirectoryInfo} {uri:Uri}").WithHandler((DirectoryInfo directoryInfo, Uri uri) =>
+        $"source:{directoryInfo.Name},target:{uri.Host}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["deploy", "/app/dist", "https://cdn.example.com"]);
@@ -258,8 +258,8 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("archive {dir:DirectoryInfo} --manifest {file:FileInfo?}").WithHandler((DirectoryInfo dir, FileInfo? file) =>
-        $"dir:{dir.Name},manifest:{file?.Name ?? "none"}").AsQuery().Done()
+      .Map("archive {directoryInfo:DirectoryInfo} --manifest {fileInfo:FileInfo?}").WithHandler((DirectoryInfo directoryInfo, FileInfo? fileInfo) =>
+        $"dir:{directoryInfo.Name},manifest:{fileInfo?.Name ?? "none"}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["archive", "/data/project", "--manifest", "/data/manifest.json"]);
@@ -276,7 +276,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("get {url:uri}").WithHandler((Uri url) => $"scheme:{url.Scheme}").AsQuery().Done()
+      .Map("get {uri:uri}").WithHandler((Uri uri) => $"scheme:{uri.Scheme}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["get", "http://test.local"]);
@@ -292,7 +292,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("cat {path:FILEINFO}").WithHandler((FileInfo path) => $"name:{path.Name}").AsQuery().Done()
+      .Map("cat {fileInfo:FILEINFO}").WithHandler((FileInfo fileInfo) => $"name:{fileInfo.Name}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["cat", "/etc/hosts"]);
@@ -308,7 +308,7 @@ public class UriFileInfoDirectoryInfoTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("ls {path:directoryInfo}").WithHandler((DirectoryInfo path) => $"name:{path.Name}").AsQuery().Done()
+      .Map("ls {directoryInfo:directoryInfo}").WithHandler((DirectoryInfo directoryInfo) => $"name:{directoryInfo.Name}").AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["ls", "/usr/local"]);

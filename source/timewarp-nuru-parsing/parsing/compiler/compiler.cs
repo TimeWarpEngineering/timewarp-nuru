@@ -166,7 +166,7 @@ internal sealed class Compiler : SyntaxVisitor<object?>
         expectsValue: expectsValue,
         parameterName: valueParameterName,
         alternateForm: alternateForm,
-        description: option.Description,
+        description: option.Description ?? option.ParameterSyntax?.Description,
         isOptional: isOptional,
         isRepeated: isRepeated,
         parameterIsOptional: option.ParameterSyntax?.IsOptional ?? false

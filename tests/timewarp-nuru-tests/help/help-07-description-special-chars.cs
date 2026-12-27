@@ -60,6 +60,23 @@ public class DescriptionSpecialCharsTests
     testTerminal.OutputContains("Say \"hello\" via C:\\tools").ShouldBeTrue("App description with quotes/backslashes should render verbatim");
   }
 
+  public static async Task Should_render_inline_option_descriptions_with_value_fallback()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("h07-copy --input {file|Input: a/b.txt} --mode|Pick: fast, slow! {mode|Ignored}")
+      .WithHandler((string file, string mode) => $"{file} {mode}").AsQuery().Done()
+      .Build();
+
+    int exitCode = await nuruApp.RunAsync(["h07-copy", "--help"]);
+
+    exitCode.ShouldBe(0);
+    testTerminal.OutputContains("Input: a/b.txt").ShouldBeTrue();
+    testTerminal.OutputContains("Pick: fast, slow!").ShouldBeTrue();
+    testTerminal.OutputContains("Ignored").ShouldBeFalse();
+  }
+
   public static async Task Should_render_route_description_containing_braces()
   {
     using TestTerminal testTerminal = new();

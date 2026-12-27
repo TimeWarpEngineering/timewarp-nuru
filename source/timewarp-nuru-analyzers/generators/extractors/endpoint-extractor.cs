@@ -5,7 +5,7 @@
 
 #region Design
 // ENDPOINT SCOPING: All [NuruRoute] classes in a compilation are collected globally by the
-// source generator. They are filtered per-app via FilterEndpointsForApp() during emission.
+// source generator. FilterEndpointsForApp selects endpoints once per app when the generator builds the model.
 // .DiscoverEndpoints() includes ALL endpoints; .Map<T>() includes only that type.
 // Extraction runs on the type symbol, so a referenced-assembly type (ReferencedEndpointLocator)
 // goes through the same code. A diagnostic whose attribute syntax is not in this compilation
@@ -53,7 +53,6 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 internal static partial class EndpointExtractor
 {
-  private const string NuruRouteAttributeName = "NuruRoute";
   private const string NuruRouteAliasAttributeName = "NuruRouteAlias";
   private const string NuruRouteExampleAttributeName = "NuruRouteExample";
   private const string DestructiveAttributeFullName = "TimeWarp.Contracts.DestructiveAttribute";
@@ -62,9 +61,6 @@ internal static partial class EndpointExtractor
   private const string OpenWorldAttributeFullName = "TimeWarp.Contracts.OpenWorldAttribute";
   private const string DisplayNameAttributeFullName = "System.ComponentModel.DisplayNameAttribute";
   private const string DefaultValueAttributeFullName = "System.ComponentModel.DefaultValueAttribute";
-  private const string ParameterAttributeName = "Parameter";
-  private const string OptionAttributeName = "Option";
-  private const string GroupOptionAttributeName = "GroupOption";
 
   private static readonly SymbolDisplayFormat FullyQualifiedMemberSymbolDisplayFormat = new(
     globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Included,
@@ -110,8 +106,8 @@ internal static partial class EndpointExtractor
     if (pattern is null)
       return EndpointExtractionResult.EmptyEndpointExtractionResult;
 
-    string messageType = InferMessageType(classNamedTypeSymbol);
-    if (!routeIdentity.HasNuruRoute && messageType == "Unspecified")
+    MessageType messageType = InferMessageType(classNamedTypeSymbol);
+    if (!routeIdentity.HasNuruRoute && messageType == MessageType.Unspecified)
       return EndpointExtractionResult.EmptyEndpointExtractionResult;
 
     Diagnostic? patternDiagnostic = ValidateRoutePattern(pattern, attributeLocation);
@@ -138,24 +134,24 @@ internal static partial class EndpointExtractor
     }
 
     ImmutableArray<Diagnostic>.Builder endpointDiagnosticsBuilder = ImmutableArray.CreateBuilder<Diagnostic>();
-    ImmutableArray<SegmentDefinition> segments = ExtractSegmentsFromProperties(
+    ImmutableArray<PropertySegment> properties = ExtractPropertySegments(
       classNamedTypeSymbol,
       compilation,
       endpointDiagnosticsBuilder,
       routeIdentity.HasOperation,
       cancellationToken);
 
-    ImmutableArray<SegmentDefinition> patternSegments = string.IsNullOrEmpty(pattern)
-      ? []
-      : [new LiteralDefinition(0, pattern)];
-
-    ImmutableArray<SegmentDefinition> mergedSegments = MergeSegments(patternSegments, segments);
+    ImmutableArray<SegmentDefinition> mergedSegments =
+    [
+      .. string.IsNullOrEmpty(pattern) ? Array.Empty<SegmentDefinition>() : [new LiteralDefinition(0, pattern)],
+      .. properties.Select(propertySegment => propertySegment.SegmentDefinition)
+    ];
+    ImmutableArray<ParameterBinding> bindings = [.. properties.Select(propertySegment => propertySegment.ParameterBinding).OfType<ParameterBinding>()];
 
     HandlerDefinition? handlerDefinition = ExtractHandler(
       classNamedTypeSymbol,
       compilation,
-      cancellationToken,
-      routeIdentity.HasOperation,
+      bindings,
       constructorArgumentsEquatableArray);
     Diagnostic? missingHandlerDiagnostic = null;
     if (handlerDefinition is null)
@@ -166,10 +162,9 @@ internal static partial class EndpointExtractor
 
       handlerDefinition = CreateMediatorHandler(
         classNamedTypeSymbol,
-        messageType,
+        bindings,
         handlerVisible: visible,
         compilation,
-        cancellationToken,
         constructorArgumentsEquatableArray);
 
       if (routeIdentity.HasOperation && !visible)
@@ -182,8 +177,6 @@ internal static partial class EndpointExtractor
     }
 
     ImmutableArray<InterfaceImplementationDefinition> filterInterfaces = ExtractFilterInterfaces(classNamedTypeSymbol);
-
-    int specificity = mergedSegments.Sum(segmentDefinition => segmentDefinition.SpecificityContribution);
 
     ImmutableArray<string> aliases = ExtractAndCombineAliases(classNamedTypeSymbol, groupInfo, pattern);
 
@@ -198,7 +191,6 @@ internal static partial class EndpointExtractor
       details: routeIdentity.Details,
       groupPrefix: groupInfo.FullPrefix,
       groupTypeHierarchyEquatableArray: groupInfo.TypeHierarchy,
-      computedSpecificity: specificity,
       aliasesEquatableArray: aliases,
       implementsEquatableArray: filterInterfaces,
       examplesEquatableArray: examples,

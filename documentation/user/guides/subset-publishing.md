@@ -706,10 +706,10 @@ public class AdminEditionRoutingTests
 
 ## See Also
 
-- **Sample:** [samples/editions/01-group-filtering/](../../samples/editions/01-group-filtering/) - Complete working example with shared endpoints, three runfile editions
-- **Route Groups:** [route-groups.md](route-groups.md) - Detailed documentation on creating hierarchical command structures
-- **Testing:** [testing.md](testing.md) - Testing strategies for filtered CLI editions
-- **AOT Publishing:** [aot-publishing.md](aot-publishing.md) - Building native executables for your editions
+- **Sample:** [samples/editions/01-group-filtering/](../../../samples/editions/01-group-filtering/) - Complete working example with shared endpoints, three runfile editions
+- **Route Groups:** [Endpoint route groups](../features/endpoints.md#nururoutegroup) - Detailed documentation on creating hierarchical command structures
+- **Testing:** [Testing CLI handlers](best-practices.md#testing)
+- **AOT Publishing:** [Native AOT compilation](deployment.md#native-aot-compilation) - Building native executables for your editions
 
 ---
 

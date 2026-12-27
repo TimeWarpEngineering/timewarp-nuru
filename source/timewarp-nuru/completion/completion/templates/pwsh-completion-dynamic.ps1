@@ -5,7 +5,9 @@ Register-ArgumentCompleter -Native -CommandName {{APP_NAME}} -ScriptBlock {
     param($wordToComplete, $commandAst, $cursorPosition)
     # Tokenize via the AST so quoted arguments containing spaces stay intact
     # (splitting/joining on ' ' would corrupt e.g. "hello world").
-    $words = @($commandAst.CommandElements | ForEach-Object {
+    $words = @($commandAst.CommandElements | Where-Object {
+        $_.Extent.StartOffset -lt $cursorPosition
+    } | ForEach-Object {
         if ($_ -is [System.Management.Automation.Language.StringConstantExpressionAst]) { $_.Value }
         else { $_.Extent.Text }
     })
@@ -34,16 +36,19 @@ Register-ArgumentCompleter -Native -CommandName {{APP_NAME}} -ScriptBlock {
 
     # Parse completions and extract directive
     # Use ArrayList for O(1) append instead of array concatenation O(n)
+    $directive = 0
     $results = [System.Collections.ArrayList]::new()
 
     foreach ($line in $completions) {
         # Skip the directive line (starts with :). Do NOT skip standalone numbers — no
         # exit-code line is printed to stdout, so a numeric filter would drop a legitimate
         # numeric candidate (e.g. "0").
-        if ($line -match '^:') {
+        if ($line -match '^:([0-9]+)\s*$') {
+            $directive = [int]$Matches[1]
             continue
         }
 
+        $line = $line.TrimEnd("`r")
         # Parse value and description (tab-separated)
         $parts = $line -split "`t", 2
         if ($parts.Count -eq 2) {
@@ -56,8 +61,9 @@ Register-ArgumentCompleter -Native -CommandName {{APP_NAME}} -ScriptBlock {
 
         # Filter by wordToComplete prefix (PowerShell doesn't filter automatically like bash/zsh/fish)
         if (-not $wordToComplete -or $value -like "$wordToComplete*") {
+            $insert = if ($value -match "\s") { "'" + $value.Replace("'", "''") + "'" } else { $value }
             [void]$results.Add([System.Management.Automation.CompletionResult]::new(
-                $value,
+                $insert,
                 $value,
                 [System.Management.Automation.CompletionResultType]::ParameterValue,
                 $desc
@@ -65,6 +71,8 @@ Register-ArgumentCompleter -Native -CommandName {{APP_NAME}} -ScriptBlock {
         }
     }
 
-    # Return results
+    # An empty pipeline asks PowerShell for filenames. An explicit empty
+    # string tells it the completer handled the request.
+    if ($results.Count -eq 0 -and ($directive -band 4)) { return '' }
     $results
 }

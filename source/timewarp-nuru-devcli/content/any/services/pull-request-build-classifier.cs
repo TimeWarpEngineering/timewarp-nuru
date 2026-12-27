@@ -5,18 +5,18 @@
 // TimeWarp.Nuru.DevCli pin instead of hand copies.
 #endregion
 #region Design
-// RequiresBuild is ganda's WorkflowChangeFilter.RequiresBuild, ported exactly
+// RequiresBuild extends ganda's WorkflowChangeFilter.RequiresBuild
 // (timewarp-ganda source/timewarp-ganda/services/workflow-change-filter.cs).
 // A pull request skips build and test only when every changed path is a
 // declared non-build path: kanban/**, documentation/**, assets/**, notes/**,
-// .github/** except .github/workflows/**, a file named .gitignore, or a path
+// .github/** except workflows and actions, a file named .gitignore, or a path
 // ending in .md outside source/, tests/, tools/, and msbuild/. Those four roots
 // always build, markdown included. .editorconfig builds (warnings are errors).
 // An empty diff does not require a build. An empty or whitespace path does.
 //
 // Repo additions (PullRequestBuildConfig, dev.jsonc "pullRequestBuild") slot
 // into that order without loosening it:
-//   1. .github/workflows/** builds.
+//   1. .github/workflows/** and .github/actions/** build.
 //   2. The protected roots build.
 //   3. The repo's BuildPaths build.
 //   4. The default non-build paths skip.
@@ -24,19 +24,14 @@
 //   6. The repo's NonBuildPaths skip.
 //   7. .gitignore and markdown skip; anything else builds.
 // Steps 1, 2 and 5 come before step 6, so no repo entry can make the
-// protected roots, the workflows, or .editorconfig non-build. Step 5 sits
-// after step 4 so the default rule stays the ganda rule byte for byte.
+// protected roots, workflows, local actions, or .editorconfig non-build.
+// Step 5 follows step 4 to preserve the default non-build exceptions.
 //
 // DecideAsync is the one call a repo's workflow command makes. It reads
 // GITHUB_EVENT_NAME and GITHUB_EVENT_PATH, takes pull_request.base.sha and
 // head.sha from the event, runs git diff --name-only --no-renames base...head
-// in the repo root, reads pullRequestBuild from the dev.jsonc DevCliConfigLocator
-// selects (.tools/timewarp/dev-cli/dev.jsonc, else the pilot .tools/devcli/dev.jsonc,
-// else the legacy .timewarp/dev.jsonc; tasks 630-002 and 632), and applies the rule. The path it is given may be nested inside the
-// repository or a linked worktree: the locator resolves the root (a .git
-// directory or file), and the diff and the config both use that root. When more
-// than one config file exists and they differ, the decision message ends with the locator's
-// diagnostic; the highest-precedence file still decides and nothing is merged.
+// in the repo root and reads pullRequestBuild from .tools/timewarp/dev-cli/dev.jsonc.
+// The locator resolves nested paths to their repository or linked-worktree root.
 // DecideFromRepositoryAsync is the same call with the event inputs as arguments. --no-renames lists both sides of a move: with rename
 // detection on, --name-only prints only the destination, so a file moved from
 // source/ into documentation/ would skip the build (task 605, the same reason
@@ -75,6 +70,7 @@ internal static class PullRequestBuildClassifier
 
   public static IReadOnlyList<string> DefaultNonBuildRoots { get; } = ["kanban", "documentation", "assets", "notes", ".github"];
 
+  private const string ActionsRoot = ".github/actions";
   private const string WorkflowsRoot = ".github/workflows";
 
   public static Task<PullRequestBuildDecision> DecideAsync(
@@ -102,26 +98,23 @@ internal static class PullRequestBuildClassifier
     }
 
     string repoRoot = DevCliConfigLocator.FindRepoRoot(startPath) ?? startPath;
-    DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.LocateInRoot(repoRoot);
+    string? configPath = DevCliConfigLocator.LocateInRoot(repoRoot);
     PullRequestBuildConfig? pullRequestBuildConfig;
     try
     {
-      pullRequestBuildConfig = await ReadConfigAsync(devCliConfigLocation, cancellationToken).ConfigureAwait(false);
+      pullRequestBuildConfig = await ReadConfigAsync(configPath, cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
     {
-      return WithDiagnostic(
-        Build($"{devCliConfigLocation.RelativePath} could not be read ({exception.Message}). Full build."),
-        devCliConfigLocation.Diagnostic);
+      return Build($"{DevCliConfigLocator.VendorConfigRelativePath} could not be read ({exception.Message}). Full build.");
     }
 
-    PullRequestBuildDecision pullRequestBuildDecision = await DecideAsync(
+    return await DecideAsync(
       repoRoot,
       eventName,
       eventPath,
       pullRequestBuildConfig,
       cancellationToken).ConfigureAwait(false);
-    return WithDiagnostic(pullRequestBuildDecision, devCliConfigLocation.Diagnostic);
   }
 
   public static async Task<PullRequestBuildDecision> DecideAsync(
@@ -277,21 +270,16 @@ internal static class PullRequestBuildClassifier
 
   private static PullRequestBuildDecision Build(string message) => new(true, message, []);
 
-  private static PullRequestBuildDecision WithDiagnostic(PullRequestBuildDecision pullRequestBuildDecision, string? diagnostic) =>
-    diagnostic is null
-      ? pullRequestBuildDecision
-      : pullRequestBuildDecision with { Message = pullRequestBuildDecision.Message + Environment.NewLine + diagnostic };
-
   private static async Task<PullRequestBuildConfig?> ReadConfigAsync(
-    DevCliConfigLocation devCliConfigLocation,
+    string? configPath,
     CancellationToken cancellationToken)
   {
-    if (devCliConfigLocation.ConfigPath is null)
+    if (configPath is null)
     {
       return null;
     }
 
-    string json = await File.ReadAllTextAsync(devCliConfigLocation.ConfigPath, cancellationToken).ConfigureAwait(false);
+    string json = await File.ReadAllTextAsync(configPath, cancellationToken).ConfigureAwait(false);
     return RepoConfigService.Parse(json).PullRequestBuildConfig;
   }
 
@@ -316,7 +304,7 @@ internal static class PullRequestBuildClassifier
       return false;
     }
 
-    if (IsUnder(path, WorkflowsRoot))
+    if (IsUnder(path, WorkflowsRoot) || IsUnder(path, ActionsRoot))
     {
       return false;
     }

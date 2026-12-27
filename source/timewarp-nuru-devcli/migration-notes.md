@@ -4,12 +4,33 @@ Part of [TimeWarp.Nuru.DevCli](readme.md). Newest release first.
 
 ## Next release after 4.0.0-beta.31
 
-To replace a local release pipeline, include the shared sources in your dev CLI
-after importing the package props.
+Move `.tools/devcli/dev.jsonc` or `.timewarp/dev.jsonc` to `.tools/timewarp/dev-cli/dev.jsonc`
+when upgrading. Without the vendor file, both readers use defaults. Repositories that cache
+audit passes supply their own `IDevAuditPassCache` through `ConfigurePassCache`.
 
-```xml
-<Compile Include="$(NuruDevCliContentDirectory)release/*.cs" />
-```
+`DevCliConfigLocator.Locate` and `LocateInRoot` now return the config path or `null`.
+Drop `.ConfigPath` from calls such as `DevCliConfigLocator.LocateInRoot(repoRoot).ConfigPath`.
+DevCli removed `DevCliConfigLocation`, `DevCliConfigSource` and `DevCliConfigLocator.Candidates`.
+Call the static `RepoConfigService.LoadAsync` directly. When constructing the service,
+use `new RepoConfigService()` without a terminal. Dependency injection registrations stay the same.
+
+Callers of `AttestationVerifyRunner.Describe` must now pass `isPullRequest` (for example, `isPullRequest: ciMode == CiMode.Pr`).
+
+After upgrading, you can remove `.github/actions` from `pullRequestBuild.buildPaths` in `dev.jsonc`.
+Changes under that directory always trigger a pull request build, even if `nonBuildPaths` includes `.github/**`.
+
+DevCli now declares dependencies on `TimeWarp.Nuru`, `TimeWarp.Terminal`, `TimeWarp.Mediator`, `TimeWarp.Amuru`
+and `TimeWarp.Amuru.Tools`. Older direct pins fail restore with `NU1605`. Match `TimeWarp.Nuru` to DevCli's
+version. Raise direct pins for `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` to at least 3.0.0-beta.19
+and `TimeWarp.Terminal` to at least 2.0.0-beta.11. If you pin `TimeWarp.Mediator`, use at least the version DevCli requires.
+
+[Custom release pipelines](custom-release-pipelines.md) must replace `CheckVersionAbort` and the removed
+handler properties `LastCheckVersionOutcome` and `GitHubPackageFeedUnreadableException`.
+Call `CheckVersionService.CheckAsync`, switch on `CheckVersionOutcome` and use `result.AbortReason` on refusal.
+`Behind` fails even on a tagged retry when a declared feed has a higher version.
+
+To replace a local release pipeline, add `<Compile Include="$(NuruDevCliContentDirectory)release/*.cs" />`
+after importing the dev CLI package props.
 
 In the release workflow handler, pass the existing services and repository settings.
 
@@ -19,26 +40,23 @@ ReleasePipeline pipeline = new(terminal, nuGetVersionService, repoConfigService,
 await pipeline.RunAsync(repoRoot, apiKey, cliAttestationMode);
 ```
 
-Include `.snupkg` files in the CI `Packages-*` artifact. To retry missing symbols,
-rerun at the tagged commit. Each file pushes separately with `--skip-duplicate`.
-Untagged runs and standalone `dev check-version` still refuse a published version.
+Include `.snupkg` files in the CI `Packages-*` artifact. To retry missing symbols, rerun at the tagged commit.
+Each file pushes separately with `--skip-duplicate`. Untagged runs and standalone `dev check-version` still
+refuse a published version.
 
-Omit `feed` for NuGet.org. The optional callback takes
-`(IReadOnlyList<PackableProject> projects, string version)` and returns a Task.
-It runs once after all pushes succeed. An exception fails the push stage.
-The shared pipeline checks downloaded assemblies for Debug or unoptimized builds.
+Omit `feed` for NuGet.org. The optional callback takes `(IReadOnlyList<PackableProject> projects, string
+version)` and returns a Task. It runs once after all pushes succeed. An exception fails the push stage. The
+shared pipeline checks downloaded assemblies for Debug or unoptimized builds.
 
-Before enabling this check, build your packages in Release with optimizations
-enabled and upgrade any bundled Debug dependencies, including analyzers.
-Otherwise the check will refuse your next release.
+Before enabling this check, build your packages in Release with optimizations enabled and upgrade any bundled
+Debug dependencies, including analyzers. Otherwise the check will refuse your next release.
 
-If you maintain your own release pipeline, updating DevCli alone leaves the
-check inactive. After `CiRunPromotion.VerifyPackageSet` succeeds, call
-`NupkgLayoutCheck.FindDebugAssemblies` with the downloaded `.nupkg` paths.
-Print each returned failure and stop before pushing if the list is nonempty.
+If you maintain your own release pipeline, updating DevCli alone leaves the check inactive. After
+`CiRunPromotion.VerifyPackageSet` succeeds, call `NupkgLayoutCheck.FindDebugAssemblies` with the downloaded
+`.nupkg` paths. Print each returned failure and stop before pushing if the list is nonempty.
 
-`NupkgLayoutCheck.ReadAssemblyBuildInfo` can now return `null` for a native DLL.
-Check for `null` before reading managed build attributes.
+`NupkgLayoutCheck.ReadAssemblyBuildInfo` can now return `null` for a native DLL. Check for `null` before
+reading managed build attributes.
 
 ## Next release after 4.0.0-beta.26: content compiles under TimeWarp.SourceGenerators 1.0.0-beta.23 (kanban task 637)
 
@@ -50,30 +68,14 @@ has nothing to update.
 
 ## Next release after 4.0.0-beta.25: `.tools/timewarp/dev-cli/dev.jsonc` discovery (kanban task 632)
 
-DevCli reads `.tools/timewarp/dev-cli/dev.jsonc` first, then the pilot `.tools/devcli/dev.jsonc`,
-then the legacy `.timewarp/dev.jsonc`. A repo that changes nothing keeps working. See
-[Configuration file location](dev-config.md) for precedence, the warning, and the staged
-migration.
-
-- `DevCliConfigSource.Tools` is now `DevCliConfigSource.Pilot`, and a new `Vendor` value comes
-  first. `DevCliConfigLocator.ToolsConfigRelativePath` is now `PilotConfigRelativePath`, beside the
-  new `VendorConfigRelativePath`; `DevCliConfigLocator.Candidates` lists all three in order. These
-  are internal, so only code compiled with the DevCli content that names them changes.
-- The differing-copies warning names every copy that differs from the selected one, not only the
-  legacy file.
+This version introduced the vendor path and warned about conflicting pilot or legacy copies.
+See [Configuration file location](dev-config.md) for the current rule.
 
 ## Next release after 4.0.0-beta.24: `.tools/devcli/dev.jsonc` discovery (kanban task 630-002)
 
-DevCli reads `.tools/devcli/dev.jsonc` first and falls back to `.timewarp/dev.jsonc`. A repo
-that changes nothing keeps working. `DevCliConfigLocator` is the one rule, shared by
-`RepoConfigService` and `PullRequestBuildClassifier`; see
-[Configuration file location](dev-config.md) for precedence, the
-both-files warning, and the staged migration.
+This version introduced the pilot path and retained the legacy fallback.
 
-- `RepoConfigService` now takes an `ITerminal` (for the warning when both files exist and
-  differ). Repos that register it with `services.AddSingleton<IRepoConfigService,
-  RepoConfigService>()` need no change; code that calls `new RepoConfigService()` passes a
-  terminal.
+- That version added a terminal argument to `RepoConfigService` for conflict warnings.
 - `PullRequestBuildClassifier.DecideAsync(repoRoot, cancellationToken)` accepts a directory
   inside the repository or a linked worktree and resolves the root. The new
   `DecideFromRepositoryAsync(startPath, eventName, eventPath, cancellationToken)` is the same
@@ -131,8 +133,7 @@ parameter to each check; read `devAuditContext.RepoRoot`, `devAuditContext.Verbo
 `RunAsync(checks, devAuditContext, terminal, devAuditPassCache, cancellationToken)`.
 
 A dev CLI with its own `audit` command for `--force`, `--verbose` or a pass stamp can drop it:
-the shared route has both options, `ConfigurePassCache` with `DevAuditTreeStamp.Create()`
-replaces a tree stamp like ganda's `DevAuditStamp` (same key rule and file path), and
+the shared route has both options, `ConfigurePassCache` accepts a repo-supplied cache, and
 `DevAuditChecks.Named(...)` replaces a scoped in-process run (see
 [Repo audit checks](dev-audit.md)).
 
@@ -223,16 +224,10 @@ before when the token works.
 - Add `packages: read` to every workflow job that runs `check-version`, `dev release` or a
   `dev workflow` release pipeline. A job with explicit `permissions` gets no packages access
   otherwise, and the gate refuses.
-- A forked `workflow` command that aborts with "version already released" on any non-zero
-  check-version exit should call
-  `CheckVersionAbort.FormatAbortReason(handler.LastCheckVersionOutcome, handler.GitHubPackageFeedUnreadableException)`
-  instead.
+- **Superseded after 4.0.0-beta.31.** Forked workflows that used
+  `CheckVersionAbort.FormatAbortReason` should follow [Custom release pipelines](custom-release-pipelines.md).
 - Test runfiles that compile the DevCli services file by file must add
   `package-feed-lookup.cs`, `github-packages-credential.cs` and `check-version-outcome.cs`.
-
-New types in namespace `DevCli` (internal since 4.0.0-beta.10): `PackageFeedLookup`, `PackagePublishVerdict`,
-`PackageFeedUnreadableException`, `GitHubPackagesCredential`, `CheckVersionOutcome`,
-`CheckVersionAbort`, `NuGetServiceIndex`, `NuGetServiceIndexResource`.
 
 ## 3.0.0-beta.72+: attestation verify step (`attestation-verifier.cs`, `attestation-config.cs`)
 
@@ -287,14 +282,12 @@ dev workflow --mode release --attestation off
 dev workflow --attestation require
 ```
 
-Outcomes and their operator-facing messages: `Valid` (check_set + ts printed); `NoNote` /
-`RefMissing` ("tree `<short>` is unattested — pull master locally so ganda can attest (`ganda repo
-attest`)"); `UnknownKey` ("update TimeWarp.Nuru.DevCli" — the key registry needs a bump);
-`VerifierUnavailable` ("openssl not found — install openssl"); `TreeMismatch` / `BadSignature`
-("attestation invalid (possible tampering) — re-attest via ganda"); `ParseFailure` (names the
-malformed field). See `AttestationVerifier`'s Design region for the full frozen v1 contract
-(notes ref, canonical payload bytes, signature encoding, key registry + rotation procedure) —
-it must match ganda's `documentation/developer/attestation.md` byte-for-byte.
+`Valid` prints check_set and ts. `FetchFailed` reports “Could not fetch attestation notes for tree `<short>` (`<first Git error line>`) — try again”.
+`NoNote` and `RefMissing` report “tree `<short>` is unattested”. Pull requests omit the advice to pull master and run `ganda repo attest` (including in the repeat) and the suggestion to enforce attestation.
+`UnknownKey` calls for a DevCli key registry update. `VerifierUnavailable` asks you to install openssl.
+`TreeMismatch` and `BadSignature` warn of possible tampering and recommend re-attesting via ganda. `ParseFailure` names the malformed field.
+
+The frozen v1 contract in `AttestationVerifier`’s Design region (notes ref, canonical payload bytes, signature encoding, key registry and rotation) must match ganda’s `documentation/developer/attestation.md` byte-for-byte.
 
 `DecodeSignature` is STRICT: `sig` must be unpadded base64url only (`[A-Za-z0-9_-]`, no `+`, `/`,
 or `=`) — any character outside that alphabet is rejected before a decode is even attempted, so a

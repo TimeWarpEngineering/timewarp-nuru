@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Cache each digit closure per reader so the catalog can identify it by delegate equality.
 // Classify handlers rather than physical keys so profiles and JSON rebinding agree.
 // PrepareCommand clears incompatible state before dispatch so handlers only perform the edit.
 // Unrecognized actions interrupt every cycle. Only adjacent commands can reuse a saved span.
@@ -47,14 +48,20 @@ public sealed partial class ReplConsoleReader
     }
   }
 
+  private readonly Func<Task>?[] DigitHandlers = new Func<Task>?[10];
+
   internal Func<Task> BindDigit(int digit)
   {
+    if (DigitHandlers[digit] is { } cached)
+      return cached;
+
     Func<Task> handler = () =>
     {
       DigitArgument = (int)Math.Min(int.MaxValue, ((DigitArgument ?? 0) * 10L) + digit);
       return Task.CompletedTask;
     };
     CommandKinds.Add(handler, CommandKind.Digit);
+    DigitHandlers[digit] = handler;
     return handler;
   }
 
@@ -64,7 +71,18 @@ public sealed partial class ReplConsoleReader
       return false;
 
     (ConsoleKey Key, ConsoleModifiers Modifiers) binding = (consoleKeyInfo.Key, consoleKeyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift));
+
+    if (OperatingSystem.IsLinux() && consoleKeyInfo.KeyChar == '\b'
+        && binding == (ConsoleKey.Backspace, ConsoleModifiers.Control)
+        && KeyBindings.ContainsKey((ConsoleKey.H, ConsoleModifiers.Control)))
+    {
+      binding = (ConsoleKey.H, ConsoleModifiers.Control);
+    }
+
     KeyBindings.TryGetValue(binding, out Func<Task>? handler);
+    if (handler is not null || char.IsControl(consoleKeyInfo.KeyChar))
+      FlushCharacters();
+
     if (handler is null && char.IsControl(consoleKeyInfo.KeyChar))
       return false;
 
@@ -72,9 +90,14 @@ public sealed partial class ReplConsoleReader
     PrepareCommand(commandKind);
     int originalLength = UserInput.Length;
     if (handler is null)
+    {
       HandleCharacter(consoleKeyInfo.KeyChar);
+      if (!Terminal.KeyAvailable) FlushCharacters();
+    }
     else
+    {
       await handler().ConfigureAwait(false);
+    }
 
     LastCommandKind = commandKind == CommandKind.Kill && UserInput.Length == originalLength ? CommandKind.Other : commandKind;
     return ShouldExitRepl || (handler is not null && ExitKeys.Contains(binding));

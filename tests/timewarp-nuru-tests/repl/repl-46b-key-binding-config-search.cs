@@ -98,25 +98,25 @@ public class KeyBindingConfigSearchTests
       IKeyBindingProfile chosenKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile
       (
         explicitCustomKeyBindingProfile,
-        "Vi",
+        KeyBindingProfileName.Vi,
         keyBindingConfigSearch
       );
       chosenKeyBindingProfile.ShouldBeSameAs(explicitCustomKeyBindingProfile);
 
-      IKeyBindingProfile namedKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile(null, "Emacs", keyBindingConfigSearch);
+      IKeyBindingProfile namedKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile(null, KeyBindingProfileName.Emacs, keyBindingConfigSearch);
       (namedKeyBindingProfile is EmacsKeyBindingProfile).ShouldBeTrue("An explicit profile name skips config files");
       namedKeyBindingProfile.Name.ShouldBe("Emacs");
 
       await File.WriteAllTextAsync(environmentFile, "{");
-      IKeyBindingProfile stillNamedKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile(null, "Vi", keyBindingConfigSearch);
+      IKeyBindingProfile stillNamedKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile(null, KeyBindingProfileName.Vi, keyBindingConfigSearch);
       (stillNamedKeyBindingProfile is ViKeyBindingProfile).ShouldBeTrue("A bad config file is not read when the name is explicit");
 
       await File.WriteAllTextAsync(environmentFile, """{"name":"FromFile","baseProfile":"VSCode"}""");
-      IKeyBindingProfile discoveredKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile(null, "Default", keyBindingConfigSearch);
+      IKeyBindingProfile discoveredKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile(null, KeyBindingProfileName.Default, keyBindingConfigSearch);
       discoveredKeyBindingProfile.Name.ShouldBe("FromFile");
 
       File.Delete(environmentFile);
-      IKeyBindingProfile fallbackKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile(null, "Default", keyBindingConfigSearch);
+      IKeyBindingProfile fallbackKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile(null, KeyBindingProfileName.Default, keyBindingConfigSearch);
       (fallbackKeyBindingProfile is DefaultKeyBindingProfile).ShouldBeTrue();
     }
     finally

@@ -2,10 +2,11 @@
 // Extracts service registration information from ConfigureServices() calls.
 #endregion
 #region Design
+// A static extension call passes the collection explicitly, including in ILSpy output.
 // Handles .ConfigureServices(services => { ... }) and .ConfigureServices(ConfigureServices) (method group),
 // services registered via AddTransient, AddScoped, AddSingleton, AddSessionScoped, AddCommandScoped, TryAdd*,
 // in-project AddX via syntax and referenced AddX via decompile. Also detects:
-// - Factory delegate registrations (NURU053)
+// - Factory delegates and supplied instances (NURU053)
 // - Constructor dependencies of implementation types (NURU051)
 // - Internal types (NURU054)
 // - Opaque extension method calls (NURU052) after lowering fails
@@ -39,14 +40,6 @@ internal static partial class ServiceExtractor
     "TryAddSessionScoped",
     "TryAddCommandScoped"
   ];
-
-  private static readonly SymbolDisplayFormat FullyQualifiedMemberSymbolDisplayFormat = new
-  (
-    globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Included,
-    typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
-    genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
-    memberOptions: SymbolDisplayMemberOptions.IncludeContainingType
-  );
 
   public static ServiceExtractionResult Extract
   (
@@ -115,9 +108,7 @@ internal static partial class ServiceExtractor
     if (bodyCSharpSyntaxNode is null)
       return ServiceExtractionResult.EmptyServiceExtractionResult;
 
-    SemanticModel methodSemanticModel = methodSyntaxNode.SyntaxTree == semanticModel.SyntaxTree
-      ? semanticModel
-      : semanticModel.Compilation.GetSemanticModel(methodSyntaxNode.SyntaxTree);
+    SemanticModel methodSemanticModel = semanticModel.ForNode(methodSyntaxNode);
 
     return ExtractFromBody(bodyCSharpSyntaxNode, methodSemanticModel, cancellationToken);
   }
@@ -188,6 +179,9 @@ internal static partial class ServiceExtractor
 
     if (ServiceRegistrationMethods.IsSpecialCased(methodName))
     {
+      if (methodName == "AddHttpClient" && ExtractHttpClientConfiguration(invocationExpressionSyntax, semanticModel, cancellationToken) is not null)
+        return;
+
       extensionMethods.Add(new ExtensionMethodCall(methodName, LocationInfo.CreateFrom(invocationExpressionSyntax.GetLocation())));
       return;
     }
@@ -213,24 +207,23 @@ internal static partial class ServiceExtractor
     if (!ServiceRegistrationMethods.TryGetLifetime(methodName, out ServiceLifetime serviceLifetime, out bool isTryAdd))
       return;
 
-    bool isFactoryRegistration = IsFactoryRegistration(invocationExpressionSyntax);
+    ServiceRegistrationKind serviceRegistrationKind = GetRegistrationKind(invocationExpressionSyntax, semanticModel, cancellationToken);
+    (ITypeSymbol? serviceTypeSymbol, ITypeSymbol? implementationTypeSymbol) =
+      GetServiceTypesWithSymbol(invocationExpressionSyntax, semanticModel, cancellationToken);
 
-    (string? serviceTypeName, string? implementationTypeName, INamedTypeSymbol? implementationNamedTypeSymbol) =
-      ExtractServiceTypesWithSymbol(invocationExpressionSyntax, semanticModel, cancellationToken);
-
-    if (serviceTypeName is null)
+    if (serviceTypeSymbol is null)
       return;
 
-    if (isTryAdd && !isFactoryRegistration && IsServiceTypeRegistered(services, serviceTypeName))
+    string serviceTypeName = serviceTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string? implementationTypeName = implementationTypeSymbol?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    if (isTryAdd && serviceRegistrationKind == ServiceRegistrationKind.Type && IsServiceTypeRegistered(services, serviceTypeName))
       return;
 
-    ImmutableArray<string> constructorDeps = [];
     ImmutableArray<ConstructorParameter> constructorParams = [];
     bool isInternalType = false;
 
-    if (implementationNamedTypeSymbol is not null && !isFactoryRegistration)
+    if (implementationTypeSymbol is INamedTypeSymbol implementationNamedTypeSymbol && serviceRegistrationKind == ServiceRegistrationKind.Type)
     {
-      constructorDeps = ExtractConstructorDependencies(implementationNamedTypeSymbol);
       constructorParams = ExtractConstructorParameters(implementationNamedTypeSymbol);
       isInternalType = IsInternalType(implementationNamedTypeSymbol, semanticModel.Compilation);
     }
@@ -239,9 +232,8 @@ internal static partial class ServiceExtractor
       ServiceTypeName: serviceTypeName,
       ImplementationTypeName: implementationTypeName ?? serviceTypeName,
       ServiceLifetime: serviceLifetime,
-      ConstructorDependencyTypesEquatableArray: constructorDeps,
       ConstructorParametersEquatableArray: constructorParams,
-      IsFactoryRegistration: isFactoryRegistration,
+      ServiceRegistrationKind: serviceRegistrationKind,
       IsInternalType: isInternalType,
       RegistrationLocationInfo: LocationInfo.CreateFrom(invocationExpressionSyntax.GetLocation())));
   }
@@ -264,21 +256,38 @@ internal static partial class ServiceExtractor
     return false;
   }
 
-  internal static bool IsFactoryDelegate(InvocationExpressionSyntax invocationExpressionSyntax)
-    => IsFactoryRegistration(invocationExpressionSyntax);
-
-  private static bool IsFactoryRegistration(InvocationExpressionSyntax invocationExpressionSyntax)
+  internal static ServiceRegistrationKind GetRegistrationKind
+  (
+    InvocationExpressionSyntax invocationExpressionSyntax,
+    SemanticModel semanticModel,
+    CancellationToken cancellationToken,
+    string? collectionParameterName = null
+  )
   {
-    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
-    if (argumentListSyntax?.Arguments.Count > 0)
+    foreach (ArgumentSyntax argumentSyntax in invocationExpressionSyntax.ArgumentList.Arguments)
     {
-      foreach (ArgumentSyntax argumentSyntax in argumentListSyntax.Arguments)
+      if (argumentSyntax.Expression is TypeOfExpressionSyntax)
+        continue;
+
+      if (semanticModel.GetOperation(argumentSyntax, cancellationToken) is Microsoft.CodeAnalysis.Operations.IArgumentOperation argumentOperation)
       {
-        if (argumentSyntax.Expression is LambdaExpressionSyntax or AnonymousFunctionExpressionSyntax)
-          return true;
+        if (argumentOperation.Parameter is { Ordinal: 0, ContainingSymbol: IMethodSymbol { IsExtensionMethod: true } })
+          continue;
+
+        if (argumentOperation.Parameter?.Type.TypeKind == TypeKind.Delegate)
+          return ServiceRegistrationKind.Factory;
       }
+      else if (argumentSyntax.Expression is IdentifierNameSyntax identifierNameSyntax
+          && identifierNameSyntax.Identifier.Text == collectionParameterName)
+      {
+        continue;
+      }
+
+      return argumentSyntax.Expression is AnonymousFunctionExpressionSyntax
+        ? ServiceRegistrationKind.Factory
+        : ServiceRegistrationKind.Instance;
     }
 
-    return false;
+    return ServiceRegistrationKind.Type;
   }
 }

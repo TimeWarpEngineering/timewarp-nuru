@@ -129,7 +129,7 @@ public static class NuruJsonMemberSchema
         schemaJsonObject["type"] = new JsonArray(single, "null");
         break;
       case JsonArray typesJsonArray when !typesJsonArray.Any(jsonNode => jsonNode?.GetValue<string>() == "null"):
-        typesJsonArray.Add("null");
+        typesJsonArray.Add((JsonNode)"null");
         break;
     }
   }

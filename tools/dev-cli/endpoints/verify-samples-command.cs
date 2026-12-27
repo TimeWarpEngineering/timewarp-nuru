@@ -50,6 +50,9 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         throw new InvalidOperationException("Could not find repository root (timewarp-nuru.slnx not found)");
       }
 
+      await MarkdownLinks.VerifyAsync(repoRoot, ct);
+      Terminal.WriteLine("Relative Markdown links verified.");
+
       string samplesDir = Path.Combine(repoRoot, "samples");
 
       Terminal.WriteLine("=== Verifying Samples ===");
@@ -153,7 +156,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         CommandOutput commandOutput = await DotNet.Build()
           .WithProject(fullPath)
           .WithConfiguration("Release")
-          .WithVerbosity("quiet")
+          .WithVerbosity(Verbosity.Quiet)
           .WithNoValidation()
           .CaptureAsync(cancellationToken);
 
@@ -181,7 +184,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         CommandOutput commandOutput = await DotNet.Build()
           .WithProject(fullPath)
           .WithConfiguration("Release")
-          .WithVerbosity("quiet")
+          .WithVerbosity(Verbosity.Quiet)
           .WithNoValidation()
           .CaptureAsync(cancellationToken);
 
@@ -228,7 +231,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
           CommandOutput commandOutput = await DotNet.Build()
             .WithProject(sample)
             .WithConfiguration("Release")
-            .WithVerbosity("quiet")
+            .WithVerbosity(Verbosity.Quiet)
             .WithNoDependencies()
             .WithNoValidation()
             .WithEnvironmentVariable("DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER", "1")

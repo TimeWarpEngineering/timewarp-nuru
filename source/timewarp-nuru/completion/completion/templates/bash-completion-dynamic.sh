@@ -8,13 +8,38 @@ _{{APP_NAME}}_completions()
 {
     local cur prev words cword
     if declare -F _init_completion >/dev/null 2>&1; then
-        _init_completion || return
+        _init_completion -n : || return
     else
         COMPREPLY=()
         words=("${COMP_WORDS[@]}")
         cword=$COMP_CWORD
-        cur="${COMP_WORDS[COMP_CWORD]}"
-        prev="${COMP_WORDS[COMP_CWORD-1]}"
+        # Readline splits host:80 even in earlier arguments. Consume the
+        # original line in order so whitespace around a colon stays significant.
+        if [[ $COMP_WORDBREAKS == *:* && $COMP_LINE == *:* ]]; then
+            local line=$COMP_LINE piece i
+            cword=0
+            line=${line#*"${words[0]}"}
+            for (( i=1; i<=COMP_CWORD; i++ )); do
+                piece=${COMP_WORDS[i]}
+                if [[ -n $piece && $line == "$piece"* &&
+                      ( $piece == +(:) || ${COMP_WORDS[i-1]} == +(:) ) ]]; then
+                    words[cword]+=$piece
+                else
+                    (( ++cword ))
+                    words[cword]=$piece
+                fi
+                line=${line#*"$piece"}
+            done
+            words=("${words[@]:0:cword+1}")
+        fi
+        cur=${words[cword]}
+    fi
+
+    # A previous Tab may have inserted backslash escapes in a common
+    # prefix. Bash read removes those escapes without evaluating the input.
+    if [[ $cur == *\\* ]]; then
+        IFS= read cur <<< "$cur"
+        words[cword]=$cur
     fi
 
     # Call application for dynamic completions
@@ -39,9 +64,17 @@ _{{APP_NAME}}_completions()
     # Prefix-filter into COMPREPLY without unquoted $(compgen -W ...), which joins on
     # IFS and re-splits — corrupting spaced/glob candidates (M19 / 470-013).
     COMPREPLY=()
-    local s
+    # Readline replaces only the suffix after the last word-breaking colon.
+    local s colon_prefix=
+    if [[ $COMP_WORDBREAKS == *:* && $cur == *:* ]]; then
+        colon_prefix=${cur%:*}:
+    fi
     for s in "${suggestions[@]}"; do
         if [[ "$s" == "$cur"* ]]; then
+            s="${s#"$colon_prefix"}"
+            if (( directive & 4 )); then
+                printf -v s '%q' "$s"
+            fi
             COMPREPLY+=("$s")
         fi
     done
@@ -60,8 +93,9 @@ _{{APP_NAME}}_completions()
             while IFS= read -r path; do
                 COMPREPLY+=("$path")
             done < <(compgen "$mode" -- "$cur")
-            compopt -o filenames 2>/dev/null
         fi
+        # Readline quotes every reply in filename mode, even without path matches.
+        compopt -o filenames 2>/dev/null
     fi
 
     if (( directive & 8 )); then

@@ -12,9 +12,6 @@
 // A query with an embedded NUL neither throws nor crashes the search (it used to be a SqliteException: fts5 syntax
 // error / unterminated string); the result count is irrelevant.
 // "hello" and "world" both prefix-match the deploy description.
-// The endpoint_json column is written by the source-generated JSON context. It must produce the same shape the
-// reflection-based serializer did (PascalCase, enum via its string converter, unindented) so existing index.db rows
-// remain readable after upgrade.
 // --group accepts the dotted filter the capabilities filter documents and matches whole group-path segments, not raw
 // string prefixes.
 #endregion
@@ -26,6 +23,7 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.Search
 {
 
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using TimeWarp.Nuru.Search.Services;
 
@@ -35,9 +33,9 @@ public class SearchIndexTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<SearchIndexTests>();
 
-  private static async Task<SearchIndex> CreateIndexedCliAsync(string cliName = "mycli", string version = "1.2.3")
+  private static async Task<SearchIndex> CreateIndexedCliAsync(string cliName = "mycli", string version = "1.2.3", string dataSource = ":memory:")
   {
-    SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
+    SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, dataSource);
 
     EndpointCapability[] endpoints =
     [
@@ -61,7 +59,7 @@ public class SearchIndexTests
       }
     ];
 
-    await searchIndex.IndexCliAsync(cliName, version, "{}", endpoints);
+    await searchIndex.IndexCliAsync(cliName, version, endpoints);
     return searchIndex;
   }
 
@@ -81,7 +79,7 @@ public class SearchIndexTests
   {
     await using SearchIndex searchIndex = await CreateIndexedCliAsync(version: "1.0.0");
 
-    await searchIndex.IndexCliAsync("mycli", "2.0.0", "{}",
+    await searchIndex.IndexCliAsync("mycli", "2.0.0",
     [
       new EndpointCapability
       {
@@ -127,31 +125,38 @@ public class SearchIndexTests
     results.ShouldNotBeNull();
   }
 
-  public static async Task Should_store_endpoint_json_in_legacy_pascal_case_format()
+  public static async Task Should_preserve_utc_index_time()
   {
-    EndpointCapability endpointCapability = new()
+    DateTimeOffset before = DateTimeOffset.UtcNow;
+    await using SearchIndex searchIndex = await CreateIndexedCliAsync();
+    CliInfo cliInfo = (await searchIndex.ListClisAsync()).Single();
+
+    cliInfo.IndexedAt.Offset.ShouldBe(TimeSpan.Zero);
+    cliInfo.IndexedAt.ShouldBeInRange(before, DateTimeOffset.UtcNow);
+  }
+
+  public static async Task Should_roll_back_endpoint_deletion_when_clearing_clis_fails()
+  {
+    string path = Path.GetTempFileName();
+    try
     {
-      Pattern = "deploy {env}",
-      GroupPath = ["ops"],
-      Description = "Deploy",
-      Kind = EndpointKind.Command,
-      Parameters = [],
-      Options = []
-    };
+      await using SearchIndex searchIndex = await CreateIndexedCliAsync(dataSource: path);
+      await using SqliteConnection sqliteConnection = new($"Data Source={path};Pooling=False");
+      await sqliteConnection.OpenAsync();
+      await using SqliteCommand sqliteCommand = sqliteConnection.CreateCommand();
+      sqliteCommand.CommandText = "CREATE TRIGGER fail_clear BEFORE DELETE ON clis BEGIN SELECT RAISE(ABORT, 'blocked'); END;";
+      await sqliteCommand.ExecuteNonQueryAsync();
 
-    string json = System.Text.Json.JsonSerializer.Serialize(endpointCapability, SearchIndexJsonContext.Default.EndpointCapability);
+      await Should.ThrowAsync<SqliteException>(() => searchIndex.ClearIndexAsync());
 
-    json.ShouldContain("\"Pattern\":\"deploy {env}\"");
-    json.ShouldContain("\"Kind\":\"command\"");
-    json.ShouldNotContain("\"pattern\"", Case.Sensitive);
-    json.ShouldNotContain("\n");
-
-    EndpointCapability? roundTripEndpointCapability = System.Text.Json.JsonSerializer.Deserialize(json, SearchIndexJsonContext.Default.EndpointCapability);
-    roundTripEndpointCapability.ShouldNotBeNull();
-    roundTripEndpointCapability.Pattern.ShouldBe("deploy {env}");
-    roundTripEndpointCapability.Kind.ShouldBe(EndpointKind.Command);
-
-    await Task.CompletedTask;
+      (await searchIndex.ListClisAsync()).Single().EndpointCount.ShouldBe(2);
+      (await searchIndex.SearchAsync("deploy")).Count.ShouldBe(1);
+    }
+    finally
+    {
+      SqliteConnection.ClearAllPools();
+      File.Delete(path);
+    }
   }
 
   public static async Task Should_filter_by_group_path_and_keep_version()
@@ -209,7 +214,7 @@ public class SearchIndexTests
       }
     ];
 
-    await searchIndex.IndexCliAsync("mycli", "1.0.0", "{}", endpoints);
+    await searchIndex.IndexCliAsync("mycli", "1.0.0", endpoints);
     return searchIndex;
   }
 
@@ -219,7 +224,7 @@ public class SearchIndexTests
 
     IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("container", groupPath: "docker.remote");
 
-    results.Select(r => r.Pattern).Order().ToArray()
+    results.Select(searchResult => searchResult.Pattern).Order().ToArray()
       .ShouldBe(["docker remote add {name}", "docker remote auth login"]);
   }
 
@@ -229,7 +234,7 @@ public class SearchIndexTests
 
     IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("container", groupPath: "docker remote");
 
-    results.Select(r => r.Pattern).Order().ToArray()
+    results.Select(searchResult => searchResult.Pattern).Order().ToArray()
       .ShouldBe(["docker remote add {name}", "docker remote auth login"]);
   }
 
@@ -239,7 +244,7 @@ public class SearchIndexTests
 
     IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("container", groupPath: "docker");
 
-    results.Select(r => r.Pattern).Order().ToArray()
+    results.Select(searchResult => searchResult.Pattern).Order().ToArray()
       .ShouldBe(["docker remote add {name}", "docker remote auth login", "docker remotes list"]);
   }
 

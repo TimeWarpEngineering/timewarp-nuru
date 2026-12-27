@@ -10,34 +10,29 @@
 // - Method names mirror DSL methods exactly
 // - Uses existing RouteDefinitionBuilder for state accumulation
 // - Done() registers the route with parent and returns parent for chaining
-// - Implements IIrRouteBuilder for polymorphic dispatch in interpreter
 // - Done() registers a route at most once, even if both Done() and Build() complete it.
 // - Done() on a route whose pattern failed to parse registers nothing: the interpreter already reported a
 //   diagnostic, and emitting it would register a bogus route.
-// - The segments passed in include prefix segments; the pattern itself excludes the group prefix.
-// - Specificity is calculated from the segments.
+// - Pattern segments exclude the group prefix. RouteDefinition scores both together.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-public sealed class IrRouteBuilder<TParent> : IIrRouteBuilder
+internal sealed class IrRouteBuilder
 {
-  private readonly TParent Parent;
-  private readonly Action<RouteDefinition> RegisterRoute;
+  public IrRouteSource ParentIrRouteSource { get; }
   private readonly RouteDefinitionBuilder RouteDefinitionBuilder = new();
   private readonly bool IsValid;
   private bool IsRegistered;
 
   internal IrRouteBuilder(
-    TParent parent,
+    IrRouteSource parentIrRouteSource,
     string pattern,
     ImmutableArray<SegmentDefinition> segments,
-    Action<RouteDefinition> registerRoute,
     string? groupPrefix = null,
     bool isValid = true)
   {
-    Parent = parent;
-    RegisterRoute = registerRoute;
+    ParentIrRouteSource = parentIrRouteSource;
     IsValid = isValid;
 
     RouteDefinitionBuilder.WithPattern(pattern);
@@ -47,93 +42,77 @@ public sealed class IrRouteBuilder<TParent> : IIrRouteBuilder
     {
       RouteDefinitionBuilder.WithGroupPrefix(groupPrefix);
     }
-
-    int specificity = segments.Sum(segmentDefinition => segmentDefinition.SpecificityContribution);
-    RouteDefinitionBuilder.WithSpecificity(specificity);
   }
 
-  public IrRouteBuilder<TParent> WithHandler(HandlerDefinition handlerDefinition)
+  public IrRouteBuilder WithHandler(HandlerDefinition handlerDefinition)
   {
     RouteDefinitionBuilder.WithHandler(handlerDefinition);
     return this;
   }
 
-  public IrRouteBuilder<TParent> WithDescription(string description)
+  public IrRouteBuilder WithDescription(string description)
   {
     RouteDefinitionBuilder.WithDescription(description);
     return this;
   }
 
-  public IrRouteBuilder<TParent> WithAlias(string alias)
+  public IrRouteBuilder WithAlias(string alias)
   {
     RouteDefinitionBuilder.WithAlias(alias);
     return this;
   }
 
-  public IrRouteBuilder<TParent> AsQuery()
+  public IrRouteBuilder AsQuery()
   {
-    RouteDefinitionBuilder.WithMessageType("Query");
+    RouteDefinitionBuilder.WithMessageType(MessageType.Query);
     return this;
   }
 
-  public IrRouteBuilder<TParent> AsCommand()
+  public IrRouteBuilder AsCommand()
   {
-    RouteDefinitionBuilder.WithMessageType("Command");
+    RouteDefinitionBuilder.WithMessageType(MessageType.Command);
     return this;
   }
 
-  public IrRouteBuilder<TParent> AsIdempotentCommand()
+  public IrRouteBuilder AsIdempotentCommand()
   {
-    RouteDefinitionBuilder.WithMessageType("IdempotentCommand");
+    RouteDefinitionBuilder.WithMessageType(MessageType.IdempotentCommand);
     return this;
   }
 
-  public IrRouteBuilder<TParent> LocalOnly()
+  public IrRouteBuilder LocalOnly()
   {
     RouteDefinitionBuilder.AsLocalOnly();
     return this;
   }
 
-  public IrRouteBuilder<TParent> Exclusive()
+  public IrRouteBuilder Exclusive()
   {
     RouteDefinitionBuilder.AsExclusive();
     return this;
   }
 
-  public IrRouteBuilder<TParent> AddImplementation(InterfaceImplementationDefinition interfaceImplementationDefinition)
+  public IrRouteBuilder AddImplementation(InterfaceImplementationDefinition interfaceImplementationDefinition)
   {
     RouteDefinitionBuilder.WithImplements(interfaceImplementationDefinition);
     return this;
   }
 
-  public IrRouteBuilder<TParent> WithExample(string command, string? description)
+  public IrRouteBuilder WithExample(string command, string? description)
   {
     RouteDefinitionBuilder.WithExample(new ExampleDefinition(command, description));
     return this;
   }
 
-  public TParent Done()
+  public IrRouteSource Done()
   {
     if (IsValid && !IsRegistered)
     {
       RouteDefinition routeDefinition = RouteDefinitionBuilder.Build();
-      RegisterRoute(routeDefinition);
+      ParentIrRouteSource.RegisterRoute(routeDefinition);
       IsRegistered = true;
     }
 
-    return Parent;
+    return ParentIrRouteSource;
   }
-
-  IIrRouteBuilder IIrRouteBuilder.WithHandler(HandlerDefinition handlerDefinition) => WithHandler(handlerDefinition);
-  IIrRouteBuilder IIrRouteBuilder.WithDescription(string description) => WithDescription(description);
-  IIrRouteBuilder IIrRouteBuilder.WithAlias(string alias) => WithAlias(alias);
-  IIrRouteBuilder IIrRouteBuilder.AsQuery() => AsQuery();
-  IIrRouteBuilder IIrRouteBuilder.AsCommand() => AsCommand();
-  IIrRouteBuilder IIrRouteBuilder.AsIdempotentCommand() => AsIdempotentCommand();
-  IIrRouteBuilder IIrRouteBuilder.LocalOnly() => LocalOnly();
-  IIrRouteBuilder IIrRouteBuilder.Exclusive() => Exclusive();
-  IIrRouteBuilder IIrRouteBuilder.AddImplementation(InterfaceImplementationDefinition interfaceImplementationDefinition) => AddImplementation(interfaceImplementationDefinition);
-  IIrRouteBuilder IIrRouteBuilder.WithExample(string command, string? description) => WithExample(command, description);
-  object IIrRouteBuilder.Done() => Done()!;
-  object IIrRouteBuilder.DoneParent => Parent!;
 }

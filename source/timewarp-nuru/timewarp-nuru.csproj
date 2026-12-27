@@ -5,9 +5,8 @@
     <RootNamespace>TimeWarp.Nuru</RootNamespace>
     <Description>Route-based CLI framework for .NET - batteries included with telemetry, REPL, and shell completion</Description>
     <PackageTags>cli;command-line;routing;framework;dotnet;console;repl;telemetry;completion;consoleappframework;commandlineparser;mcmaster;cocona;spectre;system-commandline</PackageTags>
-    <!-- CA1303: CLI output strings don't need localization resources
-         CS8785: NuruRouteAnalyzer fails to load M.E.Logging.Abstractions when using ProjectReference -->
-    <NoWarn>$(NoWarn);CA1303;CS8785</NoWarn>
+    <!-- CA1303: CLI output strings don't need localization resources -->
+    <NoWarn>$(NoWarn);CA1303</NoWarn>
 
     <!-- AOT Compatibility -->
     <IsAotCompatible>true</IsAotCompatible>
@@ -18,10 +17,6 @@
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <CompilerGeneratedFilesOutputPath>$(MSBuildProjectDirectory)/generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
-
-  <ItemGroup>
-    <InternalsVisibleTo Include="TimeWarp.Nuru.Repl" />
-  </ItemGroup>
 
   <ItemGroup>
     <!-- Override TimeWarp.Build.Tasks to flow transitively to consumers (removes PrivateAssets default) -->
@@ -42,10 +37,6 @@
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
     <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
-    <!-- .NET 11 ships Microsoft.Extensions.Logging.Abstractions (and DI.Abstractions, Options,
-         Primitives, ...) in Microsoft.NETCore.App, so the reference is pruned-by-default (NU1510).
-         It stays only for GeneratePathProperty: the DLL is packed into analyzers/dotnet/cs (task 481). -->
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" GeneratePathProperty="true" NoWarn="NU1510" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />
     <!-- Telemetry packages -->
     <PackageReference Include="OpenTelemetry" />
@@ -87,11 +78,6 @@
     </ProjectReference>
   </ItemGroup>
 
-  <!-- Include parsing source files directly -->
-  <ItemGroup>
-    <Compile Include="../timewarp-nuru-parsing/**/*.cs" Exclude="../timewarp-nuru-parsing/obj/**;../timewarp-nuru-parsing/bin/**" />
-  </ItemGroup>
-
   <!-- Exclude generated files from compilation (they're already included by the source generator) -->
   <ItemGroup>
     <Compile Remove="generated/**/*.cs" />
@@ -115,8 +101,6 @@
   <ItemGroup>
     <!-- Include analyzer DLL in the package -->
     <None Include="../timewarp-nuru-analyzers/bin/$(Configuration)/$(TargetFramework)/TimeWarp.Nuru.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
-    <!-- Include the logging dependency for the analyzer -->
-    <None Include="$(PkgMicrosoft_Extensions_Logging_Abstractions)/lib/$(AnalyzerDependencyTfm)/Microsoft.Extensions.Logging.Abstractions.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <!-- ILSpy engine used by the analyzer to decompile referenced AddX methods (task 395).
          Explicit path: pack fails loud if the analyzer output is missing the DLL. -->
     <None Include="../timewarp-nuru-analyzers/bin/$(Configuration)/$(TargetFramework)/ICSharpCode.Decompiler.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
@@ -138,7 +122,7 @@
           Pack="true"
           PackagePath="buildTransitive/TimeWarp.Nuru.props" />
 
-    <!-- Build task DLL and all dependencies — EXPLICIT paths, never wildcards.
+    <!-- Build task and private dependencies (MSBuild and Roslyn come from the SDK) — EXPLICIT paths, never wildcards.
          A wildcard here expands at project EVALUATION and silently packs an
          empty set when the files don't exist yet (kanban 461: nuget beta.72
          shipped without build/net10.0 because GeneratePackageOnBuild packed
@@ -152,14 +136,6 @@
     <None Include="../timewarp-nuru-build/bin/$(Configuration)/net11.0/TimeWarp.Nuru.Build.dll" Pack="true" PackagePath="build/net11.0" />
     <None Include="../timewarp-nuru-build/bin/$(Configuration)/net11.0/TimeWarp.Nuru.Analyzers.dll" Pack="true" PackagePath="build/net11.0" />
     <None Include="../timewarp-nuru-build/bin/$(Configuration)/net11.0/ICSharpCode.Decompiler.dll" Pack="true" PackagePath="build/net11.0" />
-    <None Include="../timewarp-nuru-build/bin/$(Configuration)/net11.0/Microsoft.Build.Framework.dll" Pack="true" PackagePath="build/net11.0" />
-    <None Include="../timewarp-nuru-build/bin/$(Configuration)/net11.0/Microsoft.Build.Utilities.Core.dll" Pack="true" PackagePath="build/net11.0" />
-    <None Include="../timewarp-nuru-build/bin/$(Configuration)/net11.0/Microsoft.CodeAnalysis.dll" Pack="true" PackagePath="build/net11.0" />
-    <None Include="../timewarp-nuru-build/bin/$(Configuration)/net11.0/Microsoft.CodeAnalysis.CSharp.dll" Pack="true" PackagePath="build/net11.0" />
-    <None Include="../timewarp-nuru-build/bin/$(Configuration)/net11.0/Microsoft.NET.StringTools.dll" Pack="true" PackagePath="build/net11.0" />
-    <None Include="../timewarp-nuru-build/bin/$(Configuration)/net11.0/System.Configuration.ConfigurationManager.dll" Pack="true" PackagePath="build/net11.0" />
-    <None Include="../timewarp-nuru-build/bin/$(Configuration)/net11.0/System.Diagnostics.EventLog.dll" Pack="true" PackagePath="build/net11.0" />
-    <None Include="../timewarp-nuru-build/bin/$(Configuration)/net11.0/System.Security.Cryptography.ProtectedData.dll" Pack="true" PackagePath="build/net11.0" />
   </ItemGroup>
 
 </Project>

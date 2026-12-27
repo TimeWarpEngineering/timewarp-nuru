@@ -34,6 +34,7 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/pull-request-build-classifier.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/tag-assertion.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/nupkg-layout-check.cs" />
+    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/nupkg-layout-check.nuru.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/publish-state.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/prerelease-distance.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/release-guard.cs" />
@@ -47,7 +48,6 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-check.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-context.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-pass-cache.cs" />
-    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-tree-stamp.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-checks.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-runner.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-check.cs" />
@@ -107,15 +107,12 @@
     <!-- Nuru's runfile-cache doctor check (task 611). Its registration (nuru-doctor-checks.cs)
          is not compiled here: doctor-02-endpoint.cs implements AddRepoChecks itself. -->
     <Compile Include="$(RepositoryRoot)tools/dev-cli/services/runfile-cache-doctor-check.cs" />
+    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/package-set-check.cs" />
 
     <!-- Green-key rules (task 540). The ledger calls gh and is not compiled here. -->
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-manifest.cs" />
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-event.cs" />
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-markers.cs" />
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-log.cs" />
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-skip.cs" />
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-runner-image.cs" />
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-tree.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/green-key/*.cs"
+             Exclude="$(SourceDirectory)timewarp-nuru-devcli/content/any/green-key/green-key-ledger*.cs" />
+    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/nuru-green-key.cs" />
     <Using Include="System.Text" />
     <Using Include="System.Text.Json" />
     <Using Include="System.Text.RegularExpressions" />

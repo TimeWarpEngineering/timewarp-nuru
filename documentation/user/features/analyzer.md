@@ -54,22 +54,20 @@ builder.Map("deploy {env}").WithHandler(handler).AsCommand().Done();
 
 ### NURU_P002: Unbalanced Braces
 
-**Problem**: Missing opening or closing brace
+A missing closing brace produces NURU_P002. An extra closing brace is an unexpected token (NURU_P006).
 
 ```csharp
-// ❌ Error: Missing closing brace
+// ❌ NURU_P002: Missing closing brace
 builder.Map("deploy {env").WithHandler(handler).AsCommand().Done();
 
-// ❌ Error: Missing opening brace
+// ❌ NURU_P006: Unexpected closing brace
 builder.Map("deploy env}").WithHandler(handler).AsCommand().Done();
 
 // ✅ Correct
 builder.Map("deploy {env}").WithHandler(handler).AsCommand().Done();
 ```
 
-### NURU_P003: Invalid Option Format
-
-**Problem**: Malformed option syntax
+### Option syntax
 
 ```csharp
 // ✅ Correct: Double-dash for long options
@@ -91,19 +89,17 @@ grouping (`-la` meaning `-l -a`) is not supported.
 
 ### NURU_P004: Invalid Type Constraint
 
-**Problem**: Using unsupported or misspelled type names
+A type constraint must start with a letter or underscore. The remaining characters can be letters, digits, or underscores.
 
 ```csharp
-// ❌ Error: 'integer' is not supported
-builder.Map("process {id:integer}").WithHandler(handler).AsCommand().Done();
+// ❌ NURU_P004 because the name contains a hyphen
+builder.Map("process {id:my-type}").WithHandler(handler).AsCommand().Done();
 
-// ✅ Correct: Use 'int'
+// ✅ Use int for an integer ID
 builder.Map("process {id:int}").WithHandler(handler).AsCommand().Done();
 ```
 
-**Supported types**: `string`, `int`, `float`, `double`, `bool`, `DateTime`, `Guid`, `long`, `decimal`, `TimeSpan`, `uri`
-
-See [Supported Types](../reference/supported-types.md) for complete list.
+In `process {id:integer}`, `integer` is a valid identifier and passes the parser. If the analyzer cannot resolve the name, it reports NURU_S010. See [Supported Types](../reference/supported-types.md).
 
 ### NURU_S001: Duplicate Parameter Names
 
@@ -119,7 +115,7 @@ builder.Map("run {source} {dest}").WithHandler(handler).AsCommand().Done();
 
 ### NURU_S002: Conflicting Optional Parameters
 
-**Problem**: Multiple consecutive optional parameters create ambiguity
+**Problem**: Multiple optional positional parameters create ambiguity
 
 ```csharp
 // ❌ Error: Which parameter gets the value?
@@ -161,7 +157,7 @@ builder.Map("run {script?}").WithHandler(handler).AsCommand().Done();          /
 
 ### NURU_S006: Optional Before Required
 
-**Problem**: Optional parameters must come after required ones
+**Problem**: An optional positional parameter must follow all required positional parameters and literals
 
 ```csharp
 // ❌ Error: Optional before required
@@ -211,7 +207,7 @@ The endpoint form is `[Parameter(IsCatchAll = true, IsRaw = true)]` on a `string
 
 ### Typed endpoints
 
-`.Map<TEndpoint>()` takes no pattern argument. Put the route on `[NuruRoute]`. There is no `NURU_D001` diagnostic.
+`.Map<TEndpoint>()` takes no pattern argument. Put the route on `[NuruRoute]`.
 
 ```csharp
 using TimeWarp.Mediator;
@@ -333,13 +329,25 @@ There is no `NURU_DEBUG` diagnostic id.
 
 ## All Error Codes
 
+### Builder arguments (NURU_D###)
+
+**NURU_D001** is a build error. The generator cannot read a builder argument. The diagnostic points to the value or argument list to change.
+
+| Call that fails | Example fix |
+|---|---|
+| `ConfigureHelp(o => o.ShowCompletionRoutes = runtimeFlag)` | Use a constant such as `true`. Each entry in `o.ExcludePatterns = ["*-debug"]` must also be constant. |
+| `AddRepl(o => o.AutoStartWhenEmpty = args.Length == 0)` | Use `AddRepl(o => o.AutoStartWhenEmpty = true)`. Nuru checks for empty arguments at runtime. |
+| `DiscoverEndpoints(groups)` | Pass individual types, as in `DiscoverEndpoints(typeof(AdminGroup))`. |
+| `AddBehavior(behaviorType)` | Use `AddBehavior(typeof(LoggingBehavior))`. |
+| `AddTypeConverter(converter)` | Construct the converter inline with `AddTypeConverter(new CustomTypeConverter())`. |
+| `ConfigureServices(callback)` with a delegate variable | Use an inline lambda such as `ConfigureServices(s => s.AddSingleton<IClock, Clock>())` or a method group the generator can resolve. |
+
 ### Parse Errors (NURU_P###)
 
 | Code | Description |
 |------|-------------|
 | NURU_P001 | Invalid parameter syntax (wrong brackets) |
 | NURU_P002 | Unbalanced braces |
-| NURU_P003 | Invalid option format |
 | NURU_P004 | Invalid type constraint |
 | NURU_P005 | Invalid character in pattern |
 | NURU_P006 | Unexpected token |

@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// - Conditional and ref extension calls can still depend on the original imports.
 // - FindContainingBlock returns only method-body blocks, skipping nested blocks (try, using, if), so
 //   top-level statements need the CompilationUnit instead.
 // - User usings are converted to global form for generated code; alias usings and usings already in the
@@ -60,7 +61,7 @@ internal static partial class AppExtractor
     return null;
   }
 
-  private static ImmutableArray<string> ExtractUserUsings(CompilationUnitSyntax compilationUnitSyntax)
+  private static ImmutableArray<string> ExtractUserUsings(CompilationUnitSyntax compilationUnitSyntax, SemanticModel semanticModel, CancellationToken cancellationToken)
   {
     ImmutableArray<string>.Builder usingsBuilder = ImmutableArray.CreateBuilder<string>();
 
@@ -69,11 +70,14 @@ internal static partial class AppExtractor
       if (usingDirectiveSyntax.Alias is not null)
         continue;
 
-      string? namespaceName = usingDirectiveSyntax.Name?.ToString();
-      if (string.IsNullOrEmpty(namespaceName))
+      if (usingDirectiveSyntax.Name is not { } nameSyntax)
         continue;
 
-      if (DefaultUsings.Contains(namespaceName))
+      string namespaceName = LambdaBodyQualifier.Qualify(nameSyntax, semanticModel, cancellationToken).Trim();
+      if (namespaceName.StartsWith("global::", StringComparison.Ordinal))
+        namespaceName = namespaceName[8..];
+
+      if (namespaceName.Length == 0 || DefaultUsings.Contains(namespaceName))
         continue;
 
       string globalUsing = usingDirectiveSyntax.StaticKeyword != default

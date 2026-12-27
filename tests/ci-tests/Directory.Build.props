@@ -24,7 +24,7 @@
     <!-- CA5399: the shared NuGetVersionService creates HttpClient without enabling
          CRL checks; the consuming CLI (tools/dev-cli) already suppresses this. -->
     <!-- CS0436: this assembly generates TimeWarp.Mediator.Generated.Mediator while
-         TimeWarp.Nuru.Mcp already contains that type (visible via InternalsVisibleTo).
+         TimeWarp.Nuru.Search already contains that type (visible via InternalsVisibleTo).
          The compiler uses the locally generated type. -->
     <NoWarn>$(NoWarn);RCS1163;IDE0161;IDE0065;CA5399;CS0436</NoWarn>
   </PropertyGroup>
@@ -52,8 +52,8 @@
     <!-- green-key-01: entire body is #if !JARIBU_MULTI. The rules compile only into the
          devcli standalone props (task 540). Run standalone. -->
     <!-- generator-28: Roslyn-hosted generator test; references timewarp-nuru-analyzers as a
-         LIBRARY, whose shared parsing types (Lexer/Token) collide with timewarp-nuru's in one
-         compilation (CS0433). Run standalone by run-ci-tests.cs as a second phase instead. -->
+         library. It defines the same parsing types as timewarp-nuru-parsing (CS0433).
+         Run standalone instead. -->
     <!-- generator-30: same Roslyn-hosted generator test pattern as generator-28; CS0433
          collision applies. Run standalone instead. -->
     <!-- generator-34/35/36: same Roslyn-hosted generator test pattern as generator-28
@@ -107,7 +107,7 @@
          Run standalone instead. -->
     <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-50-json-args-reserved.cs" />
     <!-- generator-52: Roslyn-hosted configuration detection (task 321). The analyzer
-         project collides with timewarp-nuru parsing types (CS0433) in the multi assembly.
+         project shares types with timewarp-nuru-parsing (CS0433) in the multi assembly.
          Run standalone instead. -->
     <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-52-configuration-detection.cs" />
     <!-- generator-53: same Roslyn-hosted generator test pattern as generator-28
@@ -182,6 +182,8 @@
     <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-80-startup-work-omission.cs" />
     <!-- generator-81: Roslyn-hosted (task 602 raw catch-all diagnostic); CS0433 applies. Run standalone instead. -->
     <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-81-raw-catchall-diagnostic.cs" />
+    <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-82-registration-extraction.cs" />
+    <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-83-builder-coverage.cs" />
     <!-- telemetry-04: end-to-end OTLP/HTTP export to a local sink (task 551). OpenTelemetry log
          export never reaches the sink inside this shared assembly, even from a plain
          LoggerFactory with no Nuru code; traces and metrics do. It passes as its own app, which
@@ -206,13 +208,6 @@
     <!-- Concurrency test helpers (task 508-016): the routing, daemon and McpHost runfiles compile them
          through their own Directory.Build.props; the multi-mode assembly needs them once. -->
     <Compile Include="../shared/call-probes.cs" />
-    <!-- MCP server tests -->
-    <!-- mcp-02: GetSyntaxTool's default (endpoint) path asserts MCP:endpoint-* regions
-         that exist nowhere — only the fluent syntax file is embedded. Product bug tracked
-         in kanban task 454-033; re-include this file when fixed. -->
-    <Compile
-      Include="../timewarp-nuru-mcp-tests/**/*.cs"
-      Exclude="../timewarp-nuru-mcp-tests/**/obj/**;../timewarp-nuru-mcp-tests/**/bin/**;../timewarp-nuru-mcp-tests/mcp-02-syntax-documentation.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -242,7 +237,9 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/pull-request-build-config.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/pull-request-build-classifier.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/tag-assertion.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/workflow-stage-span.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/nupkg-layout-check.cs" />
+    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/nupkg-layout-check.nuru.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/publish-state.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/prerelease-distance.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/release-guard.cs" />
@@ -256,7 +253,6 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-check.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-context.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-pass-cache.cs" />
-    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-tree-stamp.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-checks.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-runner.cs" />
     <!-- dev doctor services (kanban task 611); doctor-command.cs stays out, like audit-command.cs. -->
@@ -271,6 +267,7 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-nuget-checks.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-tool-checks.cs" />
     <Compile Include="$(RepositoryRoot)tools/dev-cli/services/runfile-cache-doctor-check.cs" />
+    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/package-set-check.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-benchmark.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-benchmarks.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/benchmark-comparison.cs" />
@@ -288,8 +285,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-nuru-parsing/timewarp-nuru-parsing.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj" />
-    <ProjectReference Include="$(SourceDirectory)timewarp-nuru-mcp/timewarp-nuru-mcp.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-nuru-mcphost/timewarp-nuru-mcphost.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-nuru-daemon/timewarp-nuru-daemon.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-nuru-search/timewarp-nuru-search.csproj" />
@@ -306,8 +303,6 @@
     <Using Include="Microsoft.Extensions.Options" />
     <Using Include="Microsoft.Extensions.Configuration" />
     <Using Include="System.Net" />
-    <!-- MCP tools namespace -->
-    <Using Include="TimeWarp.Nuru.Mcp.Tools" />
     <!-- Search services namespace -->
     <Using Include="TimeWarp.Nuru.Search.Services" />
     <!-- repo-config-service.cs calls Git.FindRoot(); TimeWarp.Amuru.Git lives in the

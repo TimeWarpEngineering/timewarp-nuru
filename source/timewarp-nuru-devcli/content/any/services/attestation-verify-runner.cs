@@ -18,8 +18,8 @@
 // RefMissing vs NoNote: the fetch and notes-show calls match English stderr
 // ("couldn't find remote ref", "no note found"); both pin LC_ALL=C and LANG=C on the
 // child process so the match is locale-stable. Either verdict is fail-closed; this
-// only sharpens the message. The fetch is best-effort: a repo with no origin (a test
-// fixture) or no notes ref on origin still reads local notes.
+// only sharpens the message. Still check local notes after a failed fetch. If no
+// note is available, preserve the fetch error instead of claiming the tree lacks one.
 //
 // openssl: no pure-.NET Ed25519 verify exists in the BCL (attestation-verifier.cs
 // Design region), so the signature check shells out to
@@ -91,6 +91,13 @@ internal static class AttestationVerifyRunner
 
     if (string.IsNullOrWhiteSpace(noteJson))
     {
+      if (fetchCommandOutput.ExitCode != 0 && !remoteNotesRefMissing)
+      {
+        using StringReader errorStringReader = new(fetchCommandOutput.Stderr.Trim());
+        string detail = errorStringReader.ReadLine() ?? $"git fetch exited with code {fetchCommandOutput.ExitCode}";
+        return new AttestationVerifyOutcome(AttestationVerificationStatus.FetchFailed, treeSha, null, null, detail);
+      }
+
       bool noLocalNote = noteCommandOutput.ExitCode == 1
         && noteCommandOutput.Stderr.Contains("no note found", StringComparison.OrdinalIgnoreCase);
 
@@ -108,6 +115,12 @@ internal static class AttestationVerifyRunner
       return new AttestationVerifyOutcome(attestationEvaluation.AttestationVerificationStatus, treeSha, attestationEvaluation.AttestationNoteDto?.CheckSet, attestationEvaluation.AttestationNoteDto?.Ts, attestationEvaluation.Detail, attestationEvaluation.AttestationNoteDto?.KeyId);
     }
 
+    return await VerifySignatureAsync(treeSha, attestationEvaluation, cancellationToken).ConfigureAwait(false);
+  }
+
+  internal static async Task<AttestationVerifyOutcome> VerifySignatureAsync(
+    string treeSha, AttestationEvaluation attestationEvaluation, CancellationToken cancellationToken)
+  {
     DirectoryInfo tempDirectoryInfo = Directory.CreateTempSubdirectory("dev-attest-");
     try
     {
@@ -119,7 +132,7 @@ internal static class AttestationVerifyRunner
       await File.WriteAllBytesAsync(sigPath, attestationEvaluation.SignatureBytes!, cancellationToken).ConfigureAwait(false);
       await File.WriteAllTextAsync(pemPath, attestationEvaluation.PublicKeyPem, cancellationToken).ConfigureAwait(false);
 
-      CommandOutput verifyCommandOutput;
+      CommandOutput? verifyCommandOutput;
       try
       {
         verifyCommandOutput = await Shell.Builder("openssl")
@@ -129,6 +142,11 @@ internal static class AttestationVerifyRunner
           .ConfigureAwait(false);
       }
       catch (System.ComponentModel.Win32Exception)
+      {
+        verifyCommandOutput = null;
+      }
+
+      if (verifyCommandOutput?.NotFound != false)
       {
         return new AttestationVerifyOutcome(
           AttestationVerificationStatus.VerifierUnavailable,
@@ -157,7 +175,7 @@ internal static class AttestationVerifyRunner
     }
   }
 
-  public static string Describe(AttestationVerifyOutcome attestationVerifyOutcome)
+  public static string Describe(AttestationVerifyOutcome attestationVerifyOutcome, bool isPullRequest)
   {
     ArgumentNullException.ThrowIfNull(attestationVerifyOutcome);
 
@@ -169,7 +187,12 @@ internal static class AttestationVerifyRunner
         $"Attestation valid: check_set {ShortSha(attestationVerifyOutcome.CheckSet)} ts {attestationVerifyOutcome.Ts}",
 
       AttestationVerificationStatus.NoNote or AttestationVerificationStatus.RefMissing =>
-        $"tree {shortTree} is unattested — pull master locally so ganda can attest (ganda repo attest)",
+        isPullRequest
+          ? $"tree {shortTree} is unattested"
+          : $"tree {shortTree} is unattested — pull master locally so ganda can attest (ganda repo attest)",
+
+      AttestationVerificationStatus.FetchFailed =>
+        $"Could not fetch attestation notes for tree {shortTree} ({attestationVerifyOutcome.Detail}) — try again",
 
       AttestationVerificationStatus.UnknownKey =>
         $"tree {shortTree} attestation uses an unrecognized key_id — update TimeWarp.Nuru.DevCli ({attestationVerifyOutcome.Detail})",

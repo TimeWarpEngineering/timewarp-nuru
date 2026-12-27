@@ -9,8 +9,8 @@
 // commits after it).
 #endregion
 #region Design
-// CheckWorkingTree: `git status --porcelain` is empty (or whitespace-only) iff
-// the tree is clean — any other output is dirty, regardless of content.
+// CheckWorkingTree: only a successful `git status --porcelain` with empty
+// or whitespace-only output establishes a clean tree.
 //
 // CheckBranch: releases are cut from master only (convention.md). Ordinal
 // comparison; a null/empty/"HEAD" (detached) or any other branch name fails,
@@ -30,10 +30,8 @@
 // if it already exists anywhere (local clone, origin, or both), a NEW tag
 // here would either fail outright or (worse) succeed pointing at a different
 // commit than the earlier tag, minting exactly the mixed-commit hazard this
-// task exists to close. Only "exists nowhere" passes; the reason names WHERE
-// it already exists and gives the same resume-vs-bump guidance as
-// publish-state.cs's Partial case: resume from the commit that tag already
-// points at via break-glass, or bump the version.
+// task exists to close. A local-only tag can survive an interrupted push.
+// Only tags on origin warrant the resume-or-bump guidance.
 //
 // CheckPublishState: reuses PublishStateClassifier's None/Partial/All output
 // at the point release runs BEFORE any tag exists (guard order: tag-
@@ -111,9 +109,29 @@ internal static class ReleaseGuard
 
   public const int ReleaseTargetWalkLimit = 50;
 
-  public static GuardVerdict CheckWorkingTree(string statusPorcelainOutput)
+  public static GuardVerdict CheckAuthentication(CommandOutput? ghAuthCommandOutput)
+  {
+    if (ghAuthCommandOutput?.NotFound != false)
+    {
+      return GuardVerdict.Fail("gh CLI not found — install gh, then run 'gh auth login'.");
+    }
+
+    if (ghAuthCommandOutput.ExitCode != 0)
+    {
+      return GuardVerdict.Fail($"gh is not authenticated — run 'gh auth login'.\n{ghAuthCommandOutput.Stderr.Trim()}");
+    }
+
+    return new(true, "✓ gh authenticated".Green());
+  }
+
+  public static GuardVerdict CheckWorkingTree(int exitCode, string statusPorcelainOutput)
   {
     ArgumentNullException.ThrowIfNull(statusPorcelainOutput);
+
+    if (exitCode != 0)
+    {
+      return GuardVerdict.Fail($"git status failed (exit code {exitCode}) — cannot verify the working tree is clean.");
+    }
 
     return string.IsNullOrWhiteSpace(statusPorcelainOutput)
       ? GuardVerdict.Pass()
@@ -172,19 +190,14 @@ internal static class ReleaseGuard
   {
     ArgumentNullException.ThrowIfNull(tag);
 
-    if (!existsLocally && !existsOnRemote)
+    if (!existsOnRemote)
     {
-      return GuardVerdict.Pass();
+      return existsLocally
+        ? GuardVerdict.Fail($"tag {tag} already exists locally (not on origin) — if left by an interrupted release, run 'git tag -d {tag}' and retry.")
+        : GuardVerdict.Pass();
     }
 
-    string where = (existsLocally, existsOnRemote) switch
-    {
-      (true, true) => "locally and on origin",
-      (true, false) => "locally (not on origin)",
-      (false, true) => "on origin (not locally)",
-      _ => "somewhere unexpected"
-    };
-
+    string where = existsLocally ? "locally and on origin" : "on origin (not locally)";
     return GuardVerdict.Fail($"tag {tag} already exists {where} — resume from that commit via break-glass, or bump the version.");
   }
 

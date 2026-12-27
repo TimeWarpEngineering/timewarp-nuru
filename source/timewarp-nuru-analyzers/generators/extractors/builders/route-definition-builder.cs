@@ -4,11 +4,10 @@
 
 #region Design
 // The builder collects data from different analysis phases:
-// - Pattern parsing -> segments, specificity
+// - Pattern parsing -> segments
 // - Fluent chain analysis -> description, aliases
 // - Delegate analysis -> handler definition
-// - Middleware analysis -> pipeline definition
-// - Route registration context -> group prefix, order
+// - Route registration context -> group prefix
 // - Build() rebinds handler parameters to the route segments: the handler extractor marks every parameter as
 //   BindingSource.Parameter, so flags, options and catch-all need rebinding from the actual segments.
 // - Service and cancellation-token bindings are kept as they are during rebinding.
@@ -20,14 +19,11 @@ internal sealed class RouteDefinitionBuilder
 {
   private string? Pattern;
   private ImmutableArray<SegmentDefinition> Segments = [];
-  private string MessageType = "Unspecified";
+  private MessageType MessageType = MessageType.Unspecified;
   private string? Description;
   private HandlerDefinition? HandlerDefinition;
-  private PipelineDefinition? PipelineDefinition;
   private ImmutableArray<string> Aliases = [];
   private string? GroupPrefix;
-  private int Specificity;
-  private int Order;
   private ImmutableArray<InterfaceImplementationDefinition> Implements = [];
   private ImmutableArray<ExampleDefinition> Examples = [];
   private bool LocalOnly;
@@ -45,7 +41,7 @@ internal sealed class RouteDefinitionBuilder
     return this;
   }
 
-  public RouteDefinitionBuilder WithMessageType(string messageType)
+  public RouteDefinitionBuilder WithMessageType(MessageType messageType)
   {
     MessageType = messageType;
     return this;
@@ -63,18 +59,6 @@ internal sealed class RouteDefinitionBuilder
     return this;
   }
 
-  public RouteDefinitionBuilder WithPipeline(PipelineDefinition? pipelineDefinition)
-  {
-    PipelineDefinition = pipelineDefinition;
-    return this;
-  }
-
-  public RouteDefinitionBuilder WithAliases(ImmutableArray<string> aliases)
-  {
-    Aliases = aliases;
-    return this;
-  }
-
   public RouteDefinitionBuilder WithAlias(string alias)
   {
     Aliases = Aliases.Add(alias);
@@ -87,27 +71,9 @@ internal sealed class RouteDefinitionBuilder
     return this;
   }
 
-  public RouteDefinitionBuilder WithSpecificity(int specificity)
-  {
-    Specificity = specificity;
-    return this;
-  }
-
-  public RouteDefinitionBuilder WithOrder(int order)
-  {
-    Order = order;
-    return this;
-  }
-
   public RouteDefinitionBuilder WithImplements(InterfaceImplementationDefinition interfaceImplementationDefinition)
   {
     Implements = Implements.Add(interfaceImplementationDefinition);
-    return this;
-  }
-
-  public RouteDefinitionBuilder WithImplements(ImmutableArray<InterfaceImplementationDefinition> implementations)
-  {
-    Implements = implementations;
     return this;
   }
 
@@ -146,15 +112,13 @@ internal sealed class RouteDefinitionBuilder
     return new RouteDefinition
     (
       OriginalPattern: Pattern,
-      SegmentsEquatableArray: Segments,
+      SegmentsEquatableArray: ApplyOptionDefaults(Segments, reboundHandlerDefinition),
       MessageType: MessageType,
       Description: Description,
       HandlerDefinition: reboundHandlerDefinition,
-      PipelineDefinition: PipelineDefinition,
       AliasesEquatableArray: Aliases,
       GroupPrefix: GroupPrefix,
-      ComputedSpecificity: Specificity,
-      Order: Order,
+      Order: 0,
       ImplementsEquatableArray: Implements,
       ExamplesEquatableArray: Examples,
       IsLocalOnly: LocalOnly,
@@ -162,32 +126,43 @@ internal sealed class RouteDefinitionBuilder
     );
   }
 
+  private static ImmutableArray<SegmentDefinition> ApplyOptionDefaults(ImmutableArray<SegmentDefinition> segments, HandlerDefinition handlerDefinition)
+  {
+    foreach (ParameterBinding parameterBinding in handlerDefinition.ParametersEquatableArray)
+    {
+      if (parameterBinding.BindingSource is not (BindingSource.Option or BindingSource.Flag)
+          || parameterBinding.DefaultValueExpression is not { } literal)
+      {
+        continue;
+      }
+
+      for (int i = 0; i < segments.Length; i++)
+      {
+        if (segments[i] is OptionDefinition optionDefinition && (optionDefinition.LongForm ?? optionDefinition.ShortForm) == parameterBinding.SourceName)
+        {
+          segments = segments.SetItem(i, optionDefinition with { DefaultValueLiteral = literal });
+          break;
+        }
+      }
+    }
+
+    return segments;
+  }
+
   private static HandlerDefinition RebindHandlerParameters(HandlerDefinition handlerDefinition, ImmutableArray<SegmentDefinition> segments)
   {
-    ImmutableArray<(string Name, string TypeName, bool IsOptional, bool IsEnumType)> handlerParams =
-    [
-      .. handlerDefinition.ParametersEquatableArray
-        .Where(parameterBinding => parameterBinding.BindingSource is BindingSource.Parameter or BindingSource.CatchAll or BindingSource.Option or BindingSource.Flag)
-        .Select(parameterBinding => (parameterBinding.ParameterName, parameterBinding.ParameterTypeName, parameterBinding.IsOptional, parameterBinding.IsEnumType))
-    ];
-
-    ImmutableArray<ParameterBinding> reboundParams = PatternStringExtractor.BuildBindings(segments, handlerParams);
-
     List<ParameterBinding> finalParams = [];
-    int reboundIndex = 0;
 
     foreach (ParameterBinding originalParameterBinding in handlerDefinition.ParametersEquatableArray)
     {
-      if (originalParameterBinding.BindingSource is BindingSource.Service or BindingSource.CancellationToken)
+      if (!originalParameterBinding.IsFromRoute)
       {
         finalParams.Add(originalParameterBinding);
+        continue;
       }
-      else if (reboundIndex < reboundParams.Length)
-      {
-        finalParams.Add(reboundParams[reboundIndex]);
-        reboundIndex++;
-      }
-      else
+
+      ParameterBinding? reboundParameterBinding = PatternStringExtractor.TryBindParameter(segments, originalParameterBinding);
+      if (reboundParameterBinding is null)
       {
         string segmentNames = string.Join(", ", segments.Select(segmentDefinition => segmentDefinition switch
         {
@@ -201,6 +176,10 @@ internal sealed class RouteDefinitionBuilder
           originalParameterBinding.ParameterTypeName,
           segmentNames);
       }
+
+      finalParams.Add(originalParameterBinding.DefaultValueExpression is { } literal
+        ? reboundParameterBinding with { DefaultValueExpression = literal }
+        : reboundParameterBinding);
     }
 
     return handlerDefinition with { ParametersEquatableArray = [.. finalParams] };

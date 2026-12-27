@@ -99,9 +99,7 @@ internal static partial class ServiceExtractor
     if (methodBodyCSharpSyntaxNode is null)
       return [];
 
-    SemanticModel methodSemanticModel = methodSyntaxNode.SyntaxTree == semanticModel.SyntaxTree
-      ? semanticModel
-      : semanticModel.Compilation.GetSemanticModel(methodSyntaxNode.SyntaxTree);
+    SemanticModel methodSemanticModel = semanticModel.ForNode(methodSyntaxNode);
 
     return ExtractHttpClientsFromLambdaBody(methodBodyCSharpSyntaxNode, methodSemanticModel, cancellationToken);
   }
@@ -145,7 +143,7 @@ internal static partial class ServiceExtractor
 
       if (lastArgumentExpressionSyntax is LambdaExpressionSyntax lambdaExpressionSyntax)
       {
-        lambdaBody = lambdaExpressionSyntax.Body.ToFullString().Trim();
+        lambdaBody = LambdaBodyQualifier.Qualify(lambdaExpressionSyntax.Body, semanticModel, cancellationToken).Trim();
 
         lambdaParamName = lambdaExpressionSyntax switch
         {

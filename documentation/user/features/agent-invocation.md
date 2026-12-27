@@ -33,7 +33,7 @@ myapp apply_patch --json-args @./apply-patch.json
 }
 ```
 
-`invocation` is nullable. A document that omits it still deserializes, and `Invocation` is null. A reader that does not declare the property ignores the JSON field. `TimeWarp.Nuru.Search` indexes `endpoints` and leaves `invocation` in the stored capabilities document. It does not copy the object onto search results.
+`invocation` is nullable. A document that omits it still deserializes, and `Invocation` is null. A reader that does not declare the property ignores the JSON field. `TimeWarp.Nuru.Search` indexes only each endpoint's pattern, description, and group path. It does not store `invocation` or include it in search results.
 
 `parameters[]` and `options[]` remain the schema. The one exception is a member that binds as one JSON value (`type` `json` plus the CLR type name): it also carries `schema`, the JSON Schema of that type exported from the source-generated metadata the `--json-args` binder deserializes with. Its property names, required members (`required` and constructor parameters), nullability and string-enum values are therefore what binds. A nested property's `[Description]` becomes its `description`. The root type includes `"null"` only when the member is nullable.
 
@@ -77,7 +77,9 @@ An endpoint that returns `OneOf<TSuccess, SharedProblemDetails>` is described by
 
 `returnType` is nullable for the same reason as `invocation`: a document from a CLI built before it existed still deserializes, with `ReturnType` null.
 
-These members follow `returnType` only when the route declares them. Nothing infers them, so other endpoints' documents are unchanged.
+Every generated endpoint includes `literalWords`, the literal words of its main spelling in order, including the group prefix. The array excludes parameters, options, descriptions and `--`. For example, `remote {name} show` gives `["remote", "show"]`. MCP uses these words to name the tool. An endpoint with no literal words emits `[]`. Documents from older CLIs may omit this member, so it deserializes as null.
+
+The following members appear only when the route declares them.
 
 | Member | Declared with | Meaning |
 |--------|---------------|---------|

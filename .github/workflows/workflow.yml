@@ -313,16 +313,6 @@ jobs:
           path: artifacts/coverage
           if-no-files-found: warn
 
-      - name: DevCli consumer check
-        # DevCli ships C# source that consumers compile with their own analyzers.
-        # Nuru builds it under its own .editorconfig, so RCS1194 (hidden there)
-        # reached consumers first (tasks 558, 562). The check compiles the
-        # content as a consumer would, without the repo .editorconfig and with
-        # CA1812 on (task 573).
-        if: matrix.stage == 'samples'
-        working-directory: tests/devcli-consumer-check
-        run: dotnet build
-
       - name: Stage packages for the ci job
         # Green master only (see the ci job). The ci job uploads these bytes as
         # Packages-<run_number> once every stage passed, then deletes this one.
@@ -486,6 +476,8 @@ jobs:
           retention-days: 7
 
       - name: Keep last two Packages artifacts
+        # Seven-day retention still applies if the API is unavailable.
+        continue-on-error: true
         if: success() && steps.upload-packages.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}

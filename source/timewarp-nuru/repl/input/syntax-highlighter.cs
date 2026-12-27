@@ -11,12 +11,12 @@ namespace TimeWarp.Nuru;
 
 internal sealed class SyntaxHighlighter
 {
-  private readonly IReplRouteProvider ReplRouteProvider;
+  private readonly IShellCompletionProvider ShellCompletionProvider;
   private readonly ILogger<SyntaxHighlighter> Logger;
 
-  public SyntaxHighlighter(IReplRouteProvider replRouteProvider, ILoggerFactory? loggerFactory)
+  public SyntaxHighlighter(IShellCompletionProvider shellCompletionProvider, ILoggerFactory? loggerFactory)
   {
-    ReplRouteProvider = replRouteProvider ?? EmptyReplRouteProvider.SharedEmptyReplRouteProvider;
+    ShellCompletionProvider = shellCompletionProvider ?? EmptyShellCompletionProvider.SharedEmptyShellCompletionProvider;
     Logger = loggerFactory?.CreateLogger<SyntaxHighlighter>() ?? NullLogger<SyntaxHighlighter>.Instance;
   }
 
@@ -46,7 +46,6 @@ internal sealed class SyntaxHighlighter
   {
     return commandLineToken.ReplTokenType switch
     {
-      ReplTokenType.Command => commandLineToken.Text.WithStyle(SyntaxColors.CommandColor),
       ReplTokenType.StringLiteral => commandLineToken.Text.WithStyle(SyntaxColors.StringColor),
       ReplTokenType.Number => commandLineToken.Text.WithStyle(SyntaxColors.NumberColor),
       ReplTokenType.LongOption => commandLineToken.Text.WithStyle(SyntaxColors.KeywordColor),
@@ -59,7 +58,7 @@ internal sealed class SyntaxHighlighter
 
   private string DetermineArgumentHighlighting(CommandLineToken commandLineToken)
   {
-    if (ReplRouteProvider.IsKnownCommand(commandLineToken.Text))
+    if (ShellCompletionProvider.IsKnownCommand(commandLineToken.Text))
     {
       return commandLineToken.Text.WithStyle(SyntaxColors.CommandColor);
     }

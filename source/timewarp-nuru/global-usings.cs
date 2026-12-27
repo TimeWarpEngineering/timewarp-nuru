@@ -2,11 +2,6 @@
 // Global usings shared by every file in timewarp-nuru.
 #endregion
 
-#region Design
-// The library carries [assembly: SuppressNuruInvokerGeneration] so that consuming apps generate their
-// own route invokers instead of this assembly emitting a duplicate set.
-#endregion
-
 global using Microsoft.Extensions.Configuration;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -22,6 +17,7 @@ global using System;
 global using System.Buffers;
 global using System.Collections;
 global using System.Collections.Concurrent;
+global using System.Collections.Immutable;
 global using System.ComponentModel;
 global using System.Diagnostics;
 global using System.Diagnostics.CodeAnalysis;
@@ -46,5 +42,3 @@ global using TimeWarp.Amuru;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Nuru;
 global using TimeWarp.Terminal;
-
-[assembly: SuppressNuruInvokerGeneration]

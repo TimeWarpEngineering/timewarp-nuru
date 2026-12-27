@@ -55,6 +55,43 @@ public class DevDoctorCheckTests
     devDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.Local);
   }
 
+  public static async Task Dev_binary_older_than_a_root_build_input_warns()
+  {
+    foreach (string input in new[] { "Directory.Packages.props", "Directory.Build.props", "global.json" })
+    {
+      using TempCheckout tempCheckout = TempCheckout.WithDevCli();
+      string binary = tempCheckout.Write(DevBinaryDoctorCheck.BinaryPath(tempCheckout.Root), "binary");
+      File.SetLastWriteTimeUtc(binary, DateTime.UtcNow.AddHours(1));
+      File.SetLastWriteTimeUtc(tempCheckout.Write(input, "{}"), DateTime.UtcNow.AddHours(2));
+
+      DevDoctorCheckResult devDoctorCheckResult = await new DevBinaryDoctorCheck().RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+
+      devDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
+      devDoctorCheckResult.Detail.ShouldContain(input);
+      devDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.Local);
+    }
+  }
+
+  public static async Task Successful_install_clears_a_stale_global_json_warning()
+  {
+    using TempCheckout tempCheckout = TempCheckout.WithDevCli();
+    DateTime now = DateTime.UtcNow;
+    File.SetLastWriteTimeUtc(Path.Combine(tempCheckout.Root, "tools", "dev-cli", "dev.cs"), now.AddHours(-3));
+    string binary = tempCheckout.Write(DevBinaryDoctorCheck.BinaryPath(tempCheckout.Root), "binary");
+    File.SetLastWriteTimeUtc(binary, now.AddHours(-2));
+    File.SetLastWriteTimeUtc(tempCheckout.Write("global.json", "{}"), now.AddHours(-1));
+
+    DevBinaryDoctorCheck devBinaryDoctorCheck = new();
+    DevDoctorCheckResult beforeDevDoctorCheckResult = await devBinaryDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    beforeDevDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
+    beforeDevDoctorCheckResult.Detail.ShouldContain("global.json");
+
+    DevBinaryDoctorCheck.MarkInstalled(tempCheckout.Root);
+
+    DevDoctorCheckResult afterDevDoctorCheckResult = await devBinaryDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    afterDevDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Pass);
+  }
+
   public static async Task Dev_binary_newer_than_every_dev_cli_file_passes()
   {
     using TempCheckout tempCheckout = TempCheckout.WithDevCli();
@@ -77,41 +114,50 @@ public class DevDoctorCheckTests
     devDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Pass);
   }
 
-  public static async Task Github_packages_source_missing_warns_with_a_user_config_fix()
+  public static async Task Default_feeds_skip_both_checks_even_with_a_user_source()
   {
     using TempCheckout tempCheckout = new();
-    tempCheckout.Write("nuget.config", NuGetConfig("nuget.org", "https://api.nuget.org/v3/index.json"));
-    string userConfig = Path.Combine(tempCheckout.Root, "user", "NuGet.Config");
-    GitHubPackagesSourceDoctorCheck gitHubPackagesSourceDoctorCheck = new(userConfig, _ => Task.FromResult<GitHubPackagesCredential?>(new GitHubPackagesCredential("secret-token", "GH_TOKEN")));
+    tempCheckout.Write(DevCliConfigLocator.VendorConfigRelativePath, "{}");
+    string userConfig = tempCheckout.Write("user/NuGet.Config", NuGetConfig("feed", DevDoctorNuGetConfig.SourceUrl));
+    GitHubPackagesSourceDoctorCheck gitHubPackagesSourceDoctorCheck = new(userConfig);
+    GitHubPackagesCredentialDoctorCheck gitHubPackagesCredentialDoctorCheck = new(userConfig);
 
-    DevDoctorCheckResult devDoctorCheckResult = await gitHubPackagesSourceDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    foreach (bool clear in new[] { false, true })
+    {
+      tempCheckout.Write("nuget.config", NuGetConfig("nuget.org", "https://api.nuget.org/v3/index.json", clear: clear));
+      DevDoctorCheckResult sourceDevDoctorCheckResult = await gitHubPackagesSourceDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+      DevDoctorCheckResult credentialDevDoctorCheckResult = await gitHubPackagesCredentialDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
 
-    devDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
-    devDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.Local);
-    devDoctorCheckResult.Remedy.ShouldNotBeNull();
-    devDoctorCheckResult.Remedy.ShouldContain("--configfile");
-    devDoctorCheckResult.Remedy.ShouldContain(userConfig);
-    devDoctorCheckResult.Remedy.ShouldContain("token from GH_TOKEN");
-    devDoctorCheckResult.Remedy.ShouldNotContain("secret-token");
+      sourceDevDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Pass);
+      sourceDevDoctorCheckResult.Detail.ShouldContain("not applicable");
+      sourceDevDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.None);
+      credentialDevDoctorCheckResult.ShouldBe(sourceDevDoctorCheckResult);
+    }
   }
 
-  public static async Task Github_packages_source_missing_with_no_token_needs_a_human()
+  public static async Task Github_packages_source_missing_prints_a_manual_command_without_creating_the_user_config()
   {
-    using TempCheckout tempCheckout = new();
+    using TempCheckout tempCheckout = TempCheckout.WithGitHubPackages();
     string userConfig = Path.Combine(tempCheckout.Root, "user", "NuGet.Config");
-    GitHubPackagesSourceDoctorCheck gitHubPackagesSourceDoctorCheck = new(userConfig, _ => Task.FromResult<GitHubPackagesCredential?>(null));
+    IDevDoctorCheck devDoctorCheck = new GitHubPackagesSourceDoctorCheck(userConfig);
 
-    DevDoctorCheckResult devDoctorCheckResult = await gitHubPackagesSourceDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    DevDoctorCheckResult devDoctorCheckResult = await devDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    DevDoctorFixOutcome devDoctorFixOutcome = await devDoctorCheck.FixAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
 
     devDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
     devDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.NeedsHuman);
     devDoctorCheckResult.Remedy.ShouldNotBeNull();
-    devDoctorCheckResult.Remedy.ShouldContain("gh auth login");
+    devDoctorCheckResult.Remedy.ShouldContain("read:packages only");
+    devDoctorCheckResult.Remedy.ShouldContain($"dotnet nuget add source {DevDoctorNuGetConfig.SourceUrl} --name {DevDoctorNuGetConfig.SourceKey}");
+    devDoctorCheckResult.Remedy.ShouldContain($"--username \"<user>\" --password \"<token>\" --configfile \"{userConfig}\"");
+    devDoctorCheckResult.Remedy.Contains("--store-password-in-clear-text", StringComparison.Ordinal).ShouldBe(!OperatingSystem.IsWindows());
+    devDoctorFixOutcome.ShouldBe(DevDoctorFixOutcome.NoFixDevDoctorFixOutcome);
+    File.Exists(userConfig).ShouldBeFalse();
   }
 
   public static async Task Github_packages_source_in_the_user_config_passes()
   {
-    using TempCheckout tempCheckout = new();
+    using TempCheckout tempCheckout = TempCheckout.WithGitHubPackages();
     string userConfig = tempCheckout.Write(Path.Combine("user", "NuGet.Config"), NuGetConfig("Time Warp", DevDoctorNuGetConfig.SourceUrl + "/", withCredential: true));
 
     DevDoctorCheckResult devDoctorCheckResult = await new GitHubPackagesSourceDoctorCheck(userConfig).RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
@@ -119,20 +165,21 @@ public class DevDoctorCheckTests
 
     devDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Pass);
     foundDevDoctorNuGetSource.ShouldNotBeNull();
+    devDoctorCheckResult.Detail.ShouldContain("source Time Warp");
     foundDevDoctorNuGetSource.Value.Key.ShouldBe("Time Warp");
     foundDevDoctorNuGetSource.Value.HasStoredCredential.ShouldBeTrue();
   }
 
   public static async Task Github_packages_source_in_the_user_config_cleared_by_the_checkout_needs_a_human()
   {
-    using TempCheckout tempCheckout = new();
+    using TempCheckout tempCheckout = TempCheckout.WithGitHubPackages();
     tempCheckout.Write("nuget.config", NuGetConfig("nuget.org", "https://api.nuget.org/v3/index.json", clear: true));
     string userConfig = tempCheckout.Write(Path.Combine("user", "NuGet.Config"), NuGetConfig(DevDoctorNuGetConfig.SourceKey, DevDoctorNuGetConfig.SourceUrl, withCredential: true));
     string before = File.ReadAllText(userConfig);
-    GitHubPackagesSourceDoctorCheck gitHubPackagesSourceDoctorCheck = new(userConfig, _ => Task.FromResult<GitHubPackagesCredential?>(new GitHubPackagesCredential("secret-token", "GH_TOKEN")));
+    IDevDoctorCheck devDoctorCheck = new GitHubPackagesSourceDoctorCheck(userConfig);
 
-    DevDoctorCheckResult devDoctorCheckResult = await gitHubPackagesSourceDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
-    DevDoctorFixOutcome devDoctorFixOutcome = await gitHubPackagesSourceDoctorCheck.FixAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    DevDoctorCheckResult devDoctorCheckResult = await devDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    DevDoctorFixOutcome devDoctorFixOutcome = await devDoctorCheck.FixAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
     DevDoctorNuGetResolution devDoctorNuGetResolution = DevDoctorNuGetConfig.Resolve(DevDoctorNuGetConfig.ConfigPaths(userConfig, tempCheckout.Root));
 
     devDoctorCheckResult.DevDoctorStatus.ShouldNotBe(DevDoctorStatus.Pass);
@@ -156,22 +203,52 @@ public class DevDoctorCheckTests
     );
     string userConfig = tempCheckout.Write(Path.Combine("user", "NuGet.Config"), NuGetConfig("feed", "https://example.invalid/index.json", withCredential: true));
 
+    DevDoctorCheckResult sourceDevDoctorCheckResult = await new GitHubPackagesSourceDoctorCheck(userConfig).RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    DevDoctorCheckResult credentialDevDoctorCheckResult = await new GitHubPackagesCredentialDoctorCheck(userConfig).RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    sourceDevDoctorCheckResult.Detail.ShouldContain("source feed");
+    credentialDevDoctorCheckResult.Detail.ShouldContain("stored for source feed");
+
     DevDoctorNuGetSource? foundDevDoctorNuGetSource = DevDoctorNuGetConfig.Find(DevDoctorNuGetConfig.ConfigPaths(userConfig, tempCheckout.Root));
 
     foundDevDoctorNuGetSource.ShouldNotBeNull();
     foundDevDoctorNuGetSource.Value.ConfigPath.ShouldBe(Path.Combine(tempCheckout.Root, "nuget.config"));
     foundDevDoctorNuGetSource.Value.HasStoredCredential.ShouldBeTrue();
-
-    await Task.CompletedTask;
   }
 
   public static async Task Global_json_request_names_version_and_roll_forward()
   {
-    DotNetSdkDoctorCheck.ReadRequest("{ \"sdk\": { \"version\": \"11.0.100\", \"rollForward\": \"latestFeature\", } // comment\n}")
-      .ShouldBe("11.0.100 (rollForward latestFeature)");
-    DotNetSdkDoctorCheck.ReadRequest("{ \"sdk\": { \"version\": \"11.0.100\" } }").ShouldBe("11.0.100 (rollForward latestPatch)");
-    DotNetSdkDoctorCheck.ReadRequest("{ \"msbuild-sdks\": {} }").ShouldBeNull();
-    DotNetSdkDoctorCheck.ReadRequest("not json").ShouldBeNull();
+    DotNetSdkDoctorCheck.TryReadRequest("{ \"sdk\": { \"version\": \"11.0.100\", \"rollForward\": \"latestFeature\", } // comment\n}", out string? request).ShouldBeTrue();
+    request.ShouldBe("11.0.100 (rollForward latestFeature)");
+    DotNetSdkDoctorCheck.TryReadRequest("{ \"sdk\": { \"version\": \"11.0.100\" } }", out request).ShouldBeTrue();
+    request.ShouldBe("11.0.100 (rollForward latestPatch)");
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task Global_json_without_a_version_is_distinct_from_malformed_json()
+  {
+    DotNetSdkDoctorCheck.TryReadRequest("{ \"msbuild-sdks\": {} }", out string? request).ShouldBeTrue();
+    request.ShouldBeNull();
+    DotNetSdkDoctorCheck.TryReadRequest("{ \"sdk\": {} }", out request).ShouldBeTrue();
+    request.ShouldBeNull();
+    DotNetSdkDoctorCheck.TryReadRequest("not json", out request).ShouldBeFalse();
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task Sdk_failure_names_global_json_only_when_a_version_was_requested()
+  {
+    DevDoctorCheckResult unpinnedDevDoctorCheckResult = DotNetSdkDoctorCheck.SdkResolutionFailure(null, "No SDKs found");
+    unpinnedDevDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Fail);
+    unpinnedDevDoctorCheckResult.Detail.ShouldBe("dotnet found no usable SDK: No SDKs found");
+    unpinnedDevDoctorCheckResult.Remedy.ShouldBe("install the .NET SDK: https://dotnet.microsoft.com/download");
+    unpinnedDevDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.NeedsHuman);
+
+    DevDoctorCheckResult pinnedDevDoctorCheckResult = DotNetSdkDoctorCheck.SdkResolutionFailure("11.0.100", "No SDKs found");
+    pinnedDevDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Fail);
+    pinnedDevDoctorCheckResult.Detail.ShouldBe("no installed SDK satisfies global.json 11.0.100: No SDKs found");
+    pinnedDevDoctorCheckResult.Remedy.ShouldBe("install a .NET SDK global.json accepts (11.0.100): https://dotnet.microsoft.com/download");
+    pinnedDevDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.NeedsHuman);
 
     await Task.CompletedTask;
   }
@@ -240,6 +317,13 @@ internal sealed class TempCheckout : IDisposable
   public string Root { get; }
 
   public DevDoctorContext DevDoctorContext { get; }
+
+  public static TempCheckout WithGitHubPackages()
+  {
+    TempCheckout tempCheckout = new();
+    tempCheckout.Write(DevCliConfigLocator.VendorConfigRelativePath, """{ "checkVersionConfig": { "feeds": "nuget.org,github-packages" } }""");
+    return tempCheckout;
+  }
 
   public static TempCheckout WithDevCli()
   {

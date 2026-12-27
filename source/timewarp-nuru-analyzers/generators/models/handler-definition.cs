@@ -153,8 +153,6 @@ public sealed record HandlerDefinition(
   public ResultValueKind RenderedResultValueKind =>
     ReturnsProblemPair && SuccessTypeName is not null ? SuccessResultValueKind : HandlerReturnType.ResultValueKind;
 
-  public bool HasParameters => ParametersEquatableArray.Length > 0;
-
   public IEnumerable<ParameterBinding> RouteParameters =>
     ParametersEquatableArray.Where(parameterBinding => parameterBinding.BindingSource != BindingSource.Service);
 

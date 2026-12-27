@@ -224,8 +224,8 @@ internal static partial class RouteMatcherEmitter
       if (!optionDefinition.IsJsonValue)
         continue;
 
-      string varName = optionDefinition.ParameterName ?? ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value");
-      string escapedVarName = CSharpIdentifierUtils.EscapeIfKeyword(varName);
+      string varName = GetOptionLocalName(optionDefinition);
+      string escapedVarName = CSharpIdentifierUtils.BindingLocal(varName);
       string longForm = optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value";
       string rejectedFlag = JsonArgvRejectedFlag(escapedVarName, routeIndex);
       stringBuilder.AppendLine($"      if ({rejectedFlag})");
@@ -248,6 +248,11 @@ internal static partial class RouteMatcherEmitter
 
     return $"__jsonArgvRejected_{varName}_{routeIndex}";
   }
+
+  internal static string GetOptionLocalName(OptionDefinition optionDefinition) =>
+    optionDefinition.IsFlag
+      ? ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "flag")
+      : optionDefinition.ParameterName ?? ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value");
 
   private static string ToCamelCase(string value) => CSharpIdentifierUtils.ToCamelCase(value);
 

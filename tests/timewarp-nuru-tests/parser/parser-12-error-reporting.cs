@@ -133,7 +133,33 @@ public class ErrorReportingTests
     );
 
     patternException.ParseErrors.ShouldNotBeNull();
-    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.Single().ShouldBe(new UnbalancedBracesError(7, 4, "deploy {env"));
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task Should_report_unexpected_token_inside_balanced_braces()
+  {
+    PatternException patternException = Should.Throw<PatternException>(() =>
+      PatternParser.Parse("greet {first name}")
+    );
+
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors[0].ShouldBe(new UnexpectedTokenError(13, 4, "name", "Expected '}'"));
+    patternException.ParseErrors.ShouldNotContain(parseError => parseError is UnbalancedBracesError);
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task Should_report_missing_brace_before_another_segment()
+  {
+    foreach (string pattern in new[] { "deploy {env {tag}", "deploy {env --force" })
+    {
+      PatternException patternException = Should.Throw<PatternException>(() => PatternParser.Parse(pattern));
+
+      patternException.ParseErrors.ShouldNotBeNull();
+      patternException.ParseErrors[0].ShouldBe(new UnbalancedBracesError(7, 4, pattern));
+    }
 
     await Task.CompletedTask;
   }

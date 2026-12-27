@@ -19,8 +19,8 @@
 // TimeWarp.Nuru.Build task writes into it (TimeWarp.Nuru.Generated.NuruUserTypesJsonContext,
 // NuruJsonMemberContext). Anything the generated code calls into the runtime must be public, even
 // when it is plumbing; keep it in the runtime and expose a narrow public entry point rather than
-// emitting an internal name. Repo tests cannot catch a breach: internals-visible-to.g.cs grants
-// InternalsVisibleTo to every test assembly. generator-75-consumer-surface-no-ivt compiles every
+// emitting an internal name. Test runfiles share a friend assembly name that can mask
+// access to internals. generator-75-consumer-surface-no-ivt compiles every
 // emitter's output under an ungranted assembly name, so a new emitter path that can name a
 // runtime type adds a case there.
 // - Endpoint provider order matters: DistinctBy in CreateGeneratorModelWithValidation keeps the first route
@@ -156,7 +156,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       .Combine(assemblyMetadataIncrementalValueProvider)
       .Combine(generatedMediatorNamespaceIncrementalValueProvider)
       .Combine(hasConfigurationIncrementalValueProvider)
-      .Combine(context.CompilationProvider)
+      .Combine(context.CompilationProvider.Combine(context.ParseOptionsProvider))
       .Select(static (data, cancellationToken) => CreateGeneratorModelWithValidation(
         data.Left.Left.Left.Left.Left.Left.Left,
         data.Left.Left.Left.Left.Left.Left.Right,
@@ -165,7 +165,8 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         data.Left.Left.Left.Right,
         data.Left.Left.Right,
         data.Left.Right,
-        data.Right,
+        data.Right.Left,
+        data.Right.Right.PreprocessorSymbolNames.Contains("NURU_DESIGN_TIME_BUILD"),
         cancellationToken));
 
     IncrementalValueProvider<GeneratorModel?> modelIncrementalValueProvider =
@@ -191,7 +192,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
           sourceProductionContext.ReportDiagnostic(diagnostic);
         }
 
-        if (generatorModelWithDiagnostics.GeneratorModel is null)
+        if (generatorModelWithDiagnostics.GeneratorModel is null || generatorModelWithDiagnostics.HasLoggingConfigured)
           return;
 
         ReportLoggerWithoutConfigurationWarnings(sourceProductionContext, generatorModelWithDiagnostics.GeneratorModel);

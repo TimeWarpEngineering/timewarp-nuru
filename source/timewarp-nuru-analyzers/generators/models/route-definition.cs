@@ -6,9 +6,8 @@
 // - `MessageType` is one of `Query`, `Command`, `IdempotentCommand` or `Unspecified`.
 // - `FullPattern` is `GroupPrefix` plus `OriginalPattern`; `EffectivePattern` is rebuilt from segments, so
 //   for an endpoint it includes the parameters and options taken from its properties.
-// - `Literals` and `PositionalMatchSegments` prepend the group prefix words as literals and renumber
-//   positions; the matcher emitter relies on that positional order. `PositionalMatchSegments` also includes
-//   the `--` separator.
+// - WordForms expands group words and aliases once per route instance. A weak table keeps derived
+//   data out of record equality and gives copies with a stripped prefix their own forms.
 // - `HasEndOfOptions` means the `--` must be present in the input and is matched as part of the route.
 // - `HasRawCatchAll` (`{**name}`) hands the handler every remaining token, including option-shaped ones.
 // - `ImplementsEquatableArray` declares filter interfaces for delegate routes (`.Implements<T>()`); for endpoints the
@@ -33,16 +32,14 @@ namespace TimeWarp.Nuru.Generators;
 public sealed record RouteDefinition(
   string OriginalPattern,
   EquatableArray<SegmentDefinition> SegmentsEquatableArray,
-  string MessageType,
+  MessageType MessageType,
   string? Description,
   HandlerDefinition HandlerDefinition,
-  PipelineDefinition? PipelineDefinition,
   EquatableArray<string> AliasesEquatableArray,
   string? GroupPrefix,
-  int ComputedSpecificity,
   int Order,
   EquatableArray<InterfaceImplementationDefinition> ImplementsEquatableArray = default,
-  EquatableArray<string> GroupTypeHierarchyEquatableArray = default,
+  EquatableArray<(string TypeName, string Prefix)> GroupTypeHierarchyEquatableArray = default,
   EquatableArray<ExampleDefinition> ExamplesEquatableArray = default,
   bool? Destructive = null,
   bool IsLocalOnly = false,
@@ -58,15 +55,13 @@ public sealed record RouteDefinition(
     string originalPattern,
     EquatableArray<SegmentDefinition> segmentsEquatableArray,
     HandlerDefinition handlerDefinition,
-    string messageType = "Unspecified",
+    MessageType messageType = MessageType.Unspecified,
     string? description = null,
-    PipelineDefinition? pipelineDefinition = null,
     EquatableArray<string>? aliasesEquatableArray = null,
     string? groupPrefix = null,
-    int computedSpecificity = 0,
     int order = 0,
     EquatableArray<InterfaceImplementationDefinition>? implementsEquatableArray = null,
-    EquatableArray<string>? groupTypeHierarchyEquatableArray = null,
+    EquatableArray<(string TypeName, string Prefix)>? groupTypeHierarchyEquatableArray = null,
     EquatableArray<ExampleDefinition>? examplesEquatableArray = null,
     bool? destructive = null,
     bool isLocalOnly = false,
@@ -84,10 +79,8 @@ public sealed record RouteDefinition(
       Description: description,
       Details: details,
       HandlerDefinition: handlerDefinition,
-      PipelineDefinition: pipelineDefinition,
       AliasesEquatableArray: aliasesEquatableArray ?? [],
       GroupPrefix: groupPrefix,
-      ComputedSpecificity: computedSpecificity,
       Order: order,
       ImplementsEquatableArray: implementsEquatableArray ?? [],
       GroupTypeHierarchyEquatableArray: groupTypeHierarchyEquatableArray ?? [],
@@ -108,9 +101,7 @@ public sealed record RouteDefinition(
       if (!GroupPathEquatableArray.IsDefaultOrEmpty)
         return GroupPathEquatableArray;
 
-      return string.IsNullOrEmpty(GroupPrefix)
-        ? []
-        : GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+      return GroupWords;
     }
   }
 
@@ -130,7 +121,7 @@ public sealed record RouteDefinition(
 
   public RouteDefinition WithStrippedGroupPrefix(string? effectivePrefix)
   {
-    int removed = CountWords(GroupPrefix) - CountWords(effectivePrefix);
+    int removed = GroupWords.Length - CountWords(effectivePrefix);
     if (GroupDescriptionsEquatableArray.IsDefaultOrEmpty || removed <= 0)
       return this with { GroupPrefix = effectivePrefix };
 
@@ -189,64 +180,19 @@ public sealed record RouteDefinition(
     }
   }
 
-  public IEnumerable<LiteralDefinition> Literals
-  {
-    get
-    {
-      int position = 0;
+  private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RouteDefinition, IReadOnlyList<RouteForm>> FormsConditionalWeakTable = [];
 
-      if (!string.IsNullOrEmpty(GroupPrefix))
-      {
-        foreach (string word in GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-          yield return new LiteralDefinition(position++, word);
-        }
-      }
+  internal IReadOnlyList<RouteForm> WordForms => FormsConditionalWeakTable.GetValue(this, RouteForm.Create);
 
-      foreach (LiteralDefinition literalDefinition in SegmentsEquatableArray.OfType<LiteralDefinition>())
-      {
-        yield return new LiteralDefinition(position++, literalDefinition.Value);
-      }
-    }
-  }
+  internal ImmutableArray<string> GroupWords => WordForms[0].GroupWords;
 
-  public IEnumerable<SegmentDefinition> PositionalMatchSegments
-  {
-    get
-    {
-      int position = 0;
-
-      if (!string.IsNullOrEmpty(GroupPrefix))
-      {
-        foreach (string word in GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-          yield return new LiteralDefinition(position++, word);
-        }
-      }
-
-      foreach (SegmentDefinition segmentDefinition in SegmentsEquatableArray)
-      {
-        switch (segmentDefinition)
-        {
-          case LiteralDefinition literalDefinition:
-            yield return new LiteralDefinition(position++, literalDefinition.Value);
-            break;
-          case EndOfOptionsSeparatorDefinition:
-            yield return new EndOfOptionsSeparatorDefinition(position++);
-            break;
-        }
-      }
-    }
-  }
+  public int ComputedSpecificity => WordForms[0].Specificity;
 
   public IEnumerable<ParameterDefinition> Parameters =>
     SegmentsEquatableArray.OfType<ParameterDefinition>();
 
   public IEnumerable<OptionDefinition> Options =>
     SegmentsEquatableArray.OfType<OptionDefinition>();
-
-  public bool HasRequiredParameters =>
-    Parameters.Any(parameterDefinition => !parameterDefinition.IsOptional);
 
   public bool HasOptions => Options.Any();
 

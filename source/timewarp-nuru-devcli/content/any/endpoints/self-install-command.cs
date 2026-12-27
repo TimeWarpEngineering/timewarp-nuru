@@ -3,7 +3,8 @@
 #endregion
 #region Design
 // Uses dotnet publish to create the binary in ./bin
-// Standalone - no external service dependencies
+// Incremental publish can reuse an older binary after a global.json edit. Record the
+// successful install time so doctor clears the stale warning even when compilation was skipped.
 // Rollback catches IOException only, so no general-exception catch is needed.
 // Windows: rename running dev.exe -> dev.exe.old before publish so the new
 // binary can replace it; on success best-effort delete the .old;
@@ -94,6 +95,8 @@ internal sealed class SelfInstallCommand : ICommand<Unit>
         Environment.ExitCode = 1;
         return Unit.Value;
       }
+
+      DevBinaryDoctorCheck.MarkInstalled(repoRoot);
 
       if (renamed && oldExe is not null)
       {

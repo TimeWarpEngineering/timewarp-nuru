@@ -348,7 +348,7 @@ NuruApp app = NuruApp.CreateBuilder()
 ./cli paint blue
 ```
 
-For a complete working example, see `samples/10-type-converters/`.
+For a complete working example, see [the type converter samples](../../../samples/endpoints/08-type-converters/).
 
 ## Type Constraints in Analyzer
 
@@ -369,7 +369,7 @@ builder.Map("test {value:float}")
   .AsCommand()
   .Done();
 
-// ❌ Invalid type (analyzer error NURU_P004)
+// ❌ Unknown type (analyzer error NURU_S010)
 builder.Map("test {value:integer}")
   .WithHandler(handler)
   .AsCommand()

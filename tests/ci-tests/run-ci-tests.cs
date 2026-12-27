@@ -46,7 +46,7 @@ if (phase == "multi")
 string standaloneRunner = Path.GetFullPath(Path.Combine(ciDir, "..", "ci-standalone", "run-standalone-tests.cs"));
 int standaloneResult = await DotNet.Run()
   .WithNoCache()
-  .WithFile(standaloneRunner)
+  .WithTarget(RunTarget.File(standaloneRunner))
   .WithWorkingDirectory(Path.GetDirectoryName(standaloneRunner)!)
   .WithNoValidation()
   .RunAsync();

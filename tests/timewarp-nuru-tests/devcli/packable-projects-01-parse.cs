@@ -12,7 +12,7 @@
 //   non-whitespace before it must fail closed. msbuild's real output is pretty-printed, but the parser must not rely on
 //   that, and a stray warning line on stdout must not break parsing.
 // - Unparseable stdout makes TryParse return false so GetPackableProjectsAsync fails loudly instead of treating it as
-//   IsPackable=false; ParseGetPropertyOutput still maps it to (false, null) for callers that need a soft read. `{}`
+//   IsPackable=false. `{}`
 //   deserializes with null Properties and is the same silent-drop class. IsPackable=false with a Properties object is
 //   a successful parse and must not be confused with the unparseable path.
 // - ValidateDerivedSet: two projects deriving the same PackageId would otherwise collapse in a HashSet or silently
@@ -45,7 +45,7 @@ public class PackableProjectParseTests
     }
     """;
 
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out string? packageId).ShouldBeTrue();
 
     isPackable.ShouldBeTrue();
     packageId.ShouldBe("TimeWarp.Nuru");
@@ -64,7 +64,7 @@ public class PackableProjectParseTests
     }
     """;
 
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out string? packageId).ShouldBeTrue();
 
     isPackable.ShouldBeFalse();
     packageId.ShouldBe("TimeWarp.Nuru.Parsing");
@@ -83,7 +83,7 @@ public class PackableProjectParseTests
     }
     """;
 
-    (bool isPackable, _) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out _).ShouldBeTrue();
     isPackable.ShouldBeTrue();
 
     await Task.CompletedTask;
@@ -100,7 +100,7 @@ public class PackableProjectParseTests
     }
     """;
 
-    (bool isPackable, _) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out _).ShouldBeTrue();
     isPackable.ShouldBeTrue();
 
     await Task.CompletedTask;
@@ -119,7 +119,7 @@ public class PackableProjectParseTests
     }
     """;
 
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out string? packageId).ShouldBeTrue();
 
     isPackable.ShouldBeTrue();
     packageId.ShouldBe("TimeWarp.Nuru");
@@ -131,7 +131,7 @@ public class PackableProjectParseTests
   {
     const string Stdout = "warning XY{123}: something\n{\"Properties\":{\"IsPackable\":\"true\",\"PackageId\":\"A\"}}";
 
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out string? packageId).ShouldBeTrue();
 
     isPackable.ShouldBeTrue();
     packageId.ShouldBe("A");
@@ -143,7 +143,7 @@ public class PackableProjectParseTests
   {
     const string Stdout = "{\"Properties\":{\"IsPackable\":\"true\",\"PackageId\":\"TimeWarp.Nuru\"}}";
 
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out string? packageId).ShouldBeTrue();
 
     isPackable.ShouldBeTrue();
     packageId.ShouldBe("TimeWarp.Nuru");
@@ -155,9 +155,7 @@ public class PackableProjectParseTests
   {
     const string Stdout = "{}";
 
-    PackableProjectService.TryParseGetPropertyOutput(Stdout, out _, out _).ShouldBeFalse();
-
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out string? packageId).ShouldBeFalse();
     isPackable.ShouldBeFalse();
     packageId.ShouldBeNull();
 
@@ -174,7 +172,7 @@ public class PackableProjectParseTests
     }
     """;
 
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out string? packageId).ShouldBeTrue();
 
     isPackable.ShouldBeTrue();
     packageId.ShouldBeNull();
@@ -193,7 +191,7 @@ public class PackableProjectParseTests
     }
     """;
 
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out string? packageId).ShouldBeTrue();
 
     isPackable.ShouldBeTrue();
     packageId.ShouldBe("");
@@ -211,7 +209,7 @@ public class PackableProjectParseTests
     }
     """;
 
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out string? packageId).ShouldBeTrue();
 
     isPackable.ShouldBeFalse();
     packageId.ShouldBe("TimeWarp.Nuru");
@@ -230,7 +228,7 @@ public class PackableProjectParseTests
     }
     """;
 
-    (bool isPackable, _) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out _).ShouldBeTrue();
     isPackable.ShouldBeFalse();
 
     await Task.CompletedTask;
@@ -240,9 +238,7 @@ public class PackableProjectParseTests
   {
     const string Stdout = "MSBuild failed to run for an unrelated reason.";
 
-    PackableProjectService.TryParseGetPropertyOutput(Stdout, out _, out _).ShouldBeFalse();
-
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out string? packageId).ShouldBeFalse();
     isPackable.ShouldBeFalse();
     packageId.ShouldBeNull();
 
@@ -253,9 +249,7 @@ public class PackableProjectParseTests
   {
     const string Stdout = "not json at all \"Properties\": \"whatever\"";
 
-    PackableProjectService.TryParseGetPropertyOutput(Stdout, out _, out _).ShouldBeFalse();
-
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out string? packageId).ShouldBeFalse();
     isPackable.ShouldBeFalse();
     packageId.ShouldBeNull();
 
@@ -266,9 +260,7 @@ public class PackableProjectParseTests
   {
     const string Stdout = "{\"Properties\": this is not valid json ";
 
-    PackableProjectService.TryParseGetPropertyOutput(Stdout, out _, out _).ShouldBeFalse();
-
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
+    PackableProjectService.TryParseGetPropertyOutput(Stdout, out bool isPackable, out string? packageId).ShouldBeFalse();
     isPackable.ShouldBeFalse();
     packageId.ShouldBeNull();
 
@@ -277,9 +269,7 @@ public class PackableProjectParseTests
 
   public static async Task Empty_string_is_unparseable()
   {
-    PackableProjectService.TryParseGetPropertyOutput("", out _, out _).ShouldBeFalse();
-
-    (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput("");
+    PackableProjectService.TryParseGetPropertyOutput("", out bool isPackable, out string? packageId).ShouldBeFalse();
     isPackable.ShouldBeFalse();
     packageId.ShouldBeNull();
 
@@ -322,7 +312,7 @@ public class PackableProjectParseTests
       new PackableProject("source/a/a.csproj", "A")
     ]);
 
-    result.Select(p => p.PackageId).ShouldBe(["A", "B"]);
+    result.Select(packableProject => packableProject.PackageId).ShouldBe(["A", "B"]);
 
     await Task.CompletedTask;
   }

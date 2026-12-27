@@ -129,7 +129,6 @@ dotnet_style_prefer_null_check_over_type_check = true:warning
 
 # Roslynator specific rules
 roslynator_null_check_style = pattern_matching
-dotnet_diagnostic.RCS1248.severity = warning # Use 'is null' instead of '== null'
 
 # Modifier preferences
 csharp_prefer_static_local_function = true:suggestion
@@ -142,11 +141,9 @@ csharp_prefer_braces = when_multiline:warning
 csharp_prefer_simple_using_statement = true:suggestion
 csharp_style_namespace_declarations = file_scoped:error
 csharp_style_prefer_method_group_conversion = true
-csharp_style_prefer_primary_constructors = false
 csharp_style_prefer_top_level_statements = false
 
 # Expression-level preferences
-csharp_prefer_simple_default_expression = true
 csharp_prefer_simple_default_expression = true:suggestion
 csharp_style_deconstructed_variable_declaration = true
 csharp_style_implicit_object_creation_when_type_is_apparent = true:warning
@@ -332,14 +329,6 @@ dotnet_naming_style.local_function_style.capitalization = pascal_case
 #### Analyizer settings ####
 dotnet_code_quality.null_check_validation_methods = NotNull
 
-# NURU_DEBUG diagnostics - Hidden by default for clean release builds
-# Uncomment to see debug output during development:
-# dotnet_diagnostic.NURU_DEBUG.severity = warning
-# dotnet_diagnostic.NURU_DEBUG2.severity = warning
-# dotnet_diagnostic.NURU_DEBUG3.severity = warning
-# dotnet_diagnostic.NURU_DEBUG4.severity = warning
-# dotnet_diagnostic.NURU_DEBUG_CONV1.severity = warning
-
 # CA1034: Do not nest types - Nested types are valuable for encapsulation
 dotnet_diagnostic.CA1034.severity = none # preference: nested types are valuable for encapsulation
 
@@ -347,7 +336,6 @@ dotnet_diagnostic.CA1034.severity = none # preference: nested types are valuable
 dotnet_diagnostic.ca1308.severity = none # preference: CLI names, kebab-case paths and JSON values are lowercase by design
 
 # Roslynator configuration - comprehensive settings
-# See Scripts/Documentation/Developer/Reference/RoslynatorRules.md for full rule descriptions
 
 # Documentation comments - debt, kept off until a follow-up fixes the violations (counts in kanban 558)
 dotnet_diagnostic.RCS1139.severity = none # Add summary element to documentation comment

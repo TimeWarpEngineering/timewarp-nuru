@@ -3,12 +3,13 @@
 #endregion
 
 #region Design
+// tests/Directory.Build.targets sets TimeWarp.Nuru.DisableHistoryByDefault to disable persistence
+// by default in test hosts, while apps keep PersistHistory set to true by default.
 // The AddRepl lambda runs at run time and populates this object, which the generated REPL uses
 // directly. The one exception is AutoStartWhenEmpty: ReplOptionsExtractor reads it at compile
 // time because it decides whether the generated default route starts the REPL, so it must be a
 // constant assignment. History is persisted owner-only and HistoryIgnorePatterns is best-effort,
-// so secrets are never promised to stay out of history. KeyBindingProfile is typed object because
-// the profile interface lives in the REPL layer that this options type does not reference.
+// so secrets are never promised to stay out of history.
 // ContinuationPrompt (null uses the default) shows when the user adds a line with Shift+Enter without
 // executing; WelcomeMessage and GoodbyeMessage disable with null. HistoryFilePath null uses
 // ~/.nuru/history/<app>; on Unix new directories are 0700 and the file 0600, on Windows the file inherits
@@ -18,7 +19,7 @@
 // (Default, Emacs, Vi, VSCode) is ignored when KeyBindingProfile is set; while it stays Default and no
 // profile is set, the REPL loads JSON from NURU_KEYBINDINGS, then ./.nuru/keybindings.json, then
 // ~/.nuru/keybindings.json (KeyBindingConfigLoader); another name skips that search. KeyBindingProfile must
-// implement IKeyBindingProfile from TimeWarp.Nuru.Repl (usually via CustomKeyBindingProfile). PromptColor is
+// implement IKeyBindingProfile (usually via CustomKeyBindingProfile). PromptColor is
 // any ANSI sequence and applies only when EnableColors is true.
 #endregion
 
@@ -30,11 +31,12 @@ public class ReplOptions
 
   public string? ContinuationPrompt { get; set; } = ">> ";
 
-  public string? WelcomeMessage { get; set; } = "TimeWarp.Nuru REPL Mode. Type 'help' for commands, 'exit' to quit.";
+  public string? WelcomeMessage { get; set; } = "TimeWarp.Nuru REPL Mode. Type '--help' for commands, 'exit' to quit.";
 
   public string? GoodbyeMessage { get; set; } = "Goodbye!";
 
-  public bool PersistHistory { get; set; } = true;
+  public bool PersistHistory { get; set; } =
+    !AppContext.TryGetSwitch("TimeWarp.Nuru.DisableHistoryByDefault", out bool disabled) || !disabled;
 
   public string? HistoryFilePath { get; set; }
 
@@ -67,9 +69,9 @@ public class ReplOptions
     "clear-history"
   ];
 
-  public string KeyBindingProfileName { get; set; } = "Default";
+  public KeyBindingProfileName KeyBindingProfileName { get; set; }
 
-  public object? KeyBindingProfile { get; set; }
+  public IKeyBindingProfile? KeyBindingProfile { get; set; }
 
   public bool AutoStartWhenEmpty { get; set; }
 }

@@ -44,40 +44,12 @@ internal sealed class ReplCommands
     }
   }
 
-  public async Task ShowHistoryAsync()
-  {
-    if (ReplHistory.Count == 0)
-    {
-      await Terminal.WriteLineAsync("No commands in history.").ConfigureAwait(false);
-      return;
-    }
-
-    await Terminal.WriteLineAsync("Command History:").ConfigureAwait(false);
-    IReadOnlyList<string> items = ReplHistory.AsReadOnly;
-    for (int i = 0; i < items.Count; i++)
-    {
-      await Terminal.WriteLineAsync($"  {i + 1}: {items[i]}").ConfigureAwait(false);
-    }
-  }
-
   public void ClearHistory()
   {
     ReplHistory.Clear();
   }
 
-  public Task ClearHistoryAsync()
-  {
-    ReplHistory.Clear();
-    return Task.CompletedTask;
-  }
-
-  public Task ClearScreenAsync()
-  {
-    Terminal.Clear();
-    return Task.CompletedTask;
-  }
-
-  public void ShowKeyBindings(string[] args, string activeProfileName)
+  public void ShowKeyBindings(string[] args, Func<ReplConsoleReader> getConsoleReader)
   {
     ArgumentNullException.ThrowIfNull(args);
 
@@ -138,10 +110,16 @@ internal sealed class ReplCommands
       return;
     }
 
-    string profileName = profile ?? activeProfileName;
     try
     {
-      Terminal.WriteLine(KeyBindingCatalog.Render(profileName, key, function, detailed));
+      string listing = profile is null
+        ? KeyBindingCatalog.RenderActive(getConsoleReader(), key, function, detailed)
+        : KeyBindingCatalog.Render(profile, key, function, detailed);
+      Terminal.WriteLine(listing);
+    }
+    catch (KeyBindingConfigException keyBindingConfigException)
+    {
+      Terminal.WriteErrorLine(keyBindingConfigException.Message);
     }
     catch (ArgumentException argumentException)
     {

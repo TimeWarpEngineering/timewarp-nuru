@@ -11,7 +11,7 @@
 // - The unknown-option check emits before the option-guard skip so a typo of the missing form is recorded
 //   first.
 // - Typed and catch-all positional captures use a unique temp name before conversion; untyped ones use the
-//   final identifier, escaped if it is a keyword.
+//   __bound_ local from CSharpIdentifierUtils.BindingLocal.
 // - The trailing values of the rightmost greedy repeated-option run go back to unbound required positionals;
 //   an optional positional adds nothing, and the run keeps one value when its element is required.
 // - A match guard exists for an unbound discriminator flag, a required value option, an option whose value is
@@ -22,7 +22,7 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class RouteMatcherEmitter
 {
-  private static void EmitUnknownOptionPrefixCheck(StringBuilder stringBuilder, int routeIndex, List<string> literalPrefix, string skipLabel)
+  private static void EmitUnknownOptionPrefixCheck(StringBuilder stringBuilder, int routeIndex, IReadOnlyList<string> literalPrefix, string skipLabel)
   {
     if (literalPrefix.Count == 0)
       return;
@@ -71,18 +71,16 @@ internal static partial class RouteMatcherEmitter
     stringBuilder.AppendLine("      }");
   }
 
-  private static List<(int Index, string Value)> GetPositionalLiteralChecks(RouteDefinition routeDefinition, string[] prefixWords, bool includeSegmentLiterals)
+  private static List<(int Index, string Value)> GetPositionalLiteralChecks(RouteDefinition routeDefinition)
   {
     List<(int Index, string Value)> checks = [];
     int positionalIndex = 0;
-    foreach (string word in prefixWords)
-      checks.Add((positionalIndex++, word));
 
     foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
     {
       switch (segmentDefinition)
       {
-        case LiteralDefinition literalDefinition when includeSegmentLiterals:
+        case LiteralDefinition literalDefinition:
           checks.Add((positionalIndex++, literalDefinition.Value));
           break;
         case ParameterDefinition parameterDefinition when parameterDefinition.IsCatchAll:
@@ -111,7 +109,7 @@ internal static partial class RouteMatcherEmitter
     if (parameterDefinition.HasTypeConstraint || parameterDefinition.IsCatchAll)
       return $"__{parameterDefinition.CamelCaseName}_{routeIndex}";
 
-    return CSharpIdentifierUtils.EscapeIfKeyword(parameterDefinition.CamelCaseName);
+    return CSharpIdentifierUtils.BindingLocal(parameterDefinition.CamelCaseName);
   }
 
   private static string EmitOptionParsingWithIndexTracking(
@@ -124,15 +122,7 @@ internal static partial class RouteMatcherEmitter
     if (HasOptionGuard(routeDefinition))
       stringBuilder.AppendLine($"      bool __optionMissing_{routeIndex} = false;");
 
-    bool hasRepeatedValue = routeDefinition.Options.Any(eachOptionDefinition => !eachOptionDefinition.IsFlag && eachOptionDefinition.IsRepeated);
-    if (hasRepeatedValue)
-    {
-      stringBuilder.AppendLine($"      global::System.Collections.Generic.List<int> __greedyRun_{routeIndex} = [];");
-      stringBuilder.AppendLine($"      global::System.Collections.Generic.List<string>? __greedyList_{routeIndex} = null;");
-      stringBuilder.AppendLine($"      int __greedyStart_{routeIndex} = 0;");
-      stringBuilder.AppendLine($"      int __greedyKeep_{routeIndex} = 0;");
-    }
-
+    bool hasRepeatedValue = EmitOptionScanSetup(stringBuilder, routeDefinition, routeIndex);
     StringBuilder conversionsStringBuilder = new();
     foreach (OptionDefinition optionDefinition in routeDefinition.Options)
     {
@@ -151,15 +141,35 @@ internal static partial class RouteMatcherEmitter
     }
 
     if (hasRepeatedValue)
-      EmitGreedyPositionalGiveBack(stringBuilder, routeIndex, requiredPositionalCount, routeDefinition.HasEndOfOptions);
+      EmitGreedyPositionalGiveBack(stringBuilder, routeIndex, requiredPositionalCount.ToString(global::System.Globalization.CultureInfo.InvariantCulture), routeDefinition.HasEndOfOptions);
 
     return conversionsStringBuilder.ToString();
   }
 
-  private static void EmitGreedyPositionalGiveBack(
+  internal static bool EmitOptionScanSetup(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex)
+  {
+    EmitOptionFormsSet(stringBuilder, routeDefinition, routeIndex);
+
+    stringBuilder.AppendLine($"      int __endOfOptions_{routeIndex} = global::System.Array.IndexOf(routeArgs, \"--\");");
+    stringBuilder.AppendLine($"      if (__endOfOptions_{routeIndex} < 0) __endOfOptions_{routeIndex} = routeArgs.Length;");
+    stringBuilder.AppendLine($"      global::System.Collections.Generic.HashSet<int> __consumed_{routeIndex} = [];");
+
+    bool hasRepeatedValue = routeDefinition.Options.Any(eachOptionDefinition => !eachOptionDefinition.IsFlag && eachOptionDefinition.IsRepeated);
+    if (hasRepeatedValue)
+    {
+      stringBuilder.AppendLine($"      global::System.Collections.Generic.List<int> __greedyRun_{routeIndex} = [];");
+      stringBuilder.AppendLine($"      global::System.Collections.Generic.List<string>? __greedyList_{routeIndex} = null;");
+      stringBuilder.AppendLine($"      int __greedyStart_{routeIndex} = 0;");
+      stringBuilder.AppendLine($"      int __greedyKeep_{routeIndex} = 0;");
+    }
+
+    return hasRepeatedValue;
+  }
+
+  internal static void EmitGreedyPositionalGiveBack(
     StringBuilder stringBuilder,
     int routeIndex,
-    int requiredPositionalCount,
+    string requiredPositionalCount,
     bool hasEndOfOptions)
   {
     stringBuilder.AppendLine($"      int __positionalHave_{routeIndex} = 0;");

@@ -101,10 +101,7 @@ public class CompletionDirectiveTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("open {path}").WithHandler((string path) => path.Length).AsCommand().Done()
-      .EnableCompletion(configure: registry =>
-      {
-        registry.RegisterForParameter("path", new PathSource());
-      })
+      .EnableCompletion(configure: completionSourceRegistry => completionSourceRegistry.RegisterForParameter("path", new PathSource()))
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "open"]);

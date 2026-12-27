@@ -4,10 +4,12 @@ Build your first command-line application in 5 minutes.
 
 ## Installation
 
+This page describes TimeWarp.Nuru 4.0. Use `--prerelease` until 4.0.0 is stable.
+
 ```bash
 dotnet new console -n MyCliApp
 cd MyCliApp
-dotnet add package TimeWarp.Nuru
+dotnet add package TimeWarp.Nuru --prerelease
 ```
 
 ## Two Ways to Define Commands
@@ -81,6 +83,7 @@ public sealed class AddCommand : ICommand<Unit>
 dotnet run -- add 15 25
 # Output: 15 + 25 = 40
 
+# Fluent example only
 dotnet run -- greet Alice
 # Output: Hello, Alice!
 ```

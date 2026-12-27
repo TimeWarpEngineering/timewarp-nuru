@@ -5,6 +5,7 @@
 #endregion
 
 #region Design
+// - UnmappedCommand exists in the compilation but is excluded from the fluent app.
 // - __complete output ends with a directive line ":N" (for example :4 is NoFileComp), even when the cursor sits at
 //   position 1 with just the app name.
 // - Candidates are filtered by the typed prefix.
@@ -30,7 +31,7 @@ public class CompletionEndpointProtocolTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy {env}").WithHandler((string env) => env.Length).AsCommand().Done()
+      .Map("deploy {env}").WithAlias("ship").WithHandler((string env) => env.Length).AsCommand().Done()
       .Map("list-environments").WithHandler(() => { }).AsQuery().Done()
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
@@ -40,9 +41,26 @@ public class CompletionEndpointProtocolTests
 
     exitCode.ShouldBe(0);
     testTerminal.OutputContains("deploy").ShouldBeTrue();
+    testTerminal.OutputContains("ship").ShouldBeTrue();
     testTerminal.OutputContains("list-environments").ShouldBeTrue();
+    testTerminal.OutputContains("unmapped-command").ShouldBeFalse();
     testTerminal.OutputContains("status").ShouldBeTrue();
     testTerminal.OutputContains(":4").ShouldBeTrue();
+  }
+
+  public static async Task Complete_should_ignore_words_after_the_cursor()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("deploy {env}").WithHandler((string env) => env.Length).AsCommand().Done()
+      .EnableCompletion()
+      .Build();
+
+    int exitCode = await nuruApp.RunAsync(["__complete", "1", "app", "dep", "production"]);
+
+    exitCode.ShouldBe(0);
+    testTerminal.OutputContains("deploy").ShouldBeTrue();
   }
 
   public static async Task Complete_should_filter_commands_by_prefix()
@@ -72,15 +90,71 @@ public class CompletionEndpointProtocolTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("deploy {env}").WithHandler((string env) => env.Length).AsCommand().Done()
-      .EnableCompletion(configure: registry => registry.RegisterForParameter("env", new TestEnvironmentSource()))
+      .EnableCompletion(configure: completionSourceRegistry => completionSourceRegistry.RegisterForParameter("env", new TestEnvironmentSource()))
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
+    testTerminal.QueueKeys("deploy ");
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueLine("exit");
+    await nuruApp.RunAsync(["--interactive"]);
+    testTerminal.OutputContains("production").ShouldBeTrue();
+    testTerminal.OutputContains("staging").ShouldBeTrue();
+
+    testTerminal.ClearOutput();
     int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "deploy"]);
 
     exitCode.ShouldBe(0);
     testTerminal.OutputContains("production").ShouldBeTrue();
     testTerminal.OutputContains("staging").ShouldBeTrue();
     testTerminal.OutputContains("development").ShouldBeTrue();
+  }
+
+  public static async Task Options_should_take_precedence_over_registered_positional_sources()
+  {
+    using TestTerminal testTerminal = new();
+
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("deploy {env} --version {tag}").WithHandler((string env, string tag) => env + tag).AsCommand().Done()
+      .EnableCompletion(configure: completionSourceRegistry => completionSourceRegistry.RegisterForParameter("env", new TestEnvironmentSource()))
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
+      .Build();
+
+    testTerminal.QueueKeys("deploy --v");
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueLine("exit");
+    await nuruApp.RunReplAsync();
+    testTerminal.OutputContains("--version").ShouldBeTrue();
+    testTerminal.OutputContains("production").ShouldBeFalse();
+
+    testTerminal.ClearOutput();
+    int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "deploy", "--v"]);
+    exitCode.ShouldBe(0);
+    testTerminal.OutputContains("--version").ShouldBeTrue();
+    testTerminal.OutputContains("production").ShouldBeFalse();
+  }
+
+  public static async Task Tab_should_preserve_editable_input_when_a_source_throws()
+  {
+    using TestTerminal testTerminal = new();
+
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("deploy {env}").WithHandler((string env) => $"Deployed to {env}").AsCommand().Done()
+      .EnableCompletion(configure: completionSourceRegistry => completionSourceRegistry.RegisterForParameter("env", new FailingSource()))
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
+      .Build();
+
+    testTerminal.QueueKeys("deploy sta");
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueLine("ging");
+    testTerminal.QueueLine("exit");
+    await nuruApp.RunReplAsync();
+    testTerminal.ErrorOutput.ShouldContain("registry unavailable");
+    testTerminal.OutputContains("Deployed to staging").ShouldBeTrue();
   }
 
   public static async Task Complete_should_include_help_option()
@@ -247,6 +321,28 @@ public class CompletionEndpointProtocolTests
     exitCode.ShouldBe(0);
     testTerminal.OutputContains("Bash").ShouldBeTrue();
     testTerminal.OutputContains("bash-completion").ShouldBeTrue();
+  }
+}
+
+[NuruRoute("unmapped-command")]
+public sealed class UnmappedCommand : ICommand<Unit>
+{
+  public sealed class Handler : IRequestHandler<UnmappedCommand, Unit>
+  {
+    public ValueTask<Unit> Handle(UnmappedCommand command, CancellationToken cancellationToken)
+    {
+      ArgumentNullException.ThrowIfNull(command);
+      return default;
+    }
+  }
+}
+
+sealed class FailingSource : ICompletionSource
+{
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext)
+  {
+    yield return new CompletionCandidate("standby", null, CompletionType.Parameter);
+    throw new InvalidOperationException("registry unavailable");
   }
 }
 

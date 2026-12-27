@@ -272,12 +272,9 @@ internal static partial class JsonArgsEmitter
       stringBuilder.AppendLine("          bool __anyLit = false;");
       stringBuilder.AppendLine("          global::TimeWarp.Nuru.NuruBindError? __anyFail = null;");
 
-      EmitCheckCall(stringBuilder, routeDefinition, slots, pattern, routeIndex, attempt: 0, prefix: GroupWords(routeDefinition), aliasMode: false, indent: 10);
-      List<string> aliases = routeDefinition.AliasesEquatableArray.IsDefaultOrEmpty ? [] : [.. routeDefinition.AliasesEquatableArray];
-      for (int aliasIndex = 0; aliasIndex < aliases.Count; aliasIndex++)
+      for (int attempt = 0; attempt < routeDefinition.WordForms.Count; attempt++)
       {
-        string[] aliasWords = aliases[aliasIndex].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        EmitCheckCall(stringBuilder, routeDefinition, slots, pattern, routeIndex, attempt: aliasIndex + 1, prefix: aliasWords, aliasMode: true, indent: 10);
+        EmitCheckCall(stringBuilder, routeDefinition.WordForms[attempt].PatternRouteDefinition, slots, pattern, routeIndex, attempt, indent: 10);
       }
 
       stringBuilder.AppendLine("          if (__any)");

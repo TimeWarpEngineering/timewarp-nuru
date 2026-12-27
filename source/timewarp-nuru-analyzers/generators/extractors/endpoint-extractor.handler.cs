@@ -1,5 +1,5 @@
 #region Purpose
-// EndpointExtractor partial: nested Handler extraction, filter interfaces and segment merging.
+// EndpointExtractor partial: nested Handler extraction, filter interfaces.
 #endregion
 #region Design
 // An endpoint Handler constructor parameter is a service. IOptions<T> is the exception that
@@ -14,7 +14,6 @@
 //   services. The mediator's reflection-activated registration is then swapped for an explicit `new` factory
 //   so CA1812 in a consumer sees the handler instantiated.
 // - Filter interfaces exclude mediator message and handler interfaces and System.* / Microsoft.* interfaces.
-// - Pattern segments come first when merging; property segments that duplicate a pattern segment are dropped.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -25,8 +24,7 @@ internal static partial class EndpointExtractor
   (
     INamedTypeSymbol classNamedTypeSymbol,
     Compilation compilation,
-    CancellationToken cancellationToken,
-    bool hasOperation = false,
+    ImmutableArray<ParameterBinding> propertyBindings,
     EquatableArray<string> constructorArgumentsEquatableArray = default
   )
   {
@@ -41,20 +39,14 @@ internal static partial class EndpointExtractor
 
     ImmutableArray<ParameterBinding> constructorDeps = ExtractConstructorDependencies(handlerClassNamedTypeSymbol, compilation);
 
-    HandlerReturnType handlerReturnType = InferReturnTypeFromInterfaces(classNamedTypeSymbol);
     ResponseShape responseShape = DescribeResponse(compilation, classNamedTypeSymbol);
-    ImmutableArray<ParameterBinding> propertyBindings = BuildPropertyBindings(
-      classNamedTypeSymbol,
-      hasOperation,
-      compilation,
-      cancellationToken);
 
     return HandlerDefinition.ForCommand(
       commandTypeName: commandTypeName,
       nestedHandlerTypeName: handlerTypeName,
       propertyBindingsEquatableArray: propertyBindings,
       constructorDependenciesEquatableArray: constructorDeps,
-      handlerReturnType: handlerReturnType) with
+      handlerReturnType: responseShape.HandlerReturnType) with
     {
       HandlerInterfaceName = responseShape.HandlerInterfaceName,
       ReturnsProblemPair = responseShape.ReturnsProblemPair,
@@ -113,28 +105,6 @@ internal static partial class EndpointExtractor
     return dependenciesBuilder.ToImmutable();
   }
 
-  private static HandlerReturnType InferReturnTypeFromInterfaces(INamedTypeSymbol classNamedTypeSymbol)
-  {
-    foreach (INamedTypeSymbol interfaceNamedTypeSymbol in classNamedTypeSymbol.AllInterfaces)
-    {
-      if (!interfaceNamedTypeSymbol.IsGenericType || !IsMediatorInterface(interfaceNamedTypeSymbol))
-        continue;
-
-      if (interfaceNamedTypeSymbol.Name is not ("IQuery" or "ICommand" or "IIdempotentCommand"))
-        continue;
-
-      if (interfaceNamedTypeSymbol.TypeArguments.Length > 0)
-      {
-        ITypeSymbol resultTypeSymbol = interfaceNamedTypeSymbol.TypeArguments[0];
-        string fullTypeName = resultTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        string shortTypeName = resultTypeSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
-        return HandlerReturnType.TaskOf(fullTypeName, shortTypeName, ResultValueKinds.Of(resultTypeSymbol));
-      }
-    }
-
-    return HandlerReturnType.TaskHandlerReturnType;
-  }
-
   private static ImmutableArray<InterfaceImplementationDefinition> ExtractFilterInterfaces(INamedTypeSymbol classNamedTypeSymbol)
   {
     ImmutableArray<InterfaceImplementationDefinition>.Builder filterInterfacesBuilder =
@@ -169,46 +139,5 @@ internal static partial class EndpointExtractor
       return true;
 
     return false;
-  }
-
-  private static ImmutableArray<SegmentDefinition> MergeSegments
-  (
-    ImmutableArray<SegmentDefinition> patternSegments,
-    ImmutableArray<SegmentDefinition> propertySegments
-  )
-  {
-    if (propertySegments.Length == 0)
-      return patternSegments;
-
-    if (patternSegments.Length == 0)
-      return propertySegments;
-
-    ImmutableArray<SegmentDefinition>.Builder mergedBuilder = ImmutableArray.CreateBuilder<SegmentDefinition>();
-    mergedBuilder.AddRange(patternSegments);
-
-    HashSet<string> existingNames = [];
-
-    foreach (SegmentDefinition segmentDefinition in patternSegments)
-    {
-      if (segmentDefinition is ParameterDefinition parameterDefinition)
-        existingNames.Add(parameterDefinition.Name.ToLowerInvariant());
-      else if (segmentDefinition is OptionDefinition optionDefinition)
-        existingNames.Add((optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "").ToLowerInvariant());
-    }
-
-    foreach (SegmentDefinition segmentDefinition in propertySegments)
-    {
-      string name = segmentDefinition switch
-      {
-        ParameterDefinition parameterDefinition => parameterDefinition.Name.ToLowerInvariant(),
-        OptionDefinition optionDefinition => (optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "").ToLowerInvariant(),
-        _ => ""
-      };
-
-      if (!string.IsNullOrEmpty(name) && !existingNames.Contains(name))
-        mergedBuilder.Add(segmentDefinition);
-    }
-
-    return mergedBuilder.ToImmutable();
   }
 }

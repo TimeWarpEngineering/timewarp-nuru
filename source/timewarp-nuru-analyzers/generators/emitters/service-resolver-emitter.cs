@@ -10,8 +10,8 @@
 // runs before the value is wrapped. The configuration expression is the route's configuration
 // local, or an IConfiguration resolved from a service provider inside the source-gen mediator
 // container. IOptionsSnapshot<T> and IOptionsMonitor<T> are not this path.
-// - IConfiguration and IConfigurationRoot use the local `configuration` variable built by
-//   ConfigurationEmitter; a parameter already named `configuration` is not redeclared (CS0136/CS0165).
+// - BindingLocal gives each delegate service a __bound_ local, including IConfiguration and
+//   IConfigurationRoot parameters that read the route's configuration local.
 // - `NuruApp` and ITerminal resolve to framework service fields, so handlers can invoke other routes through
 //   `app.RunAsync`.
 // - ILogger<T>, ILogger and ILoggerFactory come from the app's logger factory, also under runtime DI.
@@ -20,11 +20,10 @@
 // - ISender, IPublisher and IMediator resolve to the generated mediator under source-gen DI.
 // - An unregistered service emits `default! /* ERROR ... */`; source-gen DI reports it (NURU050 for handler
 //   services, NURU051 for constructor dependencies).
-// - A constructor argument prefers `ConstructorParametersEquatableArray` (optional defaults) and falls back to
-//   `ConstructorDependencyTypesEquatableArray`; an optional parameter with a default uses it when nothing resolves.
+// - An optional constructor parameter uses its default value when no service resolves.
 // - The default options section key is the class name minus a trailing `Options`.
-// - An options value local is `__name` for a constructor dependency and `__nameValue` for a delegate
-//   parameter; a keyword parameter arrives as `@type`, so the suffix goes on the identifier, not the token.
+// - Options temporaries have separate prefixes so a binding named optionsValue cannot collide
+//   with the value read for a binding named options.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -44,12 +43,11 @@ internal static class ServiceResolverEmitter
   private static void EmitServiceResolution(StringBuilder stringBuilder, ParameterBinding parameterBinding, ImmutableArray<ServiceDefinition> services, ImmutableArray<HttpClientConfiguration> httpClientConfigurations, string? loggerFactoryFieldName, string indent, bool useRuntimeDI, string runtimeDISuffix)
   {
     string typeName = parameterBinding.ParameterTypeName;
-    string varName = CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName);
+    string varName = CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName);
 
     if (IsConfigurationType(typeName))
     {
-      if (CSharpIdentifierUtils.Bare(varName) != "configuration")
-        stringBuilder.AppendLine($"{indent}{typeName} {varName} = configuration;");
+      stringBuilder.AppendLine($"{indent}{typeName} {varName} = configuration;");
 
       return;
     }
@@ -115,9 +113,9 @@ internal static class ServiceResolverEmitter
 
     if (!httpClientConfigurations.IsDefaultOrEmpty)
     {
-      string normalizedTypeName = NormalizeTypeName(typeName);
+      string normalizedTypeName = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);
       HttpClientConfiguration? httpClientConfiguration = httpClientConfigurations.FirstOrDefault(eachHttpClientConfiguration =>
-        eachHttpClientConfiguration.ServiceTypeName is not null && NormalizeTypeName(eachHttpClientConfiguration.ServiceTypeName) == normalizedTypeName);
+        eachHttpClientConfiguration.ServiceTypeName is not null && CSharpIdentifierUtils.WithoutGlobalPrefix(eachHttpClientConfiguration.ServiceTypeName) == normalizedTypeName);
 
       if (httpClientConfiguration?.ImplementationTypeName is not null)
       {
@@ -133,29 +131,22 @@ internal static class ServiceResolverEmitter
   {
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (serviceDefinition.IsInternalType)
+      if (!serviceDefinition.CanConstruct)
         continue;
       if (serviceDefinition.ServiceTypeName == typeName)
         return serviceDefinition;
     }
 
-    string normalizedTypeName = NormalizeTypeName(typeName);
+    string normalizedTypeName = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (serviceDefinition.IsInternalType)
+      if (!serviceDefinition.CanConstruct)
         continue;
-      if (NormalizeTypeName(serviceDefinition.ServiceTypeName) == normalizedTypeName)
+      if (CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ServiceTypeName) == normalizedTypeName)
         return serviceDefinition;
     }
 
     return null;
-  }
-
-  private static string NormalizeTypeName(string typeName)
-  {
-    return typeName.StartsWith("global::", StringComparison.Ordinal)
-      ? typeName[8..]
-      : typeName;
   }
 
   internal static bool IsConfigurationType(string typeName)
@@ -208,7 +199,7 @@ internal static class ServiceResolverEmitter
       stringBuilder,
       parameterBinding.ParameterTypeName,
       innerTypeName,
-      $"__{parameterBinding.ParameterName}",
+      CSharpIdentifierUtils.ConstructorLocal(parameterBinding.ParameterName),
       sectionKey,
       parameterBinding.ValidatorTypeName,
       indent);
@@ -248,18 +239,15 @@ internal static class ServiceResolverEmitter
     string indent,
     string configurationExpression = "configuration")
   {
-    string compoundName = CSharpIdentifierUtils.Bare(varName);
-    string valueVarName = compoundName.StartsWith("__", StringComparison.Ordinal)
-      ? $"{compoundName}Value"
-      : $"__{compoundName}Value";
+    string valueVarName = $"__optionsValue{varName}";
 
     stringBuilder.AppendLine($"{indent}// Resolve {optionsTypeName} from configuration section \"{sectionKey}\"");
     stringBuilder.AppendLine($"{indent}{innerTypeName} {valueVarName} = {configurationExpression}.GetSection(\"{sectionKey}\").Get<{innerTypeName}>() ?? new();");
 
     if (validatorTypeName is not null)
     {
-      string validatorVarName = $"__{compoundName}Validator";
-      string resultVarName = $"__{compoundName}ValidationResult";
+      string validatorVarName = $"__optionsValidator{varName}";
+      string resultVarName = $"__optionsValidationResult{varName}";
 
       stringBuilder.AppendLine();
       stringBuilder.AppendLine($"{indent}// Validate options using {validatorTypeName}");
@@ -280,10 +268,7 @@ internal static class ServiceResolverEmitter
 
   private static string GetShortTypeName(string fullTypeName)
   {
-    string typeName = fullTypeName;
-
-    if (typeName.StartsWith("global::", StringComparison.Ordinal))
-      typeName = typeName[8..];
+    string typeName = CSharpIdentifierUtils.WithoutGlobalPrefix(fullTypeName);
 
     int lastDot = typeName.LastIndexOf('.', StringComparison.Ordinal);
     if (lastDot >= 0)
@@ -294,10 +279,7 @@ internal static class ServiceResolverEmitter
 
   private static string GetConfigurationSectionKey(string innerTypeName)
   {
-    string className = innerTypeName;
-
-    if (className.StartsWith("global::", StringComparison.Ordinal))
-      className = className[8..];
+    string className = CSharpIdentifierUtils.WithoutGlobalPrefix(innerTypeName);
 
     int lastDot = className.LastIndexOf('.', StringComparison.Ordinal);
     if (lastDot >= 0)
@@ -319,16 +301,11 @@ internal static class ServiceResolverEmitter
     ServiceResolveMode serviceResolveMode = ServiceResolveMode.Command
   )
   {
-    if (!serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty && serviceDefinition.ConstructorParametersEquatableArray.Length > 0)
-    {
-      return string.Join(", ", serviceDefinition.ConstructorParametersEquatableArray
-        .Select(constructorParameter => ResolveParameterExpression(constructorParameter, services, serviceResolveMode)));
-    }
-
-    if (serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
+    if (!serviceDefinition.HasConstructorDependencies)
       return "";
 
-    return string.Join(", ", serviceDefinition.ConstructorDependencyTypesEquatableArray.Select(dep => ResolveDepExpression(dep, services, serviceResolveMode)));
+    return string.Join(", ", serviceDefinition.ConstructorParametersEquatableArray
+      .Select(constructorParameter => ResolveParameterExpression(constructorParameter, services, serviceResolveMode)));
   }
 
   private static string ResolveParameterExpression(ConstructorParameter constructorParameter, ImmutableArray<ServiceDefinition> services, ServiceResolveMode serviceResolveMode)
@@ -356,27 +333,5 @@ internal static class ServiceResolverEmitter
     }
 
     return $"default! /* ERROR: Cannot resolve {constructorParameter.TypeName} */";
-  }
-
-  private static string ResolveDepExpression(string depType, ImmutableArray<ServiceDefinition> services, ServiceResolveMode serviceResolveMode)
-  {
-    if (FrameworkServices.IsFrameworkServiceType(depType))
-    {
-      return FrameworkServices.GetFieldName(depType);
-    }
-
-    if (FrameworkServices.IsMediatorServiceType(depType))
-      return FrameworkServices.MediatorExpression;
-
-    ServiceDefinition? dependencyServiceDefinition = FindService(depType, services);
-    if (dependencyServiceDefinition is not null)
-    {
-      if (dependencyServiceDefinition.ServiceLifetime == ServiceLifetime.Transient)
-        return ServiceScopeExpressions.Construct(dependencyServiceDefinition, services, serviceResolveMode);
-
-      return ServiceScopeExpressions.Read(dependencyServiceDefinition, services, serviceResolveMode);
-    }
-
-    return $"default! /* ERROR: Cannot resolve {depType} */";
   }
 }

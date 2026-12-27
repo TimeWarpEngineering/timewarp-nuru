@@ -232,9 +232,9 @@ builder.Map("deploy {env} {tag?}")
 ```
 
 **Rules:**
-- Optional parameters must appear after all required parameters
+- An optional positional parameter must follow all required positional parameters and literals
 - Use nullable types in handler (`string?`, `int?`, etc.)
-- Multiple consecutive optional parameters create ambiguity (analyzer error NURU_S002)
+- Multiple optional positional parameters create ambiguity (analyzer error NURU_S002)
 
 ## Options (Flags)
 

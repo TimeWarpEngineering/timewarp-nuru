@@ -29,9 +29,20 @@ public class ReleaseGuardTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ReleaseGuardTests>();
 
+  public static async Task Failed_status_with_empty_output_refuses_release()
+  {
+    GuardVerdict guardVerdict = ReleaseGuard.CheckWorkingTree(128, "");
+    guardVerdict.Ok.ShouldBeFalse();
+    guardVerdict.Reason.ShouldNotBeNull();
+    guardVerdict.Reason.ShouldContain("git status failed");
+    guardVerdict.Reason.ShouldContain("128");
+
+    await Task.CompletedTask;
+  }
+
   public static async Task Empty_status_output_passes()
   {
-    GuardVerdict guardVerdict = ReleaseGuard.CheckWorkingTree("");
+    GuardVerdict guardVerdict = ReleaseGuard.CheckWorkingTree(0, "");
     guardVerdict.Ok.ShouldBeTrue();
     guardVerdict.Reason.ShouldBeNull();
 
@@ -40,7 +51,7 @@ public class ReleaseGuardTests
 
   public static async Task Whitespace_only_status_output_passes()
   {
-    GuardVerdict guardVerdict = ReleaseGuard.CheckWorkingTree("   \n  \t\n");
+    GuardVerdict guardVerdict = ReleaseGuard.CheckWorkingTree(0, "   \n  \t\n");
     guardVerdict.Ok.ShouldBeTrue();
 
     await Task.CompletedTask;
@@ -48,7 +59,7 @@ public class ReleaseGuardTests
 
   public static async Task Modified_file_status_output_fails()
   {
-    GuardVerdict guardVerdict = ReleaseGuard.CheckWorkingTree(" M file.cs\n");
+    GuardVerdict guardVerdict = ReleaseGuard.CheckWorkingTree(0, " M file.cs\n");
     guardVerdict.Ok.ShouldBeFalse();
     guardVerdict.Reason.ShouldNotBeNull();
     guardVerdict.Reason.ShouldContain("commit or stash");
@@ -58,7 +69,7 @@ public class ReleaseGuardTests
 
   public static async Task Untracked_file_status_output_fails()
   {
-    GuardVerdict guardVerdict = ReleaseGuard.CheckWorkingTree("?? new.cs\n");
+    GuardVerdict guardVerdict = ReleaseGuard.CheckWorkingTree(0, "?? new.cs\n");
     guardVerdict.Ok.ShouldBeFalse();
     guardVerdict.Reason.ShouldNotBeNull();
     guardVerdict.Reason.ShouldContain("commit or stash");
@@ -183,6 +194,9 @@ public class ReleaseGuardTests
     guardVerdict.Reason.ShouldContain("v1.0.0");
     guardVerdict.Reason.ShouldContain("locally");
     guardVerdict.Reason.ShouldContain("not on origin");
+    guardVerdict.Reason.ShouldContain("git tag -d v1.0.0");
+    guardVerdict.Reason.ShouldNotContain("break-glass");
+    guardVerdict.Reason.ShouldNotContain("bump");
 
     await Task.CompletedTask;
   }
@@ -194,6 +208,7 @@ public class ReleaseGuardTests
     guardVerdict.Reason.ShouldNotBeNull();
     guardVerdict.Reason.ShouldContain("origin");
     guardVerdict.Reason.ShouldContain("not locally");
+    guardVerdict.Reason.ShouldNotContain("git tag -d");
 
     await Task.CompletedTask;
   }
@@ -204,6 +219,7 @@ public class ReleaseGuardTests
     guardVerdict.Ok.ShouldBeFalse();
     guardVerdict.Reason.ShouldNotBeNull();
     guardVerdict.Reason.ShouldContain("locally and on origin");
+    guardVerdict.Reason.ShouldNotContain("git tag -d");
 
     await Task.CompletedTask;
   }

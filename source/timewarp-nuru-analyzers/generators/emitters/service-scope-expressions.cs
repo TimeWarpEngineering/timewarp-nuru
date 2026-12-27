@@ -26,10 +26,10 @@ internal enum ServiceResolveMode
 internal static class ServiceScopeExpressions
 {
   internal static string SessionField(string implementationTypeName) =>
-    "__ses_" + Sanitize(implementationTypeName);
+    "__ses_" + CSharpIdentifierUtils.TypeNameSuffix(implementationTypeName);
 
   internal static string CommandField(string implementationTypeName) =>
-    "__cmd_" + Sanitize(implementationTypeName);
+    "__cmd_" + CSharpIdentifierUtils.TypeNameSuffix(implementationTypeName);
 
   internal static string ResolverName(string fieldName) => "__Resolve" + fieldName;
 
@@ -86,13 +86,4 @@ internal static class ServiceScopeExpressions
   };
 
   private static string ResolveCall(string fieldName) => ResolverName(fieldName) + "()";
-
-  private static string Sanitize(string implementationTypeName)
-  {
-    string name = implementationTypeName;
-    if (name.StartsWith("global::", StringComparison.Ordinal))
-      name = name[8..];
-
-    return name.Replace(".", "_", StringComparison.Ordinal);
-  }
 }

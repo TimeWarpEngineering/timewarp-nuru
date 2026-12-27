@@ -96,7 +96,7 @@ internal static partial class HandlerInvokerEmitter
 
       string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
       stringBuilder.AppendLine(
-        $"{indent}{GetUnwrappedReturnTypeName(handlerDefinition)} result = {awaitKeyword}{handlerName}({argList});");
+        $"{indent}{GetUnwrappedReturnTypeName(handlerDefinition)} __result = {awaitKeyword}{handlerName}({argList});");
 
       EmitResultOrCapture(stringBuilder, indent, resultTypeName, handlerDefinition.HandlerReturnType.ResultValueKind, captureResultInto);
     }
@@ -138,7 +138,7 @@ internal static partial class HandlerInvokerEmitter
     {
       string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
       stringBuilder.AppendLine(
-        $"{indent}{GetUnwrappedReturnTypeName(handlerDefinition)} result = {awaitKeyword}{handlerName}({argList});");
+        $"{indent}{GetUnwrappedReturnTypeName(handlerDefinition)} __result = {awaitKeyword}{handlerName}({argList});");
 
       EmitResultOrCapture(stringBuilder, indent, resultTypeName, handlerDefinition.HandlerReturnType.ResultValueKind, captureResultInto);
     }

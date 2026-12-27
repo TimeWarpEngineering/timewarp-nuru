@@ -22,10 +22,12 @@ NuruApp app = NuruApp.CreateBuilder()
 |--------|---------------|-------------|
 | `AddRepl(Action<ReplOptions>)` | `ReplOptions` | Enable and configure REPL mode |
 | `UseTelemetry(Action<NuruTelemetryOptions>)` | `NuruTelemetryOptions` | Enable and configure OpenTelemetry |
-| `EnableCompletion(appName, Action<CompletionSourceRegistry>)` | `CompletionSourceRegistry` | Enable shell completion and register completion sources |
+| `EnableCompletion(Action<CompletionSourceRegistry>)` | `CompletionSourceRegistry` | Enable shell completion and register completion sources |
 | `ConfigureHelp(Action<HelpOptions>)` | `HelpOptions` | Configure help output filtering |
 
 ## AddRepl
+
+`AutoStartWhenEmpty` must be a compile-time constant. A runtime value produces NURU_D001.
 
 Customizes REPL (Read-Eval-Print Loop) behavior when users enter interactive mode.
 
@@ -35,11 +37,11 @@ NuruApp.CreateBuilder()
   {
     options.Prompt = "myapp> ";
     options.ContinuationPrompt = "...... ";
-    options.WelcomeMessage = "Welcome to MyApp! Type 'help' for commands.";
+    options.WelcomeMessage = "Welcome to MyApp! Type '--help' for commands.";
     options.GoodbyeMessage = "See you next time!";
     options.MaxHistorySize = 500;
     options.ShowTiming = true;
-    options.KeyBindingProfileName = "Emacs";  // Or "Vi", "VSCode", "Default"
+    options.KeyBindingProfileName = KeyBindingProfileName.Emacs;
   });
 ```
 
@@ -61,8 +63,8 @@ NuruApp.CreateBuilder()
 | `ShowTiming` | `bool` | `true` | Show execution time |
 | `EnableArrowHistory` | `bool` | `true` | Arrow key history navigation |
 | `HistoryIgnorePatterns` | `IList<string>?` | Sensitive patterns | Best-effort patterns to exclude from history |
-| `KeyBindingProfileName` | `string` | `"Default"` | Key binding profile name |
-| `KeyBindingProfile` | `object?` | `null` | Custom key binding profile instance |
+| `KeyBindingProfileName` | `KeyBindingProfileName` | `KeyBindingProfileName.Default` | Built-in profile |
+| `KeyBindingProfile` | `IKeyBindingProfile?` | `null` | Custom key binding profile instance |
 | `AutoStartWhenEmpty` | `bool` | `false` | Start the REPL when the app is run with no arguments |
 
 `HistoryIgnorePatterns` entries support the wildcards `*` (any characters) and `?` (one
@@ -116,7 +118,7 @@ cannot read is ignored with warning NURU_T001 (see [Telemetry](../features/telem
 
 ## EnableCompletion
 
-Registers custom completion sources for shell tab-completion.
+Registers custom completion sources for shell completion and REPL Tab.
 
 ```csharp
 NuruApp.CreateBuilder()
@@ -143,14 +145,12 @@ sealed class EnvironmentCompletionSource : ICompletionSource
 
 ### Shell vs REPL Completion
 
-There are two distinct completion systems:
+Both use the same registered sources and generated route metadata.
 
 | System | Context | How It Works |
 |--------|---------|--------------|
 | **Shell Completion** | External (bash, zsh, pwsh, fish) | Shell invokes CLI to get completions before execution |
 | **REPL Completion** | In-process | Running REPL handles Tab keypresses internally |
-
-`EnableCompletion` configures **shell completion** sources. REPL completion uses route pattern metadata automatically.
 
 ### CompletionSourceRegistry Methods
 
@@ -162,6 +162,8 @@ There are two distinct completion systems:
 See [Shell Completion](../features/shell-completion.md) for generating completion scripts.
 
 ## ConfigureHelp
+
+Use compile-time constants for all option values, including every string in `ExcludePatterns`. Runtime values produce NURU_D001.
 
 Customizes help output filtering and display.
 
@@ -226,8 +228,8 @@ NuruApp app = NuruApp.CreateBuilder()
   .AddRepl(options =>
   {
     options.Prompt = "calc> ";
-    options.WelcomeMessage = "Calculator REPL - Type 'help' for commands";
-    options.KeyBindingProfileName = "Emacs";
+    options.WelcomeMessage = "Calculator REPL - Type '--help' for commands";
+    options.KeyBindingProfileName = KeyBindingProfileName.Emacs;
   })
   // Configure telemetry
   .UseTelemetry(options =>

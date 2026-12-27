@@ -10,7 +10,7 @@
 //   internal static partial class DevAuditChecks
 //   {
 //     static partial void AddRepoChecks(List<IDevAuditCheck> checks) => checks.Add(new MyCheck());
-//     static partial void ConfigurePassCache(ref IDevAuditPassCache? devAuditPassCache) => devAuditPassCache = DevAuditTreeStamp.Create();
+//     static partial void ConfigurePassCache(ref IDevAuditPassCache? devAuditPassCache) => devAuditPassCache = new MyPassCache();
 //   }
 //
 // A repo without checks writes nothing and the calls compile away. A repo that skips

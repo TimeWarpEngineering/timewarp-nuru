@@ -2,6 +2,8 @@
 
 This guide provides detailed information about the extensive debugging and logging capabilities available in TimeWarp.Nuru, going far beyond the basic logging setup in the main Logging documentation.
 
+The `PatternParser` examples require a project reference to [TimeWarp.Nuru.Parsing](../../../source/timewarp-nuru-parsing/timewarp-nuru-parsing.csproj) in this repository. The runtime package has no parser API.
+
 ## Table of Contents
 
 - [🎯 Why Comprehensive Debugging?](#-why-comprehensive-debugging)
@@ -260,7 +262,7 @@ The most detailed debugging category with **12 trace message types** for paramet
 
 ### 🎯 Benchmark Integration
 
-The debugging system works alongside [benchmarking](./TimeWarp.Nuru.Benchmarks/):
+The debugging system works alongside [benchmarking](../../../benchmarks/timewarp-nuru-benchmarks/):
 
 ```csharp
 // Debug specific route performance
@@ -334,23 +336,23 @@ Debug: ✓ Matched route: 'deploy {env}'               // Final success
 ## 🔗 Reference Links
 
 ### 📚 Documentation
-- **[Basic Logging Setup](Logging.md)** - Fundamental logging configuration
-- **[Route Pattern Syntax](RoutePatternSyntax.md)** - Pattern debugging examples
-- **[Glossary](Glossary.md)** - Terminology definitions
+- **[Basic Logging Setup](logging.md)** - Fundamental logging configuration
+- **[Route Pattern Syntax](route-pattern-syntax.md)** - Pattern debugging examples
+- **[Glossary](../../../glossary.md)** - Terminology definitions
 
 ### 🎯 Community Feedback
 This debugging system was shaped by **community feedback analysis** in:
 
-- **[Community Feedback System](../../analysis/Community-Feedback/)** - Structured feedback processing
+- **[Community Feedback System](../../community-feedback/)** - Structured feedback processing
 - **[API Feedback Analysis](../../community-feedback/001-api-naming-error-handling/)** - Debugger improvements from user feedback
 - **[Roslyn Analyzers](../../community-feedback/001-api-naming-error-handling/)** - Compilation-time debugging
 
 ### 🪲 Implementation Details
 - **[Logger Message Definitions](../../../source/timewarp-nuru-parsing/logging/logger-message-definitions.cs)** - Message catalog. Parser, lexer, and compiler call a subset of these.
-- **[Nuru Logging Extensions](../../../source/timewarp-nuru/logging/nuru-logging-extensions.cs)** - Logging configuration API
+- **[Logging configuration](logging.md)** - Logging configuration API
 
 ### 🔧 Testing
-- **[Analyzer Test Cases](../../Tests/TimeWarp.Nuru.Analyzers.Tests/TestSamples.cs)** - Diagnostic test scenarios
+- **[Analyzer Test Cases](../../../tests/timewarp-nuru-tests/generator/generator-79-binding-attribute-diagnostics.cs)** - Diagnostic test scenarios
 
 ---
 
@@ -364,4 +366,4 @@ This debugging system was shaped by **community feedback analysis** in:
 
 These extensive debugging capabilities transform TimeWarp.Nuru from a CLI framework into a **diagnostic powerhouse**, enabling developers to trace every aspect of command processing and routing decisions.
 
-For specific debugging scenarios, refer to the [Community Feedback Analysis](../../analysis/Community-Feedback/) to see how user-reported issues influenced debugging feature development.
+For specific debugging scenarios, refer to the [Community Feedback Analysis](../../community-feedback/) to see how user-reported issues influenced debugging feature development.

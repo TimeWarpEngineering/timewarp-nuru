@@ -211,7 +211,11 @@ For CLI apps, use two output channels:
 - `ILogger<T>` - Telemetry (flows to OTLP collector)
 
 ```csharp
-[NuruRoute("greet {name}")]
+using Microsoft.Extensions.Logging;
+using TimeWarp.Mediator;
+using TimeWarp.Nuru;
+
+[NuruRoute("greet")]
 public sealed class GreetCommand : ICommand<Unit>
 {
   [Parameter] public string Name { get; set; } = string.Empty;

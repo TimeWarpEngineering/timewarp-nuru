@@ -9,7 +9,7 @@
 // - `DiscoverEndpoints` means every `[NuruRoute]` class in the compilation is included;
 //   `ExplicitEndpointTypesEquatableArray` holds fully qualified names from `Map<T>()` calls.
 // - `DiscoverEndpointsLocationInfo` is the location of an unfiltered `DiscoverEndpoints()` call, reported by NURU_A003.
-// - `UseMicrosoftDependencyInjection` selects runtime DI; `ConfigureServicesLambdaBody` is the raw lambda
+// - `UseMicrosoftDependencyInjection` selects runtime DI; `ConfigureServicesBodiesEquatableArray` stores each raw lambda
 //   body kept so it can be invoked at runtime only in that case.
 // - `ExtensionMethodsEquatableArray` records extension calls found in `ConfigureServices` so NURU052 warnings can be raised.
 // - `UseDirectInvoke` means nested handlers are invoked directly instead of through TimeWarp.Mediator.
@@ -19,7 +19,6 @@
 // - `McpRouteModel` (TimeWarp.Nuru.McpHost) and `ServeRouteModel` (TimeWarp.Nuru.Daemon) are null unless the matching
 //   `AddMcpRoute()` / `AddServeRoute()` call was made.
 // - `InterceptSitesByMethodEquatableArray` groups intercept sites by method name, e.g. `RunAsync` and `RunReplAsync`.
-// - `Commands` matches message types `Command` and `IdempotentCommand`; `Queries` matches `Query`.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -35,7 +34,7 @@ public sealed record AppModel(
   bool HasHelp,
   HelpModel? OptionsHelpModel,
   bool HasRepl,
-  ReplModel? OptionsReplModel,
+  bool AutoStartWhenEmpty,
   bool HasConfiguration,
   bool HasCheckUpdatesRoute,
   EquatableArray<RouteDefinition> RoutesEquatableArray,
@@ -52,7 +51,7 @@ public sealed record AppModel(
   TelemetryModel? OptionsTelemetryModel = null,
   bool HasCompletion = false,
   bool UseMicrosoftDependencyInjection = false,
-  string? ConfigureServicesLambdaBody = null,
+  EquatableArray<string> ConfigureServicesBodiesEquatableArray = default,
   EquatableArray<ExtensionMethodCall> ExtensionMethodsEquatableArray = default,
   EquatableArray<HttpClientConfiguration> HttpClientConfigurationsEquatableArray = default,
   EquatableArray<string> FilterGroupTypeNamesEquatableArray = default,
@@ -76,7 +75,7 @@ public sealed record AppModel(
     HasHelp: false,
     OptionsHelpModel: null,
     HasRepl: false,
-    OptionsReplModel: null,
+    AutoStartWhenEmpty: false,
     HasConfiguration: false,
     HasCheckUpdatesRoute: false,
     RoutesEquatableArray: [],
@@ -96,20 +95,10 @@ public sealed record AppModel(
 
   public bool HasRoutes => RoutesEquatableArray.Length > 0;
 
-  public bool HasBehaviors => BehaviorsEquatableArray.Length > 0;
-
-  public bool HasServices => ServicesEquatableArray.Length > 0;
-
   public bool HasLogging => LoggingConfiguration is not null;
 
   public bool HasHttpClients => !HttpClientConfigurationsEquatableArray.IsDefaultOrEmpty;
 
   public IEnumerable<RouteDefinition> RoutesBySpecificity =>
     RoutesEquatableArray.OrderByDescending(routeDefinition => routeDefinition.ComputedSpecificity);
-
-  public IEnumerable<RouteDefinition> Queries =>
-    RoutesEquatableArray.Where(routeDefinition => routeDefinition.MessageType == "Query");
-
-  public IEnumerable<RouteDefinition> Commands =>
-    RoutesEquatableArray.Where(routeDefinition => routeDefinition.MessageType is "Command" or "IdempotentCommand");
 }

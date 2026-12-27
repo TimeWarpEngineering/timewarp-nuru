@@ -4,7 +4,7 @@
 #:package Microsoft.CodeAnalysis.CSharp
 
 #region Purpose
-// Pins NURU056 for a singleton injecting a Scoped service that depends on a session- or command-scoped service.
+// Pins NURU055 emission behavior for transient cycles and NURU056 for a singleton injecting a Scoped service that depends on a session- or command-scoped service.
 #endregion
 
 #region Design
@@ -57,6 +57,11 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen58Nuru056PerRunScoped
         app.RunAsync([]);
         """;
 
+      return [.. Run(source).Diagnostics.Where(diagnostic => diagnostic.Id == "NURU056")];
+    }
+
+    private static GeneratorDriverRunResult Run(string source)
+    {
       SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -72,11 +77,45 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen58Nuru056PerRunScoped
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      GeneratorDriverRunResult generatorDriverRunResult = CSharpGeneratorDriver.Create(new NuruGenerator())
+      return CSharpGeneratorDriver.Create(new NuruGenerator())
         .RunGenerators(cSharpCompilation)
         .GetRunResult();
+    }
 
-      return [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU056")];
+    public static async Task Should_report_a_transient_cycle_and_emit_only_the_valid_app()
+    {
+      const string Source = """
+        using Microsoft.Extensions.DependencyInjection;
+        using TimeWarp.Nuru;
+
+        NuruApp broken = NuruApp.CreateBuilder()
+          .ConfigureServices(services =>
+          {
+            services.AddTransient<ICycleA, CycleA>();
+            services.AddTransient<ICycleB, CycleB>();
+          })
+          .Map("broken").WithHandler((ICycleA cycle) => "broken").AsQuery().Done()
+          .Build();
+        await broken.RunAsync([]);
+
+        NuruApp healthy = NuruApp.CreateBuilder()
+          .Map("healthy").WithHandler(() => "healthy").AsQuery().Done()
+          .Build();
+        await healthy.RunAsync([]);
+
+        public interface ICycleA { }
+        public interface ICycleB { }
+        public sealed class CycleA(ICycleB dependency) : ICycleA { public ICycleB B { get; } = dependency; }
+        public sealed class CycleB(ICycleA dependency) : ICycleB { public ICycleA A { get; } = dependency; }
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = Run(Source);
+      generatorDriverRunResult.Diagnostics.ShouldContain(diagnostic => diagnostic.Id == "NURU055" && diagnostic.Severity == DiagnosticSeverity.Error);
+      string generated = generatorDriverRunResult.GeneratedTrees.Single().ToString();
+      generated.ShouldContain("// Route: healthy");
+      generated.ShouldNotContain("// Route: broken");
+      generated.ShouldNotContain("CycleA");
+      await Task.CompletedTask;
     }
 
     public static async Task Should_warn_when_a_singleton_injects_a_scoped_service_over_a_command_service()

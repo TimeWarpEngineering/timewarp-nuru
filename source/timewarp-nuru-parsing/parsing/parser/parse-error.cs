@@ -38,16 +38,6 @@ public record UnbalancedBracesError(
     $"Error at position {Position}: Unbalanced braces in route pattern: {Pattern}";
 }
 
-public record InvalidOptionFormatError(
-  int Position,
-  int Length,
-  string InvalidOption
-) : ParseError(Position, Length)
-{
-  public override string ToString() =>
-    $"Error at position {Position}: Invalid option format '{InvalidOption}' - options must start with '--' or '-'";
-}
-
 public record InvalidTypeConstraintError(
   int Position,
   int Length,
@@ -55,9 +45,7 @@ public record InvalidTypeConstraintError(
 ) : ParseError(Position, Length)
 {
   public override string ToString() =>
-    $"Error at position {Position}: Invalid type constraint '{InvalidType}'. " +
-    $"Built-in types: {BuiltInTypeNames.SupportedList}. " +
-    "For custom types, ensure you register an IRouteTypeConverter and use a valid identifier name (e.g., 'fileinfo', 'MyType').";
+    $"Error at position {Position}: Invalid type constraint '{InvalidType}' - use a valid identifier.";
 }
 
 public record InvalidCharacterError(

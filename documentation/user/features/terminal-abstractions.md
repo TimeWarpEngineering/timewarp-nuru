@@ -11,6 +11,7 @@ TimeWarp.Nuru provides powerful terminal abstractions (`IConsole` and `ITerminal
 
 ```csharp
 using TimeWarp.Nuru;
+using TimeWarp.Terminal;
 
 Console.WriteLine("Error: Something went wrong".Red().Bold());
 Console.WriteLine("Success: Operation completed".Green());
@@ -144,6 +145,7 @@ TimeWarp.Nuru includes fluent extension methods for colored output:
 "text".BrightRed()
 "text".BrightGreen()
 "text".BrightYellow()
+"text".BrightBlue()
 // ... etc
 
 // Background colors
@@ -160,17 +162,6 @@ TimeWarp.Nuru includes fluent extension methods for colored output:
 "text".Strikethrough()
 "text".Reverse()
 
-// CSS Named Colors
-"text".Orange()
-"text".Pink()
-"text".Purple()
-"text".Gold()
-"text".Coral()
-"text".Crimson()
-"text".Teal()
-"text".Navy()
-// ... and more
-
 // Chaining
 "Error".Red().Bold()
 "Alert".Yellow().OnBlack()
@@ -183,6 +174,7 @@ For more control, use `AnsiColors` constants directly:
 
 ```csharp
 using TimeWarp.Nuru;
+using TimeWarp.Terminal;
 
 // Basic usage
 terminal.WriteLine(AnsiColors.Green + "Success!" + AnsiColors.Reset);
@@ -190,15 +182,14 @@ terminal.WriteLine(AnsiColors.Green + "Success!" + AnsiColors.Reset);
 // Combined styles
 terminal.WriteLine(AnsiColors.Bold + AnsiColors.Red + "Error!" + AnsiColors.Reset);
 
-// All CSS named colors available
-terminal.WriteLine(AnsiColors.Coral + "Coral text" + AnsiColors.Reset);
-terminal.WriteLine(AnsiColors.DodgerBlue + "Dodger blue" + AnsiColors.Reset);
+// ANSI colors with WithStyle
+terminal.WriteLine("Cyan message".WithStyle(AnsiColors.Cyan));
+terminal.WriteLine("Magenta alert".WithStyle(AnsiColors.Magenta));
 ```
 
 **Available in `AnsiColors`:**
 - **Basic colors**: Black, Red, Green, Yellow, Blue, Magenta, Cyan, White, Gray
 - **Bright colors**: BrightRed, BrightGreen, BrightYellow, etc.
-- **140+ CSS named colors**: Coral, Crimson, DodgerBlue, Gold, etc.
 - **Background colors**: BgRed, BgGreen, BgBlue, etc.
 - **Formatting**: Bold, Dim, Italic, Underline, Strikethrough, Reverse
 
@@ -633,109 +624,9 @@ public static async Task Test2()
 }
 ```
 
-### NuruTestContext for Runfile Testing
-
-`NuruTestContext` enables testing of **runfiles** without modifying the application code. It allows a test harness to intercept `NuruApp.RunAsync()` execution.
-
-**How It Works:**
-
-1. Create a test harness file with a `[ModuleInitializer]` that sets `NuruTestContext.TestRunner`
-2. Use `Directory.Build.props` to conditionally include the test file when `NURU_TEST` is set
-3. When the runfile executes, the test harness takes control instead of normal execution
-
-```csharp
-// test-my-app.cs - included via Directory.Build.props when NURU_TEST is set
-public static class TestHarness
-{
-    internal static NuruApp? App;
-
-    [ModuleInitializer]
-    public static void Initialize()
-    {
-        NuruTestContext.TestRunner = async (app) =>
-        {
-            App = app;  // Capture the configured app
-
-            // Run multiple test scenarios
-            using (TestTerminal terminal = new())
-            {
-                TestTerminalContext.Current = terminal;
-                await app.RunAsync(["greet", "Alice"]);
-                terminal.OutputContains("Hello, Alice!").ShouldBeTrue();
-            }
-
-            using (TestTerminal terminal = new())
-            {
-                TestTerminalContext.Current = terminal;
-                await app.RunAsync(["greet", "Bob"]);
-                terminal.OutputContains("Hello, Bob!").ShouldBeTrue();
-            }
-
-            Console.WriteLine("All tests passed!");
-            return 0;
-        };
-    }
-}
-```
-
-**Key Behaviors:**
-
-- The `TestRunner` delegate is only invoked once per execution
-- Subsequent calls to `RunAsync` from within the test harness execute normally
-- This allows running multiple test scenarios against the same app instance
-
-### Directory.Build.props Setup
-
-To conditionally include test files for runfiles:
-
-```xml
-<Project>
-  <ItemGroup Condition="'$(NURU_TEST)' != ''">
-    <Compile Include="$(NURU_TEST)" />
-    <PackageReference Include="TimeWarp.Jaribu" Version="*" />
-  </ItemGroup>
-</Project>
-```
-
-### Running Tests
-
-```bash
-# Set the environment variable
-export NURU_TEST=test-my-app.cs  # bash
-$env:NURU_TEST = "test-my-app.cs"  # PowerShell
-
-# Clean to force rebuild with test harness (important!)
-dotnet clean ./my-app.cs
-
-# Run - tests execute instead of normal app
-./my-app.cs
-
-# Clean up: remove env var and rebuild for production
-unset NURU_TEST  # bash
-Remove-Item Env:NURU_TEST  # PowerShell
-dotnet clean ./my-app.cs
-```
-
-**Important:** Always clean when changing `NURU_TEST` - the runfile cache doesn't track environment variables.
-
-### When to Use Each Pattern
-
-| Pattern | Use Case |
-|---------|----------|
-| `TestTerminalContext` | Testing apps where you control the test entry point (unit tests, integration tests) |
-| `NuruTestContext` | Testing runfiles without modifying application code |
-| Both together | Runfile testing with output capture |
-
-### Source Files
-
-- `source/timewarp-nuru-core/io/test-terminal-context.cs` - Ambient terminal context
-- `source/timewarp-nuru-core/io/nuru-test-context.cs` - Runfile test harness support
-- `samples/testing/runfile-test-harness/` - Complete example with Jaribu integration
-
 ## See Also
 
 - [Terminal Widgets](widgets.md) - Rule, Panel, and Table widgets
 - [Output Handling](output-handling.md) - stdout/stderr best practices
 - [Routing Patterns](routing.md) - Route syntax reference
-- [Testing Samples](../../../samples/testing/) - Complete testing examples
-- [Runfile Test Harness Sample](../../../samples/testing/runfile-test-harness/overview.md) - Zero-modification testing pattern
+- [Testing Samples](../../../samples/endpoints/06-testing/) - Complete testing examples

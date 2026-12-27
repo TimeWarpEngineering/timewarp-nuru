@@ -20,7 +20,7 @@
 //   mediator container) reads `__nuruLoggerFactory`, which EnsureServicesInitialized sets from the running
 //   app's source.
 // - Help and capabilities for an app list the same routes the matcher and JSON binder dispatch
-//   (RoutesInIndexOrder): fluent Map() routes plus endpoints from DiscoverEndpoints() or Map<T>(), because an
+//   in index order: fluent Map() routes plus endpoints from DiscoverEndpoints() or Map<T>(), because an
 //   app can use both.
 // - Apps share version metadata from the first app. Each opted-in update route emits one call
 //   to UpdateChecker.CheckForUpdatesAsync. Help, capabilities, REPL and completion helpers are
@@ -108,20 +108,12 @@ internal static partial class InterceptorEmitter
     for (int appIndex = 0; appIndex < generatorModel.AppsEquatableArray.Length; appIndex++)
     {
       string methodSuffix = generatorModel.AppsEquatableArray.Length > 1 ? $"_{appIndex}" : "";
-      CommandClassEmitter.EmitCommandClasses(stringBuilder, RoutesInIndexOrder(generatorModel.AppsEquatableArray[appIndex], generatorModel), methodSuffix);
+      CommandClassEmitter.EmitCommandClasses(stringBuilder, generatorModel.AppsEquatableArray[appIndex].RoutesEquatableArray, methodSuffix);
     }
   }
 
-  internal static string GetHttpClientFieldName(string serviceTypeName)
-  {
-    string name = serviceTypeName.StartsWith("global::", StringComparison.Ordinal)
-      ? serviceTypeName[8..]
-      : serviceTypeName;
-    int lastDot = name.LastIndexOf('.', StringComparison.Ordinal);
-    if (lastDot >= 0)
-      name = name[(lastDot + 1)..];
-    return $"__httpClient_{name}";
-  }
+  internal static string GetHttpClientFieldName(string serviceTypeName) =>
+    "__httpClient_" + CSharpIdentifierUtils.TypeNameSuffix(serviceTypeName);
 
   internal static string GetLoggerFactoryFieldName(int appIndex, int totalApps)
   {
@@ -144,22 +136,15 @@ internal static partial class InterceptorEmitter
     return null;
   }
 
-  internal static string GetServiceFieldName(string implementationTypeName)
-  {
-    string name = implementationTypeName;
-
-    if (name.StartsWith("global::", StringComparison.Ordinal))
-      name = name[8..];
-
-    return "__svc_" + name.Replace(".", "_", StringComparison.Ordinal);
-  }
+  internal static string GetServiceFieldName(string implementationTypeName) =>
+    "__svc_" + CSharpIdentifierUtils.TypeNameSuffix(implementationTypeName);
 
   private static string EnteringReplExpression(AppModel appModel)
   {
     if (!appModel.HasRepl)
       return "false";
 
-    bool autoStartWhenEmpty = appModel.OptionsReplModel?.AutoStartWhenEmpty ?? false;
+    bool autoStartWhenEmpty = appModel.AutoStartWhenEmpty;
     return autoStartWhenEmpty
       ? "!fromRepl && (routeArgs is [\"--interactive\"] or [\"-i\"] || routeArgs.Length == 0)"
       : "!fromRepl && routeArgs is [\"--interactive\"] or [\"-i\"]";
@@ -174,13 +159,11 @@ internal static partial class InterceptorEmitter
       AppModel appModel = generatorModel.AppsEquatableArray[appIndex];
       string methodSuffix = generatorModel.AppsEquatableArray.Length > 1 ? $"_{appIndex}" : "";
 
-      ImmutableArray<RouteDefinition> appRoutes = [.. RoutesInIndexOrder(appModel, generatorModel)];
       AppModel enrichedAppModel = appModel with
       {
         Version = generatorModel.Version,
         CommitHash = generatorModel.CommitHash,
-        CommitDate = generatorModel.CommitDate,
-        RoutesEquatableArray = appRoutes
+        CommitDate = generatorModel.CommitDate
       };
 
       HelpEmitter.Emit(stringBuilder, enrichedAppModel, methodSuffix);
@@ -190,13 +173,13 @@ internal static partial class InterceptorEmitter
 
       if (appModel.HasRepl)
       {
-        ReplEmitter.Emit(stringBuilder, enrichedAppModel, methodSuffix, generatorModel.EndpointsEquatableArray, enumValues);
+        ReplEmitter.Emit(stringBuilder, enrichedAppModel, methodSuffix);
         stringBuilder.AppendLine();
       }
 
       if (appModel.HasCompletion || appModel.HasRepl)
       {
-        CompletionEmitter.Emit(stringBuilder, enrichedAppModel, methodSuffix, generatorModel.EndpointsEquatableArray, enumValues);
+        CompletionEmitter.Emit(stringBuilder, enrichedAppModel, methodSuffix, enumValues);
         stringBuilder.AppendLine();
       }
     }

@@ -7,7 +7,7 @@
 
 An MCP tool and its CLI route therefore have the same name and take the same arguments. A request that `--json-args` rejects is rejected by `tools/call` with the same message. See [Agent invocation](agent-invocation.md) for the CLI side of the contract.
 
-The direction is Nuru routes to MCP tools. `TimeWarp.Nuru.McpBridge` (task 507) maps the other way, from `[McpServerTool]` methods to Nuru routes, and is a separate package. `TimeWarp.Nuru.Mcp` is the frozen dev-assist server and is not related to either.
+The direction is Nuru routes to MCP tools. `TimeWarp.Nuru.McpBridge` (task 507) maps the other way, from `[McpServerTool]` methods to Nuru routes, and is a separate package.
 
 ## Stdio: the built-in `mcp` route
 
@@ -164,15 +164,20 @@ The other hints are never inferred. The endpoint class (an `[Operation]` contrac
 
 ```csharp
 using TimeWarp.Contracts;
+using TimeWarp.Mediator;
+using TimeWarp.Nuru;
 
 [Operation("find_references", Description = "Find every reference to a symbol", Title = "Find references")]
 [OpenWorld(false)]
 public sealed class FindReferencesQuery : IQuery<string> { ... }
 
-[NuruRoute("cache clear", Description = "Delete every cached entry")]
+[NuruRouteGroup("cache")]
+public abstract class CacheGroup;
+
+[NuruRoute("clear", Description = "Delete every cached entry")]
 [System.ComponentModel.DisplayName("Clear the cache")]
 [Destructive]
-public sealed class ClearCacheCommand : ICommand<Unit> { ... }
+public sealed class ClearCacheCommand : CacheGroup, ICommand<Unit> { ... }
 ```
 
 `--capabilities` carries the same members, so a CLI agent sees the same hints. A route without an attribute has no catalog member, and its tool leaves the hint unset. The MCP specification tells clients to treat an unset `destructiveHint` on a tool that is not read-only as possibly destructive, and an unset `openWorldHint` as open-world. `[Destructive(false)]` says a command only adds data. `[OpenWorld(false)]` says a route works only on local state. The attributes are supported on endpoint classes, contract and route alike. A blank or whitespace operation `Title` publishes no title, and `[DisplayName]` does not set an operation's title. Fluent `Map()` routes cannot carry them. See [Neutral contracts](neutral-contracts.md#tool-hints) for how a contract carries them.
@@ -226,6 +231,15 @@ The server instructions are the app description (`WithDescription`), then the `i
 ## Filtering
 
 `groupFilter` (or `NuruMcpHostOptions.GroupFilter`) publishes only the routes in one group. It uses the rule `--capabilities --group-filter` uses: the filter is split on `.` or space, and each segment is compared with the route's `groupPath` ignoring case. With `groupFilter: "admin"` the server lists only the `admin ...` routes, and calls to other routes fail as unknown tools.
+
+Use `NuruMcpHostOptions.RouteFilter` to select individual routes after `GroupFilter` runs. For example, to keep local-only routes out of MCP, configure the host like this:
+
+```csharp
+builder.Services.AddMcpServer()
+  .WithNuruTools(nuruApp, options => options.RouteFilter = endpoint => endpoint.LocalOnly != true);
+```
+
+When the predicate returns `false`, the route does not appear in `tools/list`, cannot be called through MCP, and reserves no tool name. Set `RouteFilter` on the options for `WithNuruTools` or `NuruMcpServer.RunStdioAsync`. The generated `AddMcpRoute` accepts only compile-time constants, so it cannot take a predicate.
 
 ## Related documentation
 

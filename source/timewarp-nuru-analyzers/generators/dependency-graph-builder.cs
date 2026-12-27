@@ -1,11 +1,9 @@
 #region Purpose
 // Builds and analyzes dependency graphs for service resolution.
-// Implements topological sorting (Kahn's algorithm) and circular dependency detection (DFS).
+// Implements circular dependency detection (DFS).
 #endregion
 
 #region Design
-// - TopologicalSort uses Kahn's algorithm for deterministic output; when a cycle prevents a full sort it
-//   returns the original order.
 // - Framework service types are always available and are skipped when building dependency edges.
 // - Scoped is compatible with Singleton because a single CLI run treats Scoped as one instance, unless the
 //   Scoped service injects a session-scoped or command-scoped service (IsCaptiveScopedDependency).
@@ -17,89 +15,6 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class DependencyGraphBuilder
 {
-  public static ImmutableArray<ServiceDefinition> TopologicalSort(
-    ImmutableArray<ServiceDefinition> services)
-  {
-    if (services.IsDefaultOrEmpty || services.Length == 1)
-      return services;
-
-    Dictionary<string, ServiceDefinition> serviceByImpl = [with(StringComparer.Ordinal)];
-    foreach (ServiceDefinition serviceDefinition in services)
-    {
-      serviceByImpl[NormalizeTypeName(serviceDefinition.ImplementationTypeName)] = serviceDefinition;
-    }
-
-    Dictionary<string, HashSet<string>> adjacencyList = [with(StringComparer.Ordinal)];
-    Dictionary<string, int> inDegree = [with(StringComparer.Ordinal)];
-
-    foreach (ServiceDefinition serviceDefinition in services)
-    {
-      string implName = NormalizeTypeName(serviceDefinition.ImplementationTypeName);
-      if (!adjacencyList.ContainsKey(implName))
-        adjacencyList[implName] = [with(StringComparer.Ordinal)];
-      if (!inDegree.ContainsKey(implName))
-        inDegree[implName] = 0;
-
-      if (!serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
-      {
-        foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
-        {
-          string normalizedDep = NormalizeTypeName(depType);
-
-          if (FrameworkServices.IsFrameworkServiceType(depType))
-            continue;
-
-          if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? dependencyServiceDefinition) ||
-              TryFindServiceByServiceType(services, normalizedDep, out dependencyServiceDefinition))
-          {
-            string depImplName = NormalizeTypeName(dependencyServiceDefinition!.ImplementationTypeName);
-
-            if (!adjacencyList.ContainsKey(depImplName))
-              adjacencyList[depImplName] = [with(StringComparer.Ordinal)];
-
-            if (adjacencyList[depImplName].Add(implName))
-            {
-              inDegree[implName] = inDegree.GetValueOrDefault(implName, 0) + 1;
-            }
-          }
-        }
-      }
-    }
-
-    Queue<string> queue = new();
-    List<ServiceDefinition> result = [with(services.Length)];
-
-    foreach (KeyValuePair<string, int> keyValuePair in inDegree)
-    {
-      if (keyValuePair.Value == 0)
-        queue.Enqueue(keyValuePair.Key);
-    }
-
-    while (queue.Count > 0)
-    {
-      string current = queue.Dequeue();
-      if (serviceByImpl.TryGetValue(current, out ServiceDefinition? readyServiceDefinition))
-      {
-        result.Add(readyServiceDefinition);
-      }
-
-      if (adjacencyList.TryGetValue(current, out HashSet<string>? neighbors))
-      {
-        foreach (string neighbor in neighbors)
-        {
-          inDegree[neighbor]--;
-          if (inDegree[neighbor] == 0)
-            queue.Enqueue(neighbor);
-        }
-      }
-    }
-
-    if (result.Count != services.Length)
-      return services;
-
-    return [.. result];
-  }
-
   public static ImmutableArray<string> DetectCircularDependencies(
     ImmutableArray<ServiceDefinition> services)
   {
@@ -109,29 +24,29 @@ internal static class DependencyGraphBuilder
     Dictionary<string, ServiceDefinition> serviceByImpl = [with(StringComparer.Ordinal)];
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      serviceByImpl[NormalizeTypeName(serviceDefinition.ImplementationTypeName)] = serviceDefinition;
+      serviceByImpl[CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ImplementationTypeName)] = serviceDefinition;
     }
 
     Dictionary<string, List<string>> graph = [with(StringComparer.Ordinal)];
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      string implName = NormalizeTypeName(serviceDefinition.ImplementationTypeName);
+      string implName = CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ImplementationTypeName);
       if (!graph.ContainsKey(implName))
         graph[implName] = [];
 
-      if (!serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
+      if (!serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty)
       {
-        foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
+        foreach (ConstructorParameter constructorParameter in serviceDefinition.ConstructorParametersEquatableArray)
         {
-          string normalizedDep = NormalizeTypeName(depType);
+          string normalizedDep = CSharpIdentifierUtils.WithoutGlobalPrefix(constructorParameter.TypeName);
 
-          if (FrameworkServices.IsFrameworkServiceType(depType))
+          if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
             continue;
 
           if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? dependencyServiceDefinition) ||
               TryFindServiceByServiceType(services, normalizedDep, out dependencyServiceDefinition))
           {
-            string depImplName = NormalizeTypeName(dependencyServiceDefinition!.ImplementationTypeName);
+            string depImplName = CSharpIdentifierUtils.WithoutGlobalPrefix(dependencyServiceDefinition!.ImplementationTypeName);
             graph[implName].Add(depImplName);
           }
         }
@@ -192,22 +107,22 @@ internal static class DependencyGraphBuilder
     Dictionary<string, ServiceDefinition> serviceByImpl = [with(StringComparer.Ordinal)];
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      serviceByImpl[NormalizeTypeName(serviceDefinition.ImplementationTypeName)] = serviceDefinition;
+      serviceByImpl[CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ImplementationTypeName)] = serviceDefinition;
     }
 
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
+      if (serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty)
         continue;
 
       if (serviceDefinition.ServiceLifetime == ServiceLifetime.Transient)
         continue;
 
-      foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
+      foreach (ConstructorParameter constructorParameter in serviceDefinition.ConstructorParametersEquatableArray)
       {
-        string normalizedDep = NormalizeTypeName(depType);
+        string normalizedDep = CSharpIdentifierUtils.WithoutGlobalPrefix(constructorParameter.TypeName);
 
-        if (FrameworkServices.IsFrameworkServiceType(depType))
+        if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
           continue;
 
         if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? dependencyServiceDefinition) ||
@@ -274,22 +189,22 @@ internal static class DependencyGraphBuilder
     ImmutableArray<ServiceDefinition> services,
     HashSet<string> stack)
   {
-    string name = NormalizeTypeName(serviceDefinition.ImplementationTypeName);
+    string name = CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ImplementationTypeName);
     if (!stack.Add(name))
       return false;
 
     try
     {
-      if (serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
+      if (serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty)
         return false;
 
-      foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
+      foreach (ConstructorParameter constructorParameter in serviceDefinition.ConstructorParametersEquatableArray)
       {
-        if (FrameworkServices.IsFrameworkServiceType(depType))
+        if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
           continue;
 
-        if (!TryFindServiceByServiceType(services, depType, out ServiceDefinition? dependencyServiceDefinition) &&
-            !TryFindByImplementation(services, depType, out dependencyServiceDefinition))
+        if (!TryFindServiceByServiceType(services, constructorParameter.TypeName, out ServiceDefinition? dependencyServiceDefinition) &&
+            !TryFindByImplementation(services, constructorParameter.TypeName, out dependencyServiceDefinition))
         {
           continue;
         }
@@ -317,10 +232,10 @@ internal static class DependencyGraphBuilder
     string typeName,
     out ServiceDefinition? serviceDefinition)
   {
-    string normalized = NormalizeTypeName(typeName);
+    string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);
     foreach (ServiceDefinition candidateServiceDefinition in services)
     {
-      if (NormalizeTypeName(candidateServiceDefinition.ImplementationTypeName) == normalized)
+      if (CSharpIdentifierUtils.WithoutGlobalPrefix(candidateServiceDefinition.ImplementationTypeName) == normalized)
       {
         serviceDefinition = candidateServiceDefinition;
         return true;
@@ -331,24 +246,17 @@ internal static class DependencyGraphBuilder
     return false;
   }
 
-  private static string NormalizeTypeName(string typeName)
-  {
-    return typeName.StartsWith("global::", StringComparison.Ordinal)
-      ? typeName[8..]
-      : typeName;
-  }
-
   private static bool TryFindServiceByServiceType(
     ImmutableArray<ServiceDefinition> services,
     string serviceTypeName,
     out ServiceDefinition? serviceDefinition)
   {
     serviceDefinition = null;
-    string normalized = NormalizeTypeName(serviceTypeName);
+    string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(serviceTypeName);
 
     foreach (ServiceDefinition sServiceDefinition in services)
     {
-      if (NormalizeTypeName(sServiceDefinition.ServiceTypeName) == normalized)
+      if (CSharpIdentifierUtils.WithoutGlobalPrefix(sServiceDefinition.ServiceTypeName) == normalized)
       {
         serviceDefinition = sServiceDefinition;
         return true;

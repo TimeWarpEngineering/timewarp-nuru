@@ -148,6 +148,10 @@ compile against 3.0:
 | `AddReplSupport()` | `AddRepl()` or `AddRepl(Action<ReplOptions>)` |
 | `AddRoute(...)` as shown in older samples | `Map(...).WithHandler(...).Done()` |
 
+## REPL options
+
+Replace `AddReplOptions()` with `AddRepl()` and `AddReplOptions(configure)` with `AddRepl(configure)`.
+
 ## Obsolete members that stay for 3.0
 
 These compile with an obsolete warning and remain in 3.0 so existing calls
@@ -158,7 +162,6 @@ keep a migration message. They are scheduled to leave after 3.0, not in the
   Register services with `ConfigureServices(Action<IServiceCollection>)`.
   For a runtime Microsoft.Extensions.DependencyInjection container, call
   `UseMicrosoftDependencyInjection()` before `ConfigureServices`.
-- `AddReplOptions(...)` still works. New code calls `AddRepl()`.
 
 ## TimeWarp.Nuru.Mcp is not part of 3.0
 
@@ -166,8 +169,7 @@ The `TimeWarp.Nuru.Mcp` tool package does not ship with 3.0. The MCP server is
 frozen, and its syntax and handler-generation answers do not match the 3.0
 surface. Do not install a `3.0.0` `TimeWarp.Nuru.Mcp`; none is published.
 Use the Nuru skill (`skills/tw-nuru/SKILL.md`) and the `samples/` files
-instead. The source stays in `source/timewarp-nuru-mcp` and still builds; pass
-`-p:NuruMcpPack=true` to `dotnet pack` for a local package.
+instead. The server source has been removed from the repository.
 
 ## What did not move
 

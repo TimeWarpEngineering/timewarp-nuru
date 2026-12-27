@@ -73,6 +73,27 @@ public class JsonArgsStdinAndDefaultsTests
     testTerminal.OutputContains("promoted:prod").ShouldBeTrue();
   }
 
+  public static async Task Should_keep_option_errors_when_a_literal_follows_a_parameter()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("promote {env} now --verbose,-v --title? {title}")
+        .WithHandler((string env, bool verbose, string? title) => $"promoted:{env}|{verbose}|{title}")
+        .AsCommand()
+        .Done()
+      .Build();
+
+    int typo = await nuruApp.RunAsync(["promote", "prod", "now", "--verbos", "--json-args", "{}"]);
+    typo.ShouldBe(1);
+    testTerminal.ErrorContains("Unknown option '--verbos'. Did you mean '--verbose'?").ShouldBeTrue();
+
+    testTerminal.Clear();
+    int missing = await nuruApp.RunAsync(["promote", "prod", "now", "--title", "--json-args", "{}"]);
+    missing.ShouldBe(1);
+    testTerminal.ErrorContains("Missing value for option 'title'").ShouldBeTrue();
+  }
+
   public static async Task Should_not_call_an_argv_conversion_failure_a_json_type_error()
   {
     using TestTerminal testTerminal = new();

@@ -103,8 +103,8 @@ Console.WriteLine("\nTest 3: Chained styles");
   Console.WriteLine("  PASSED".Green());
 }
 
-// Test 4: CSS named colors
-Console.WriteLine("\nTest 4: CSS named colors");
+// Test 4: Bright ANSI colors
+Console.WriteLine("\nTest 4: Bright ANSI colors");
 {
   using TestTerminal terminal = new();
 
@@ -113,9 +113,9 @@ Console.WriteLine("\nTest 4: CSS named colors");
     .Map("palette")
       .WithHandler((ITerminal t) =>
       {
-        t.WriteLine("Coral text".Coral());
-        t.WriteLine("Gold highlight".Gold());
-        t.WriteLine("Navy message".Navy());
+        t.WriteLine("Bright red text".BrightRed());
+        t.WriteLine("Bright yellow highlight".BrightYellow());
+        t.WriteLine("Bright blue message".BrightBlue());
       })
       .AsQuery()
       .Done()
@@ -123,9 +123,9 @@ Console.WriteLine("\nTest 4: CSS named colors");
 
   (await app.RunAsync(["palette"])).ShouldBe(0);
 
-  terminal.OutputContains("Coral text").ShouldBeTrue();
-  terminal.OutputContains("Gold highlight").ShouldBeTrue();
-  terminal.OutputContains("Navy message").ShouldBeTrue();
+  terminal.OutputContains("Bright red text").ShouldBeTrue();
+  terminal.OutputContains("Bright yellow highlight").ShouldBeTrue();
+  terminal.OutputContains("Bright blue message").ShouldBeTrue();
   Console.WriteLine("  PASSED".Green());
 }
 

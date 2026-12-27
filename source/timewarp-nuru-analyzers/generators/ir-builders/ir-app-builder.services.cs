@@ -3,8 +3,7 @@
 #endregion
 
 #region Design
-// - UseTerminal is a no-op because the terminal is runtime only.
-// - SetConfigureServicesBody is used when UseMicrosoftDependencyInjection is enabled, so the user's delegate
+// - AddConfigureServicesBody is used when UseMicrosoftDependencyInjection is enabled, so the user's delegate
 //   runs at runtime.
 // - AddExtensionMethodCall feeds NURU052 warnings about service registrations the generator cannot analyze.
 // - UseDirectInvoke opts the app out of mediator dispatch: nested handlers are constructed and invoked
@@ -14,84 +13,67 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuilder<TSelf>
+internal sealed partial class IrAppBuilder : IrRouteSource
 {
-  public TSelf AddBehavior(BehaviorDefinition behaviorDefinition)
+  public void AddBehavior(BehaviorDefinition behaviorDefinition)
   {
     Behaviors.Add(behaviorDefinition);
-    return (TSelf)this;
   }
 
-  public TSelf AddService(ServiceDefinition serviceDefinition)
+  public void AddService(ServiceDefinition serviceDefinition)
   {
     Services.Add(serviceDefinition);
-    return (TSelf)this;
   }
 
-  public TSelf AddExtensionMethodCall(ExtensionMethodCall extensionMethodCall)
+  public void AddExtensionMethodCall(ExtensionMethodCall extensionMethodCall)
   {
     ExtensionMethods.Add(extensionMethodCall);
-    return (TSelf)this;
   }
 
-  public TSelf UseTerminal()
-  {
-    return (TSelf)this;
-  }
-
-  public TSelf UseTelemetry()
+  public void UseTelemetry()
   {
     TelemetryEnabled = true;
     OptionsTelemetryModel = TelemetryModel.DefaultTelemetryModel;
-    return (TSelf)this;
   }
 
-  public TSelf UseTelemetry(TelemetryModel optionsTelemetryModel)
+  public void UseTelemetry(TelemetryModel optionsTelemetryModel)
   {
     TelemetryEnabled = true;
     OptionsTelemetryModel = optionsTelemetryModel;
-    return (TSelf)this;
   }
 
-  public TSelf EnableCompletion()
+  public void EnableCompletion()
   {
     CompletionEnabled = true;
-    return (TSelf)this;
   }
 
-  public TSelf UseMicrosoftDependencyInjection()
+  public void UseMicrosoftDependencyInjection()
   {
     MicrosoftDependencyInjectionEnabled = true;
-    return (TSelf)this;
   }
 
-  public TSelf UseDirectInvoke()
+  public void UseDirectInvoke()
   {
     DirectInvokeEnabled = true;
-    return (TSelf)this;
   }
 
-  public TSelf UseVerbatimRendererOutput()
+  public void UseVerbatimRendererOutput()
   {
     VerbatimRendererOutputEnabled = true;
-    return (TSelf)this;
   }
 
-  public TSelf UseProblemRendererForErrors()
+  public void UseProblemRendererForErrors()
   {
     ProblemRendererForErrorsEnabled = true;
-    return (TSelf)this;
   }
 
-  public TSelf SetConfigureServicesBody(string lambdaBody)
+  public void AddConfigureServicesBody(string lambdaBody)
   {
-    ConfigureServicesBody = lambdaBody;
-    return (TSelf)this;
+    ConfigureServicesBodies.Add(lambdaBody);
   }
 
-  public TSelf AddTypeConverter(CustomConverterDefinition customConverterDefinition)
+  public void AddTypeConverter(CustomConverterDefinition customConverterDefinition)
   {
     CustomConverters.Add(customConverterDefinition);
-    return (TSelf)this;
   }
 }

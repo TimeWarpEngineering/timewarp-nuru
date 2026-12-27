@@ -36,7 +36,7 @@ public sealed class IndexListQuery : IndexGroup, IQuery<Unit>
       {
         await terminal.WriteLineAsync($"  {cliInfo.Name} v{cliInfo.Version}").ConfigureAwait(false);
         await terminal.WriteLineAsync($"    Endpoints: {cliInfo.EndpointCount}").ConfigureAwait(false);
-        await terminal.WriteLineAsync($"    Indexed: {cliInfo.IndexedAt:yyyy-MM-dd HH:mm:ss} UTC").ConfigureAwait(false);
+        await terminal.WriteLineAsync($"    Indexed: {cliInfo.IndexedAt.UtcDateTime:yyyy-MM-dd HH:mm:ss} UTC").ConfigureAwait(false);
       }
 
       return default;

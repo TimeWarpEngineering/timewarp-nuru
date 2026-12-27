@@ -5,24 +5,22 @@
 
 #region Design
 // Commands run through a ReplCommandExecutor delegate into the generated matcher, so the REPL needs no
-// route table of its own. RunAsync runs and disposes a local instance; CurrentSession only mirrors
-// it, so concurrent sessions cannot dispose each other. The in-flight command's token source is
+// route table of its own. RunAsync runs and disposes a local instance. The in-flight command's token source is
 // published for the Ctrl+C handler, which runs on another thread, and is owned by the executing
 // method, not by Dispose. The session tells the app it owns Ctrl+C for the whole run, so a CLI
 // RunAsync does not cancel the session token or start its termination timeout. Only executed
 // commands set the exit code, so a piped script whose last command failed still exits non-zero.
-// - CurrentSession is guaranteed non-null while REPL commands execute.
-// - Dispose is idempotent; it unhooks the Ctrl+C handler and saves history. The goodbye message
+// - Dispose is idempotent; it unhooks the Ctrl+C handler. The goodbye message
 //   is cosmetic and not part of the critical cleanup.
-// - RunAsync clears CurrentSession only if it still points at this session, so a newer session is
-//   never nulled.
 // - Per-command token source is linked to the external token. External cancellation (host
 //   shutdown) unwinds RunAsync; an OperationCanceledException not raised by the per-command
 //   token (e.g. an HttpClient timeout) is an ordinary command failure, not a user cancel.
 // - Ctrl+C on a running command reports cancellation, returns to the prompt, and exits 130
 //   (128 + SIGINT). Cancellation is not a command failure, so ContinueOnError does not apply, and
-//   it honors ShowExitCode/ShowTiming without the "Exiting REPL" text. Idle Ctrl+C only prints a
-//   newline; exit with `exit` or Ctrl+D. The handler swallows a cancel racing with disposal and
+//   it honors ShowExitCode/ShowTiming without the "Exiting REPL" text.
+//   At a Linux prompt Ctrl+C copies the selection or cancels the line through the key binding.
+//   Where the console raises a signal, idle Ctrl+C only prints a newline. Exit with `exit` or Ctrl+D.
+//   The handler swallows a cancel racing with disposal and
 //   exceptions thrown by user cancellation callbacks, since an unhandled exception on the console
 //   event thread would kill the process. The field is unpublished before disposal so the handler
 //   never cancels a disposed source (CA2213 is suppressed for that reason).
@@ -46,7 +44,7 @@ public sealed class ReplSession : IDisposable
   private readonly NuruApp NuruApp;
   private readonly ReplOptions ReplOptions;
   private readonly ReplHistory ReplHistory;
-  private readonly IReplRouteProvider ReplRouteProvider;
+  private readonly IShellCompletionProvider ShellCompletionProvider;
   private readonly ReplCommandExecutor ReplCommandExecutor;
   private readonly ITerminal Terminal;
   private readonly ReplCommands ReplCommands;
@@ -60,20 +58,16 @@ public sealed class ReplSession : IDisposable
   private volatile CancellationTokenSource? CurrentCommandCancellationTokenSource;
 #pragma warning restore CA2213
 
-  public static ReplSession? CurrentReplSession { get; private set; }
-
-  internal ReplCommands GetCommands() => ReplCommands;
-
   internal ReplSession(
     NuruApp nuruApp,
     ReplOptions replOptions,
-    IReplRouteProvider replRouteProvider,
+    IShellCompletionProvider shellCompletionProvider,
     ReplCommandExecutor replCommandExecutor,
     ILoggerFactory? loggerFactory)
   {
     NuruApp = nuruApp ?? throw new ArgumentNullException(nameof(nuruApp));
     ReplOptions = replOptions ?? new ReplOptions();
-    ReplRouteProvider = replRouteProvider ?? EmptyReplRouteProvider.SharedEmptyReplRouteProvider;
+    ShellCompletionProvider = shellCompletionProvider ?? EmptyShellCompletionProvider.SharedEmptyShellCompletionProvider;
     ReplCommandExecutor = replCommandExecutor ?? throw new ArgumentNullException(nameof(replCommandExecutor));
     LoggerFactory = loggerFactory;
     Terminal = nuruApp.Terminal;
@@ -88,22 +82,18 @@ public sealed class ReplSession : IDisposable
 
     Terminal.CancelKeyPress -= OnCancelKeyPress;
 
-    if (ReplOptions.PersistHistory)
-      ReplHistory.Save();
-
     Disposed = true;
   }
 
   public static async Task<int> RunAsync(
     NuruApp nuruApp,
     ReplOptions replOptions,
-    IReplRouteProvider replRouteProvider,
+    IShellCompletionProvider shellCompletionProvider,
     ReplCommandExecutor replCommandExecutor,
     ILoggerFactory? loggerFactory,
     CancellationToken cancellationToken = default)
   {
-    ReplSession replSession = new(nuruApp, replOptions, replRouteProvider, replCommandExecutor, loggerFactory);
-    CurrentReplSession = replSession;
+    ReplSession replSession = new(nuruApp, replOptions, shellCompletionProvider, replCommandExecutor, loggerFactory);
     nuruApp.EnterReplCancellation();
 
     try
@@ -115,11 +105,6 @@ public sealed class ReplSession : IDisposable
       nuruApp.ExitReplCancellation();
 
       replSession.Dispose();
-
-      if (ReferenceEquals(CurrentReplSession, replSession))
-      {
-        CurrentReplSession = null;
-      }
     }
   }
 
@@ -213,30 +198,31 @@ public sealed class ReplSession : IDisposable
 
     if (args.Length > 0 && args[0] == "key-bindings")
     {
-      string profileName = ReplConsoleReader?.ProfileName
-        ?? (ReplOptions.KeyBindingProfile as IKeyBindingProfile)?.Name
-        ?? ReplOptions.KeyBindingProfileName;
-      ReplCommands.ShowKeyBindings(args, profileName);
+      ReplCommands.ShowKeyBindings(args, GetConsoleReader);
       return true;
     }
 
     return false;
   }
 
+  private ReplConsoleReader GetConsoleReader() =>
+    ReplConsoleReader ??= new(
+      ReplHistory.AsReadOnly,
+      ShellCompletionProvider,
+      ReplOptions,
+      LoggerFactory,
+      Terminal,
+      NuruApp.CompletionSourceRegistry);
+
   private async Task<string?> ReadCommandInputAsync()
   {
     if (ReplOptions.EnableArrowHistory && !Terminal.IsInputRedirected)
     {
-      ReplConsoleReader ??= new(
-        ReplHistory.AsReadOnly,
-        ReplRouteProvider,
-        ReplOptions,
-        LoggerFactory,
-        Terminal);
+      ReplConsoleReader replConsoleReader = GetConsoleReader();
 
       try
       {
-        return await ReplConsoleReader.ReadLineAsync(ReplOptions.Prompt).ConfigureAwait(false);
+        return await replConsoleReader.ReadLineAsync(ReplOptions.Prompt).ConfigureAwait(false);
       }
       catch (InvalidOperationException)
       {

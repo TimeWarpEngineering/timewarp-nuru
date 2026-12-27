@@ -18,7 +18,8 @@ internal static class ImplementsExtractor
 {
   public static InterfaceImplementationDefinition? Extract(
     InvocationExpressionSyntax invocationExpressionSyntax,
-    SemanticModel semanticModel)
+    SemanticModel semanticModel,
+    CancellationToken cancellationToken)
   {
     string? filterTypeName = ExtractGenericTypeArgument(invocationExpressionSyntax, semanticModel);
     if (filterTypeName is null)
@@ -30,7 +31,7 @@ internal static class ImplementsExtractor
 
     ExpressionSyntax argumentExpressionSyntax = argumentListSyntax.Arguments[0].Expression;
 
-    ImmutableArray<PropertyAssignment> properties = ExtractPropertyAssignments(argumentExpressionSyntax, semanticModel);
+    ImmutableArray<PropertyAssignment> properties = ExtractPropertyAssignments(argumentExpressionSyntax, semanticModel, cancellationToken);
 
     return new InterfaceImplementationDefinition(filterTypeName, properties);
   }
@@ -59,18 +60,19 @@ internal static class ImplementsExtractor
 
   private static ImmutableArray<PropertyAssignment> ExtractPropertyAssignments(
     ExpressionSyntax expressionSyntax,
-    SemanticModel semanticModel)
+    SemanticModel semanticModel,
+    CancellationToken cancellationToken)
   {
     ImmutableArray<PropertyAssignment>.Builder propertiesBuilder = ImmutableArray.CreateBuilder<PropertyAssignment>();
 
     switch (expressionSyntax)
     {
       case SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax:
-        ExtractFromBody(simpleLambdaExpressionSyntax.Body, semanticModel, propertiesBuilder);
+        ExtractFromBody(simpleLambdaExpressionSyntax.Body, semanticModel, propertiesBuilder, cancellationToken);
         break;
 
       case ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax:
-        ExtractFromBody(parenthesizedLambdaExpressionSyntax.Body, semanticModel, propertiesBuilder);
+        ExtractFromBody(parenthesizedLambdaExpressionSyntax.Body, semanticModel, propertiesBuilder, cancellationToken);
         break;
     }
 
@@ -80,12 +82,13 @@ internal static class ImplementsExtractor
   private static void ExtractFromBody(
     RoslynSyntaxNode bodySyntaxNode,
     SemanticModel semanticModel,
-    ImmutableArray<PropertyAssignment>.Builder propertiesBuilder)
+    ImmutableArray<PropertyAssignment>.Builder propertiesBuilder,
+    CancellationToken cancellationToken)
   {
     switch (bodySyntaxNode)
     {
       case AssignmentExpressionSyntax assignmentExpressionSyntax:
-        PropertyAssignment? propertyAssignment = ExtractSingleAssignment(assignmentExpressionSyntax, semanticModel);
+        PropertyAssignment? propertyAssignment = ExtractSingleAssignment(assignmentExpressionSyntax, semanticModel, cancellationToken);
         if (propertyAssignment is not null)
           propertiesBuilder.Add(propertyAssignment);
 
@@ -97,7 +100,7 @@ internal static class ImplementsExtractor
           if (statementSyntax is ExpressionStatementSyntax expressionStatementSyntax &&
               expressionStatementSyntax.Expression is AssignmentExpressionSyntax blockAssignmentExpressionSyntax)
           {
-            PropertyAssignment? blockPropertyAssignment = ExtractSingleAssignment(blockAssignmentExpressionSyntax, semanticModel);
+            PropertyAssignment? blockPropertyAssignment = ExtractSingleAssignment(blockAssignmentExpressionSyntax, semanticModel, cancellationToken);
             if (blockPropertyAssignment is not null)
               propertiesBuilder.Add(blockPropertyAssignment);
           }
@@ -109,17 +112,18 @@ internal static class ImplementsExtractor
 
   private static PropertyAssignment? ExtractSingleAssignment(
     AssignmentExpressionSyntax assignmentExpressionSyntax,
-    SemanticModel semanticModel)
+    SemanticModel semanticModel,
+    CancellationToken cancellationToken)
   {
     if (assignmentExpressionSyntax.Left is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return null;
 
     string propertyName = memberAccessExpressionSyntax.Name.Identifier.Text;
 
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(memberAccessExpressionSyntax);
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(memberAccessExpressionSyntax, cancellationToken);
     string propertyType = GetPropertyType(symbolInfo, memberAccessExpressionSyntax, semanticModel);
 
-    string valueExpression = assignmentExpressionSyntax.Right.ToFullString().Trim();
+    string valueExpression = LambdaBodyQualifier.Qualify(assignmentExpressionSyntax.Right, semanticModel, cancellationToken).Trim();
 
     return new PropertyAssignment(propertyName, propertyType, valueExpression);
   }

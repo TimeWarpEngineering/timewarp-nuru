@@ -41,14 +41,6 @@ public sealed class NuruTelemetryOptions
 
   public IList<string> Meters { get; } = [];
 
-  internal string? EffectiveOtlpEndpoint =>
-    OtlpEndpoint ?? Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT");
-
-  internal string EffectiveServiceName =>
-    Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME") ?? ServiceName;
-
-  internal bool ShouldExportTelemetry => !string.IsNullOrEmpty(EffectiveOtlpEndpoint);
-
   private static string GetDefaultServiceName()
   {
     return System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name ?? "nuru-app";

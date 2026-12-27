@@ -220,6 +220,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandler
         using TimeWarp.Contracts;
         using TimeWarp.Nuru;
 
+        [Operation("plain-request")]
+        public sealed class PlainRequest : TimeWarp.Mediator.IRequest<string> { }
+
         [Operation("not an endpoint")]
         public sealed class T508SpacedOperation
         {
@@ -237,6 +240,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandler
       generatorDriverRunResult.Diagnostics.Concat(generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics))
         .Any(diagnostic => diagnostic.Id == "NURU_A001")
         .ShouldBeFalse();
+      HasH008(generatorDriverRunResult).ShouldBeFalse();
+      GeneratedText(generatorDriverRunResult).ShouldNotContain("plain-request");
       GeneratedText(generatorDriverRunResult).ShouldNotContain("not an endpoint");
       await Task.CompletedTask;
     }

@@ -4,26 +4,13 @@
 // ============================================================================
 // TIMEWARP.NURU - FLUENT DSL SYNTAX EXAMPLES
 // ============================================================================
-// This file provides Fluent DSL syntax examples for the MCP Server.
-//
 // The Fluent DSL uses builder.Map().WithHandler().AsCommand().Done()
 // Benefits: Minimal API style, good for simple cases and quick prototyping.
 // Use this for: Simple scripts, prototyping, migration from minimal APIs.
 //
 // For Endpoint DSL examples, see: samples/endpoints/03-syntax/
 //
-// IMPORTANT: This file is used by the TimeWarp.Nuru MCP Server
-// ============================================================================
-// The MCP server extracts code snippets from the #region blocks below to
-// provide syntax documentation to AI assistants and IDE integrations.
-//
-// DO NOT:
-// - Delete or rename the #region blocks
-// - Remove this file without updating Source/TimeWarp.Nuru.Mcp/Tools/GetSyntaxTool.cs
-// - Add code that doesn't compile
-//
-// This file MUST compile successfully - it serves as both documentation
-// and validation that all syntax examples are correct and working.
+// This file serves as a syntax reference and must compile successfully.
 // ============================================================================
 
 using System.Net;

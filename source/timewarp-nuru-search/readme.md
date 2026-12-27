@@ -28,6 +28,8 @@ nuru search --query "greet name"
 the file name of its executable. Both select the same CLI: an app built with `WithName("probe")`
 from an executable named `core-routing` is found by `--cli probe` and by `--cli core-routing`. When
 neither name is indexed yet, `--cli` looks the value up on PATH and indexes that executable first.
+For an indexed CLI, `search --cli` refreshes the index entry when the executable's last write time
+is later than the time the CLI was indexed.
 
 ### List indexed CLIs
 

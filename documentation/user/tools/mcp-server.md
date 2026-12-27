@@ -5,7 +5,9 @@ AI-powered development assistance for TimeWarp.Nuru through the Model Context Pr
 > **Not part of 3.0.** The `TimeWarp.Nuru.Mcp` package is frozen and is not published
 > with TimeWarp.Nuru 3.0. Its syntax and handler-generation answers do not match the 3.0
 > surface. Use the Nuru skill (`skills/tw-nuru/SKILL.md`) and the `samples/` files instead.
-> The instructions below apply to older prereleases only.
+> The instructions below apply to older prereleases only. Example lookup no longer
+> works in those versions because the repository no longer contains the server source
+> or the `samples/examples.json` manifest they fetch.
 
 ## What is the MCP Server?
 

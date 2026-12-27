@@ -1,7 +1,6 @@
 #region Purpose
 // Per-repo additions to the pull request build rule (kanban task 595).
-// Deserialized from dev.jsonc (DevCliConfigLocator: .tools/timewarp/dev-cli/dev.jsonc, else the
-// pilot .tools/devcli/dev.jsonc, else the legacy .timewarp/dev.jsonc) under the "pullRequestBuild" key and
+// Deserialized from .tools/timewarp/dev-cli/dev.jsonc under the "pullRequestBuild" key and
 // read by PullRequestBuildClassifier.DecideAsync.
 #endregion
 #region Design
@@ -17,7 +16,7 @@
 // build (fail closed) with a message naming the entry.
 //
 // BuildPaths win over every non-build list. NonBuildPaths never apply to the
-// protected build roots (source, tests, tools, msbuild), .github/workflows, or
+// protected build roots (source, tests, tools, msbuild), .github/workflows, .github/actions, or
 // a file named .editorconfig: the classifier checks those first.
 #endregion
 

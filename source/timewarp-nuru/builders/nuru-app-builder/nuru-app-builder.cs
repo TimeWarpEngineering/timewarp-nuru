@@ -11,8 +11,7 @@
 // - AddBehavior(): behaviors are singletons called in registration order; the generator extracts
 //   them at compile time and emits the pipeline wrapping into the interceptor.
 // - WithName / WithDescription: no-ops at runtime; the generator extracts the values.
-// - ConfigureHelp(): the lambda runs at runtime on HelpOptions and is also extracted at compile time
-//   to apply filters when emitting help listings.
+// - ConfigureHelp(): the generator extracts the filters when emitting help listings.
 // - Services: not populated and always throws; register with ConfigureServices, and call
 //   UseMicrosoftDependencyInjection first for a runtime container.
 // - CompletionRegistryConfiguration: set by EnableCompletion(), invoked by generated code at app
@@ -22,12 +21,10 @@
 
 namespace TimeWarp.Nuru;
 
-public partial class NuruAppBuilder
+public sealed partial class NuruAppBuilder
 {
-  private protected IConfiguration? Configuration;
-  private protected HelpOptions HelpOptions = new();
-  private protected ReplOptions? ReplOptions;
-  private protected ITerminal? Terminal;
+  private ReplOptions? ReplOptions;
+  private ITerminal? Terminal;
 
   internal Action<CompletionSourceRegistry>? CompletionRegistryConfiguration { get; set; }
 
@@ -39,28 +36,27 @@ public partial class NuruAppBuilder
       "The Services collection is not available on NuruAppBuilder. Use ConfigureServices(...) to register services. For a runtime Microsoft.Extensions.DependencyInjection container, call UseMicrosoftDependencyInjection() before ConfigureServices.");
 #pragma warning restore CA1822
 
-  public virtual NuruAppBuilder AddBehavior(Type behaviorType)
+  public NuruAppBuilder AddBehavior(Type behaviorType)
   {
     _ = behaviorType;
     return this;
   }
 
-  public virtual NuruAppBuilder WithName(string name)
+  public NuruAppBuilder WithName(string name)
   {
     _ = name;
     return this;
   }
 
-  public virtual NuruAppBuilder WithDescription(string description)
+  public NuruAppBuilder WithDescription(string description)
   {
     _ = description;
     return this;
   }
 
-  public virtual NuruAppBuilder ConfigureHelp(Action<HelpOptions> configure)
+  public NuruAppBuilder ConfigureHelp(Action<HelpOptions> configure)
   {
     ArgumentNullException.ThrowIfNull(configure);
-    configure(HelpOptions);
     return this;
   }
 

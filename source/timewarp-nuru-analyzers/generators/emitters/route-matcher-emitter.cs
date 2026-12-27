@@ -9,9 +9,8 @@
 // like --help REGARDLESS of whether they have required parameters. The check is `hasNoLiterals`
 // not `minPositionalArgs == 0`. Without this, --help gets consumed as a parameter value.
 //
-// ALIAS MATCHING: The alias string is a COMPLETE replacement for groupPrefix + pattern literals.
-// EmitAliasMatch must NOT re-emit literal segments from route.Segments — they are already
-// encoded in the alias parts. Only parameters, catch-all, and end-of-options segments are emitted.
+// RouteForm supplies expanded segments for both main and alias matches. The declaring
+// route retains its index for handler invocation and forwarding.
 //
 // POSITIONAL LENGTH: A route with no catch-all accepts at most its required positionals plus
 // its optional (non-catch-all) positionals. Extra tokens skip the route. A catch-all takes the rest.
@@ -38,7 +37,7 @@
 // the guard skip. The shape check also tries the positional args without the token right
 // after an unknown option, because that token is likely the option's value ("{file} --outpt out").
 // Only a typo of a value-taking option drops it; a flag typo leaves the next token positional.
-// Option type conversions run after that skip, because a missing value must skip, not error.
+// Convert option values only after the positional count and words match the route or alias.
 // A present option whose value is required sets the guard when no value token was taken, even
 // when a property default seeded the raw string. An optional value ({mode?}, nullable) still
 // binds that default. A repeated option with a required element does the same for a bare flag.
@@ -77,7 +76,8 @@ internal static partial class RouteMatcherEmitter
 {
   public static void Emit(
     StringBuilder stringBuilder,
-    RouteDefinition routeDefinition,
+    RouteForm routeForm,
+    int formIndex,
     int routeIndex,
     ImmutableArray<ServiceDefinition> services,
     ImmutableArray<BehaviorDefinition> behaviors = default,
@@ -86,12 +86,13 @@ internal static partial class RouteMatcherEmitter
     bool useRuntimeDI = false,
     string runtimeDISuffix = "",
     ImmutableArray<HttpClientConfiguration> httpClientConfigurations = default,
-    HashSet<RouteDefinition>? sharedPrefixHelpRoutes = null,
+    HashSet<RouteForm>? sharedPrefixHelpRoutes = null,
     bool useDirectInvoke = false,
     bool hasGeneratedMediator = false,
     bool forwardRoutes = false,
     bool verbatimRendererOutput = false)
   {
+    RouteDefinition routeDefinition = routeForm.SourceRouteDefinition;
     if (behaviors.IsDefault)
       behaviors = [];
     if (customConverters.IsDefault)
@@ -100,22 +101,18 @@ internal static partial class RouteMatcherEmitter
     stringBuilder.AppendLine(
       $"    // Route: {EscapeXmlComment(routeDefinition.FullPattern)}");
 
-    RouteHelpEmitter.EmitPerRouteHelpCheck(stringBuilder, routeDefinition, routeIndex, sharedPrefixHelpRoutes);
+    RouteHelpEmitter.EmitPerRouteHelpCheck(stringBuilder, routeForm, routeIndex, sharedPrefixHelpRoutes);
 
     bool forward = forwardRoutes && !routeDefinition.IsLocalOnly;
-    EmitMatch(stringBuilder, routeDefinition, routeIndex, services, behaviors, customConverters, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, httpClientConfigurations, useDirectInvoke, hasGeneratedMediator, forward, verbatimRendererOutput);
-
-    foreach (string alias in routeDefinition.AliasesEquatableArray)
-    {
-      EmitAliasMatch(stringBuilder, routeDefinition, routeIndex, alias, services, behaviors, customConverters, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, httpClientConfigurations, useDirectInvoke, hasGeneratedMediator, forward, verbatimRendererOutput);
-    }
+    EmitMatch(stringBuilder, routeForm, formIndex, routeIndex, services, behaviors, customConverters, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, httpClientConfigurations, useDirectInvoke, hasGeneratedMediator, forward, verbatimRendererOutput);
 
     stringBuilder.AppendLine();
   }
 
   private static void EmitMatch(
     StringBuilder stringBuilder,
-    RouteDefinition routeDefinition,
+    RouteForm routeForm,
+    int formIndex,
     int routeIndex,
     ImmutableArray<ServiceDefinition> services,
     ImmutableArray<BehaviorDefinition> behaviors,
@@ -129,7 +126,9 @@ internal static partial class RouteMatcherEmitter
     bool forward,
     bool verbatimRendererOutput)
   {
-    int minPositionalArgs = routeDefinition.PositionalMatchSegments.Count() + routeDefinition.Parameters.Count(parameterDefinition => !parameterDefinition.IsOptional && !parameterDefinition.IsCatchAll);
+    RouteDefinition routeDefinition = routeForm.SourceRouteDefinition;
+    string skipLabel = formIndex == 0 ? $"route_skip_{routeIndex}" : $"alias_skip_{routeIndex}_{formIndex - 1}";
+    int minPositionalArgs = routeForm.MatchWords.Length + routeDefinition.Parameters.Count(parameterDefinition => !parameterDefinition.IsOptional && !parameterDefinition.IsCatchAll);
 
     if (routeDefinition.HasRawCatchAll)
     {
@@ -141,26 +140,19 @@ internal static partial class RouteMatcherEmitter
     stringBuilder.AppendLine($"    if (routeArgs.Length >= {minPositionalArgs})");
     stringBuilder.AppendLine("    {");
 
-    bool hasNoLiterals = !routeDefinition.PositionalMatchSegments.Any();
+    bool hasNoLiterals = routeForm.MatchWords.IsEmpty;
     bool isBuiltInFlagRoute = routeDefinition.OriginalPattern is "--help" or "-h" or "--version" or "--capabilities";
     if (hasNoLiterals && !isBuiltInFlagRoute && !routeDefinition.HasRawCatchAll)
     {
       stringBuilder.AppendLine("      // Skip built-in flags for routes with no literals (default/options-only)");
       stringBuilder.AppendLine($"      if (routeArgs is {BuiltInFlags.PatternMatchExpression})");
-      stringBuilder.AppendLine($"        goto route_skip_{routeIndex};");
+      stringBuilder.AppendLine($"        goto {skipLabel};");
     }
 
     string optionConversions;
     bool parseOptions = !routeDefinition.HasRawCatchAll || routeDefinition.HasOptions;
     if (parseOptions)
     {
-      EmitOptionFormsSet(stringBuilder, routeDefinition, routeIndex);
-
-      stringBuilder.AppendLine($"      int __endOfOptions_{routeIndex} = global::System.Array.IndexOf(routeArgs, \"--\");");
-      stringBuilder.AppendLine($"      if (__endOfOptions_{routeIndex} < 0) __endOfOptions_{routeIndex} = routeArgs.Length;");
-
-      stringBuilder.AppendLine($"      global::System.Collections.Generic.HashSet<int> __consumed_{routeIndex} = [];");
-
       optionConversions = EmitOptionParsingWithIndexTracking(stringBuilder, routeDefinition, routeIndex, customConverters, minPositionalArgs);
     }
     else
@@ -168,43 +160,31 @@ internal static partial class RouteMatcherEmitter
       optionConversions = "";
     }
 
-    List<string> literalPrefix = RouteHelpEmitter.GetLiteralPrefix(routeDefinition);
+    IReadOnlyList<string> literalPrefix = routeForm.Prefix;
     EmitPositionalArrayConstruction(stringBuilder, routeDefinition, routeIndex, trackUnknownValues: literalPrefix.Count == 0);
 
     if (!routeDefinition.HasRawCatchAll)
     {
       if (literalPrefix.Count > 0)
-        EmitUnknownOptionPrefixCheck(stringBuilder, routeIndex, literalPrefix, $"route_skip_{routeIndex}");
+        EmitUnknownOptionPrefixCheck(stringBuilder, routeIndex, literalPrefix, skipLabel);
       else
-        EmitUnknownOptionShapeCheck(stringBuilder, routeIndex, minPositionalArgs, exact: !routeDefinition.HasOptionalPositionalParams && !routeDefinition.HasCatchAll, GetPositionalLiteralChecks(routeDefinition, routeDefinition.GroupPrefix?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [], includeSegmentLiterals: true), $"route_skip_{routeIndex}");
-      EmitOptionGuardSkip(stringBuilder, routeDefinition, routeIndex, $"route_skip_{routeIndex}");
+        EmitUnknownOptionShapeCheck(stringBuilder, routeIndex, minPositionalArgs, exact: !routeDefinition.HasOptionalPositionalParams && !routeDefinition.HasCatchAll, GetPositionalLiteralChecks(routeForm.PatternRouteDefinition), skipLabel);
+      EmitOptionGuardSkip(stringBuilder, routeDefinition, routeIndex, skipLabel);
     }
 
-    stringBuilder.Append(optionConversions);
+    stringBuilder.AppendLine($"      if (__positionalArgs_{routeIndex}.Length < {minPositionalArgs}) goto {skipLabel};");
 
-    stringBuilder.AppendLine($"      if (__positionalArgs_{routeIndex}.Length < {minPositionalArgs}) goto route_skip_{routeIndex};");
-
-    EmitMaxPositionalCheck(stringBuilder, routeDefinition, routeIndex, minPositionalArgs, $"route_skip_{routeIndex}");
+    EmitMaxPositionalCheck(stringBuilder, routeDefinition, routeIndex, minPositionalArgs, skipLabel);
 
     int positionalIndex = 0;
 
-    if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
-    {
-      foreach (string word in routeDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-      {
-        stringBuilder.AppendLine(
-          $"      if (__positionalArgs_{routeIndex}[{positionalIndex}] != \"{EmitterStringUtils.EscapeForStringLiteral(word)}\") goto route_skip_{routeIndex};");
-        positionalIndex++;
-      }
-    }
-
-    foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
+    foreach (SegmentDefinition segmentDefinition in routeForm.PatternRouteDefinition.SegmentsEquatableArray)
     {
       switch (segmentDefinition)
       {
         case LiteralDefinition literalDefinition:
           stringBuilder.AppendLine(
-            $"      if (__positionalArgs_{routeIndex}[{positionalIndex}] != \"{EmitterStringUtils.EscapeForStringLiteral(literalDefinition.Value)}\") goto route_skip_{routeIndex};");
+            $"      if (__positionalArgs_{routeIndex}[{positionalIndex}] != \"{EmitterStringUtils.EscapeForStringLiteral(literalDefinition.Value)}\") goto {skipLabel};");
           positionalIndex++;
           break;
 
@@ -230,12 +210,13 @@ internal static partial class RouteMatcherEmitter
 
         case EndOfOptionsSeparatorDefinition:
           stringBuilder.AppendLine(
-            $"      if (__positionalArgs_{routeIndex}[{positionalIndex}] != \"--\") goto route_skip_{routeIndex};");
+            $"      if (__positionalArgs_{routeIndex}[{positionalIndex}] != \"--\") goto {skipLabel};");
           positionalIndex++;
           break;
       }
     }
 
+    stringBuilder.Append(optionConversions);
     EmitJsonMemberAfterMatch(stringBuilder, routeDefinition, routeIndex);
 
     EmitTypeConversions(stringBuilder, routeDefinition, routeIndex, customConverters, indent: 6);
@@ -263,7 +244,7 @@ internal static partial class RouteMatcherEmitter
 
     InterceptorEmitter.EmitExclusiveGateEnd(stringBuilder, routeDefinition, "      ");
     stringBuilder.AppendLine("    }");
-    stringBuilder.AppendLine($"    route_skip_{routeIndex}:;");
+    stringBuilder.AppendLine($"    {skipLabel}:;");
     if (routeDefinition.HasRawCatchAll)
     {
       stringBuilder.AppendLine($"      routeArgs = __outerRouteArgs_{routeIndex};");

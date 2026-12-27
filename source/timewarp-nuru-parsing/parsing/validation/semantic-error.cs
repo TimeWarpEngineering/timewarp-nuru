@@ -33,7 +33,7 @@ public record ConflictingOptionalParametersError(
 ) : SemanticError(Position, Length)
 {
   public override string ToString() =>
-    $"Semantic Error at position {Position}: Multiple consecutive optional parameters create ambiguity: {string.Join(", ", ConflictingParameters)}";
+    $"Semantic Error at position {Position}: Multiple optional positional parameters create ambiguity: {string.Join(", ", ConflictingParameters)}";
 }
 
 public record CatchAllNotAtEndError(
@@ -80,7 +80,7 @@ public record OptionalBeforeRequiredError(
 ) : SemanticError(Position, Length)
 {
   public override string ToString() =>
-    $"Semantic Error at position {Position}: Optional parameter '{OptionalParam}' appears before required parameter '{RequiredParam}'";
+    $"Semantic Error at position {Position}: Optional parameter '{OptionalParam}' appears before required segment '{RequiredParam}'";
 }
 
 public record InvalidEndOfOptionsSeparatorError(

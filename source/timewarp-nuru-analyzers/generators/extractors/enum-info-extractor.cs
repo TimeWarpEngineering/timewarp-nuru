@@ -25,7 +25,7 @@ internal static class EnumInfoExtractor
 
     HashSet<string> candidates = [with(StringComparer.Ordinal)];
 
-    foreach (RouteDefinition routeDefinition in EnumerateRoutes(generatorModel))
+    foreach (RouteDefinition routeDefinition in generatorModel.AllRoutes)
     {
       cancellationToken.ThrowIfCancellationRequested();
 
@@ -235,17 +235,5 @@ internal static class EnumInfoExtractor
     string normalized = Normalize(typeName!);
     if (normalized.Length > 0)
       candidates.Add(normalized);
-  }
-
-  private static IEnumerable<RouteDefinition> EnumerateRoutes(GeneratorModel generatorModel)
-  {
-    foreach (AppModel appModel in generatorModel.AppsEquatableArray)
-    {
-      foreach (RouteDefinition routeDefinition in appModel.RoutesEquatableArray)
-        yield return routeDefinition;
-    }
-
-    foreach (RouteDefinition endpointRouteDefinition in generatorModel.EndpointsEquatableArray)
-      yield return endpointRouteDefinition;
   }
 }

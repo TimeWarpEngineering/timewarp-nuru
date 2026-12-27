@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// - Optional positionals and option values stay nullable until command creation or invocation applies the C# default.
 // - Option names match exactly first (`--Quiet` and `--quiet` differ); the same matcher drives command
 //   construction so both agree on the slot and its `__supplied_` flag.
 // - A required member is always in the object initializer and reads no `__supplied_` flag; constructor
@@ -194,6 +195,13 @@ internal static partial class JsonArgsEmitter
 
       bool nullable = slot.IsNullable || (parameterBinding.ParameterTypeName?.EndsWith('?', StringComparison.Ordinal) ?? false);
       string? declared = parameterBinding.ParameterTypeName ?? slot.DeclaredType ?? "string";
+      if ((routeParameterDefinition is { IsOptional: true, IsCatchAll: false } || optionDefinition is { ParameterIsOptional: true })
+          && parameterBinding.HasDefaultValue
+          && !declared.EndsWith('?', StringComparison.Ordinal))
+      {
+        declared += "?";
+      }
+
       string? constraint = slot.BaseConstraint;
       if (isEnum)
         constraint ??= enumType;
@@ -262,31 +270,31 @@ internal static partial class JsonArgsEmitter
     OptionDefinition? optionDefinition)
   {
     if (routeDefinition.HandlerDefinition.HandlerKind == HandlerKind.Method)
-      return CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName);
+      return CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName);
 
     if (routeDefinition.HandlerDefinition.HandlerKind == HandlerKind.Command)
     {
       return parameterBinding.BindingSource switch
       {
         BindingSource.CatchAll => $"__{CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)}_{routeIndex}",
-        BindingSource.Parameter => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)),
-        BindingSource.Flag => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)),
-        BindingSource.Option => CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName.ToLowerInvariant()),
-        _ => CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName.ToLowerInvariant())
+        BindingSource.Parameter => CSharpIdentifierUtils.BindingLocal(CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)),
+        BindingSource.Flag => CSharpIdentifierUtils.BindingLocal(CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)),
+        BindingSource.Option => CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName.ToLowerInvariant()),
+        _ => CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName.ToLowerInvariant())
       };
     }
 
     if (parameterBinding.BindingSource is BindingSource.Parameter or BindingSource.CatchAll)
     {
       if (routeParameterDefinition is null)
-        return CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName);
+        return CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName);
 
       bool isStringTypedCatchAll = routeParameterDefinition.IsCatchAll
         && TypeConversionMap.IsStringConstraint(routeParameterDefinition.TypeConstraint);
       if (routeParameterDefinition.IsCatchAll && (!routeParameterDefinition.HasTypeConstraint || isStringTypedCatchAll))
         return $"__{routeParameterDefinition.CamelCaseName}_{routeIndex}";
 
-      return CSharpIdentifierUtils.EscapeIfKeyword(routeParameterDefinition.CamelCaseName);
+      return CSharpIdentifierUtils.BindingLocal(routeParameterDefinition.CamelCaseName);
     }
 
     if (optionDefinition is not null)
@@ -294,10 +302,10 @@ internal static partial class JsonArgsEmitter
       string optVarName = optionDefinition.ExpectsValue
         ? CSharpIdentifierUtils.ToCamelCase(optionDefinition.ParameterName ?? optionDefinition.LongForm ?? optionDefinition.ShortForm ?? parameterBinding.ParameterName)
         : CSharpIdentifierUtils.ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? parameterBinding.ParameterName);
-      return CSharpIdentifierUtils.EscapeIfKeyword(optVarName);
+      return CSharpIdentifierUtils.BindingLocal(optVarName);
     }
 
-    return CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName);
+    return CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName);
   }
 
   private static ValueShape ShapeFor(

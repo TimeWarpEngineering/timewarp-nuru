@@ -36,7 +36,6 @@ Routes are defined using the `.Map()` method followed by configuration methods.
 |--------|-------------|
 | `.Map(pattern)` | Define a route with a string pattern |
 | `.Map<TEndpoint>()` | Include a specific endpoint class |
-| `.Map(configureRoute)` | Define route using fluent route builder |
 
 ### Endpoint Configuration Methods
 
@@ -128,13 +127,17 @@ Route classification informs AI agents and tools how to treat commands:
   services.AddSingleton<IMyService, MyService>();
   services.AddLogging(config => config.AddConsole());
 })
+```
 
-// With access to configuration
-.ConfigureServices((services, config) =>
-{
-  services.AddDbContext<MyDbContext>(options =>
-    options.UseSqlServer(config?.GetConnectionString("Default")));
-})
+Inject `IConfiguration` or `IOptions<T>` into the handler. With `UseMicrosoftDependencyInjection()`,
+Nuru does not register `IConfiguration` for services. Pass the values they need from the handler.
+
+```csharp
+.AddConfiguration()
+.Map("environment")
+  .WithHandler((IConfiguration config) => Console.WriteLine(config["Environment"]))
+  .AsQuery()
+  .Done()
 ```
 
 ### Pipeline Behaviors
@@ -251,12 +254,10 @@ Methods available on `NuruApp` after building:
 
 ### Entry point paths for file-based apps
 
-`AppContext.EntryPointFilePath()` and `AppContext.EntryPointFileDirectoryPath()` return the
-entry-point source file and its directory while running `dotnet run file.cs`, and `null` otherwise
-(publish and pack do not set them). `Path.EntryPointFilePath()` and
-`Path.EntryPointFileDirectoryPath()` capture the same paths at compile time through
-`CallerFilePath`, so they also work in a published executable, but they report the build
-machine's path.
+Import `using TimeWarp.Amuru;` to call `AppContext.EntryPointFilePath()` and
+`AppContext.EntryPointFileDirectoryPath()`. These Amuru extensions return the entry-point
+source file and its directory when you run `dotnet run file.cs`. They return `null` in a
+published executable.
 
 ### Exit Codes
 
@@ -417,7 +418,7 @@ return await app.RunAsync(args);
 
 ## See Also
 
-- [Route Pattern Syntax](../features/route-patterns.md)
+- [Route Pattern Syntax](../features/routing.md)
 - [Supported Types](supported-types.md)
 - [Builder Configuration Options](nuru-app-options.md)
 - [Pipeline Behaviors](../features/pipeline-behaviors.md)

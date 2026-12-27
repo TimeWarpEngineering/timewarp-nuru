@@ -26,18 +26,16 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Performance
     [ModuleInitializer]
     internal static void Register() => RegisterTests<PerformanceTests>();
 
-  private sealed class TestReplRouteProvider : IReplRouteProvider
+  private sealed class TestShellCompletionProvider : IShellCompletionProvider
   {
     private readonly string[] CommandPrefixes;
 
-    public TestReplRouteProvider(params string[] commandPrefixes)
+    public TestShellCompletionProvider(params string[] commandPrefixes)
     {
       CommandPrefixes = commandPrefixes;
     }
 
-    public IReadOnlyList<string> GetCommandPrefixes() => CommandPrefixes;
-
-    public IEnumerable<CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace) => [];
+    public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words) => [];
 
     public bool IsKnownCommand(string token) =>
       CommandPrefixes.Any(p => p.Equals(token, StringComparison.OrdinalIgnoreCase) ||
@@ -111,10 +109,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Performance
   public static async Task Should_highlight_syntax_quickly()
   {
     string[] commands = [.. Enumerable.Range(0, 50).Select(i => $"command{i}")];
-    IReplRouteProvider replRouteProvider = new TestReplRouteProvider(commands);
+    IShellCompletionProvider shellCompletionProvider = new TestShellCompletionProvider(commands);
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(shellCompletionProvider, loggerFactory);
 
     Stopwatch stopwatch = Stopwatch.StartNew();
 
@@ -150,10 +148,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Performance
   [Timeout(5000)]
   public static async Task Should_use_command_cache_efficiently()
   {
-    IReplRouteProvider replRouteProvider = new TestReplRouteProvider("status");
+    IShellCompletionProvider shellCompletionProvider = new TestShellCompletionProvider("status");
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(shellCompletionProvider, loggerFactory);
 
     Stopwatch sw1Stopwatch = Stopwatch.StartNew();
     syntaxHighlighter.Highlight("status");

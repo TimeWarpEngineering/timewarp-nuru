@@ -45,7 +45,7 @@ public class CheckVersionEndpointFailClosedTests
 
       using TestTerminal testTerminal = new();
       using NuGetVersionService nuGetVersionService = new(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
-      RepoConfigService repoConfigService = new(testTerminal);
+      RepoConfigService repoConfigService = new();
       PackableProjectService packableProjectService = new(testTerminal);
 
       CheckVersionCommand.Handler handler = new(testTerminal, nuGetVersionService, repoConfigService, packableProjectService);
@@ -76,7 +76,7 @@ public class CheckVersionEndpointFailClosedTests
       using TestTerminal testTerminal = new();
       StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.OK));
       using NuGetVersionService nuGetVersionService = new(stubHandler);
-      RepoConfigService repoConfigService = new(testTerminal);
+      RepoConfigService repoConfigService = new();
       PackableProjectService packableProjectService = new(testTerminal);
 
       CheckVersionCommand.Handler handler = new(testTerminal, nuGetVersionService, repoConfigService, packableProjectService);
@@ -105,7 +105,7 @@ public class CheckVersionEndpointFailClosedTests
 
       using TestTerminal testTerminal = new();
       using NuGetVersionService nuGetVersionService = TwoFeeds(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-      RepoConfigService repoConfigService = new(testTerminal);
+      RepoConfigService repoConfigService = new();
       PackableProjectService packableProjectService = new(testTerminal);
 
       CheckVersionCommand.Handler handler = new(testTerminal, nuGetVersionService, repoConfigService, packableProjectService);
@@ -144,7 +144,7 @@ public class CheckVersionEndpointFailClosedTests
 
       await handler.Handle(new CheckVersionCommand { Package = "TimeWarp.Taratibu", SourceVersion = "1.0.0-beta.17" }, CancellationToken.None);
 
-      testTerminal.ErrorContains("GitHub Packages lookup for 'TimeWarp.Taratibu' failed (HTTP 403 Forbidden)").ShouldBeTrue();
+      testTerminal.ErrorContains("Error: GitHub Packages lookup for 'TimeWarp.Taratibu' failed (HTTP 403 Forbidden)").ShouldBeTrue();
       testTerminal.ErrorContains(NuGetVersionService.GitHubPackagesServiceIndexUrl).ShouldBeTrue();
       testTerminal.ErrorContains("gh auth refresh -h github.com -s read:packages").ShouldBeTrue();
       testTerminal.ErrorContains("packages: read").ShouldBeTrue();
@@ -152,11 +152,6 @@ public class CheckVersionEndpointFailClosedTests
       testTerminal.OutputContains("already released").ShouldBeFalse();
       testTerminal.OutputContains("safe to release").ShouldBeFalse();
       Environment.ExitCode.ShouldBe(1);
-      handler.LastCheckVersionOutcome.ShouldBe(CheckVersionOutcome.GitHubPackagesUnreadable);
-
-      string abortReason = CheckVersionAbort.FormatAbortReason(handler.LastCheckVersionOutcome, handler.GitHubPackageFeedUnreadableException);
-      abortReason.ShouldContain("HTTP 403 Forbidden");
-      abortReason.ShouldNotContain("already released");
     }
     finally
     {
@@ -169,16 +164,49 @@ public class CheckVersionEndpointFailClosedTests
     await RunAsync
     (
       new CheckVersionCommand { Package = "TimeWarp.Taratibu", SourceVersion = "1.0.0-beta.15" },
-      (_ => new HttpResponseMessage(HttpStatusCode.NotFound), _ => VersionsResponse("1.0.0-beta.16", "1.0.0-beta.15")),
-      (testTerminal, handler) =>
+      (_ => new HttpResponseMessage(HttpStatusCode.NotFound), _ => VersionsResponse("1.0.0-beta.15", "1.0.0-beta.14")),
+      testTerminal =>
       {
-        testTerminal.OutputContains("Latest NuGet version: 1.0.0-beta.16").ShouldBeTrue();
+        testTerminal.OutputContains("Latest NuGet version: 1.0.0-beta.15").ShouldBeTrue();
         testTerminal.OutputContains("was already released").ShouldBeTrue();
         testTerminal.OutputContains("safe to release").ShouldBeFalse();
         Environment.ExitCode.ShouldBe(1);
-        handler.LastCheckVersionOutcome.ShouldBe(CheckVersionOutcome.AlreadyReleased);
       }
     );
+  }
+
+  public static async Task Behind_fails_even_without_strict_or_an_exact_match()
+  {
+    foreach (string latest in new[] { "1.0.0-beta.16", "1.0.0", "2.0.0-beta.1" })
+    {
+      await RunAsync
+      (
+        new CheckVersionCommand { Package = "TimeWarp.Nuru", SourceVersion = "1.0.0-beta.15" },
+        Versions(latest),
+        testTerminal =>
+        {
+          testTerminal.ErrorContains($"behind the latest version {latest}").ShouldBeTrue();
+          testTerminal.OutputContains("safe to release").ShouldBeFalse();
+          Environment.ExitCode.ShouldBe(1);
+        }
+      );
+    }
+  }
+
+  public static async Task Nuget_org_outage_aborts_the_release_with_the_lookup_reason()
+  {
+    using NuGetVersionService nuGetVersionService = TwoFeeds(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+    using TestTerminal testTerminal = new();
+    CheckVersionService checkVersionService = new(nuGetVersionService, new PackableProjectService(testTerminal));
+    CheckVersionResult checkVersionResult = await checkVersionService.CheckAsync(
+      null, "1.0.0", "TimeWarp.Nuru", PackageFeedsResolver.Resolve("nuget.org"), CancellationToken.None);
+
+    checkVersionResult.CheckVersionOutcome.ShouldBe(CheckVersionOutcome.LookupFailed);
+    string reason = checkVersionResult.AbortReason!;
+    reason.ShouldContain("nuget.org");
+    ReleasePipeline.CheckVersionGate(testTerminal, checkVersionResult, null).ShouldBe(reason);
+    testTerminal.ErrorContains("Error: NuGet lookup").ShouldBeTrue();
+    testTerminal.ErrorContains("Error: Error:").ShouldBeFalse();
   }
 
   public static async Task Only_the_pinned_version_can_resume_to_push_missing_symbols()
@@ -186,20 +214,28 @@ public class CheckVersionEndpointFailClosedTests
     const string Version = "1.0.0-beta.15";
     foreach (string? pinnedVersion in new string?[] { Version, null, "1.0.0-beta.14" })
     {
-      await RunAsync
-      (
-        new CheckVersionCommand { Package = "TimeWarp.Nuru", SourceVersion = Version },
-        Versions(Version),
-        (testTerminal, handler) =>
-        {
-          handler.LastCheckVersionOutcome.ShouldBe(CheckVersionOutcome.AlreadyReleased);
-          Environment.ExitCode.ShouldBe(pinnedVersion == Version ? 0 : 1);
-          testTerminal.OutputContains("missing symbols").ShouldBe(pinnedVersion == Version);
-          testTerminal.OutputContains("Bump the version").ShouldBe(pinnedVersion != Version);
-        },
-        pinnedVersion
-      );
+      using TestTerminal testTerminal = new();
+      using NuGetVersionService nuGetVersionService = TwoFeeds(_ => VersionsResponse(Version));
+      CheckVersionService checkVersionService = new(nuGetVersionService, new PackableProjectService(testTerminal));
+      CheckVersionResult checkVersionResult = await checkVersionService.CheckAsync(null, Version, "TimeWarp.Nuru", PackageFeedsResolver.Resolve(null), CancellationToken.None);
+      checkVersionResult.CheckVersionOutcome.ShouldBe(CheckVersionOutcome.AlreadyReleased);
+      string? reason = ReleasePipeline.CheckVersionGate(testTerminal, checkVersionResult, pinnedVersion);
+      reason.ShouldBe(pinnedVersion == Version ? null : "version already released");
+      testTerminal.OutputContains("missing symbols").ShouldBe(pinnedVersion == Version);
+      testTerminal.OutputContains("Bump the version").ShouldBe(pinnedVersion != Version);
     }
+  }
+
+  public static async Task Behind_precedes_a_pinned_retry_even_when_every_package_has_the_version()
+  {
+    using TestTerminal testTerminal = new();
+    using NuGetVersionService nuGetVersionService = TwoFeeds(
+      _ => VersionsResponse("1.0.0"), _ => VersionsResponse("2.0.0", "1.0.0"));
+    CheckVersionService checkVersionService = new(nuGetVersionService, new PackableProjectService(testTerminal));
+    CheckVersionResult checkVersionResult = await checkVersionService.CheckAsync(null, "1.0.0", "A,B", PackageFeedsResolver.Resolve(BothFeeds), CancellationToken.None);
+    checkVersionResult.CheckVersionOutcome.ShouldBe(CheckVersionOutcome.Behind);
+    ReleasePipeline.CheckVersionGate(testTerminal, checkVersionResult, "1.0.0")!.ShouldContain("behind");
+    testTerminal.OutputContains("missing symbols").ShouldBeFalse();
   }
 
   public static async Task Distance_zero_keeps_the_already_released_failure()
@@ -209,7 +245,7 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", SourceVersion = source },
       Versions(source),
-      (testTerminal, _) =>
+      testTerminal =>
       {
         testTerminal.OutputContains("was already released").ShouldBeTrue();
         testTerminal.OutputContains("Bump the version before releasing.").ShouldBeTrue();
@@ -224,7 +260,7 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", Strict = true, SourceVersion = source },
       Versions(source),
-      (testTerminal, _) =>
+      testTerminal =>
       {
         testTerminal.OutputContains("was already released").ShouldBeTrue();
         testTerminal.OutputContains("never released").ShouldBeFalse();
@@ -245,7 +281,7 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", SourceVersion = source },
       Versions(latest),
-      (testTerminal, _) =>
+      testTerminal =>
       {
         testTerminal.OutputContains(distanceLine).ShouldBeTrue();
         testTerminal.OutputContains("never released").ShouldBeFalse();
@@ -258,7 +294,7 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", Strict = true, SourceVersion = source },
       Versions(latest),
-      (_, _) => Environment.ExitCode.ShouldBe(0)
+      _ => Environment.ExitCode.ShouldBe(0)
     );
   }
 
@@ -277,7 +313,7 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", SourceVersion = source },
       Versions(latest),
-      (testTerminal, _) =>
+      testTerminal =>
       {
         int sourceAt = testTerminal.Output.IndexOf("Version in source", StringComparison.Ordinal);
         int latestAt = testTerminal.Output.IndexOf("Latest NuGet version", StringComparison.Ordinal);
@@ -296,7 +332,7 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", Strict = true, SourceVersion = source },
       Versions(latest),
-      (testTerminal, _) =>
+      testTerminal =>
       {
         testTerminal.OutputContains(warning).ShouldBeTrue();
         testTerminal.OutputContains("safe to release").ShouldBeTrue();
@@ -315,7 +351,7 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", SourceVersion = source },
       Versions(Latest),
-      (testTerminal, _) =>
+      testTerminal =>
       {
         testTerminal.OutputContains($"Version in source: {source}").ShouldBeTrue();
         testTerminal.OutputContains($"Latest NuGet version: {Latest}").ShouldBeTrue();
@@ -394,8 +430,7 @@ public class CheckVersionEndpointFailClosedTests
   (
     CheckVersionCommand checkVersionCommand,
     (Func<HttpRequestMessage, HttpResponseMessage> NuGetOrg, Func<HttpRequestMessage, HttpResponseMessage>? GitHubPackages) feeds,
-    Action<TestTerminal, CheckVersionCommand.Handler> assert,
-    string? pinnedVersion = null
+    Action<TestTerminal> assert
   )
   {
     int originalExitCode = Environment.ExitCode;
@@ -412,13 +447,10 @@ public class CheckVersionEndpointFailClosedTests
         nuGetVersionService,
         new FixedConfig(BothFeeds),
         new PackableProjectService(testTerminal)
-      )
-      {
-        PinnedReleaseVersion = pinnedVersion
-      };
+      );
 
       await commandHandler.Handle(checkVersionCommand, CancellationToken.None);
-      assert(testTerminal, commandHandler);
+      assert(testTerminal);
     }
     finally
     {

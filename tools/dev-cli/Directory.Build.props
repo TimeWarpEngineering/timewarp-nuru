@@ -35,7 +35,6 @@
     <Using Include="System.Globalization" />
     <Using Include="System.Security.Cryptography" />
     <Using Include="System.ComponentModel" />
-    <Using Include="System.Xml.Linq" />
 
     <Using Include="TimeWarp.Nuru" />
     <Using Include="TimeWarp.Mediator" />
@@ -52,7 +51,6 @@
     <Compile Include="endpoints/**/*.cs"
              Exclude="endpoints/clean-command.cs;endpoints/check-version-command.cs;endpoints/self-install-command.cs" />
     <Compile Include="services/**/*.cs" />
-    <Compile Remove="telemetry-proof/**" />
 
     <!-- The repo's named benchmarks for `dev benchmark` (DevBenchmarks.AddRepoBenchmarks) -->
     <Compile Include="benchmarks/**/*.cs" />
@@ -63,6 +61,7 @@
     <!-- Include shared DevCli services from source-only project -->
     <Compile Include="../../source/timewarp-nuru-devcli/content/any/services/*.cs" />
     <Compile Include="../../source/timewarp-nuru-devcli/content/any/release/*.cs" />
+    <Compile Include="../../source/timewarp-nuru-devcli/content/any/green-key/*.cs" />
 
     <!-- The shared `dev test` command and its runner seam are opt-in (kanban 614). This CLI
          registers its runner in services/nuru-dev-test-runner.cs and adds the phase and

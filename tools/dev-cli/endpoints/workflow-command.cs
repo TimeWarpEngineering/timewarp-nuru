@@ -1,5 +1,5 @@
 #region Purpose
-// Orchestrates the full CI/CD pipeline for dev ci, detecting the mode from GITHUB_EVENT_NAME or an
+// Orchestrates the full CI/CD pipeline for dev workflow, detecting the mode from GITHUB_EVENT_NAME or an
 // explicit --mode flag.
 #endregion
 
@@ -16,13 +16,13 @@
 // separate runners give the same guarantee.
 // Pull request build decision: PullRequestBuildClassifier from
 // TimeWarp.Nuru.DevCli content decides whether a pull request needs build and
-// test. --stage classify runs only that decision and writes code=true|false to
+// test. Check Markdown links before publishing either skip decision so even
+// documentation-only pull requests get checked. --stage classify writes code=true|false to
 // GITHUB_OUTPUT; workflow.yml's changes job runs it, and the stage jobs skip on
 // code=false. --stage all (the local default) asks the same question first and
 // stops before attestation when the answer is skip. The single stages never
 // re-ask: the changes job already did. Repo additions to the rule live in
-// dev.jsonc (.tools/timewarp/dev-cli/dev.jsonc, else the pilot .tools/devcli/dev.jsonc,
-// else the legacy .timewarp/dev.jsonc) under pullRequestBuild.
+// .tools/timewarp/dev-cli/dev.jsonc under pullRequestBuild.
 // Green-key ledger: --stage green-key logs hit or
 // miss and writes green_key_run. The workflow skips stages on skip, runs only
 // the build stage on pack-only, and runs every stage on full. --stage
@@ -32,7 +32,9 @@
 // so it does not stage a marker. classify and all observe too.
 // Partial files: .verification and .green-key. DevCli owns ReleasePipeline.
 // Modes: pr and merge run the pull request build decision, attestation, clean, build, verify-samples
-// and test (--stage runs one slice, --stage classify only the decision). release runs tag-gate,
+// and test (--stage runs one slice, --stage classify checks links and decides whether to build). The samples stage also
+// compiles shipped DevCli sources with consumer analyzers outside Nuru's .editorconfig, so local
+// and hosted runs catch diagnostics that the repository hides. Release runs tag-gate,
 // check-version, locate-run, download-artifact, verify and push with no rebuild: it promotes
 // the exact nupkg set that master-merge CI already built, tested and uploaded for this commit.
 // Event mapping: pull_request is pr, push is merge, release is release, workflow_dispatch is
@@ -88,6 +90,9 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
     private readonly ReleasePipeline ReleasePipeline;
     private readonly IPackableProjectService PackableProjectService;
 
+    private static string RepositoryRoot => Git.FindRoot()
+      ?? throw new InvalidOperationException("Could not find git repository root (.git not found)");
+
     public Handler
     (
       ITerminal terminal,
@@ -123,13 +128,13 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
 
       if (stage == StageGreenKey)
       {
-        await GreenKeyLedger.ObserveAsync(Terminal, ciMode == CiMode.Release, ct).ConfigureAwait(false);
+        await GreenKeyLedger.ObserveAsync(Terminal, NuruGreenKey.GreenKeyPaths, ciMode == CiMode.Release, ct).ConfigureAwait(false);
         return Unit.Value;
       }
 
       if (stage == StageGreenKeySkip)
       {
-        await RunGreenKeySkipAsync().ConfigureAwait(false);
+        await RunGreenKeySkipAsync(ciMode).ConfigureAwait(false);
         return Unit.Value;
       }
 
@@ -146,7 +151,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           throw new ArgumentException("--stage applies to PR/merge mode only; release mode builds nothing.");
         }
 
-        await ReleasePipeline.RunAsync(ResolveRepoRoot(), command.ApiKey, command.Attestation);
+        await ReleasePipeline.RunAsync(RepositoryRoot, command.ApiKey, command.Attestation);
       }
       else
       {
@@ -156,9 +161,10 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         {
           if (stage is StageAll or StageClassify)
           {
-            PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(ResolveRepoRoot(), ct);
+            await MarkdownLinks.VerifyAsync(RepositoryRoot, ct);
+            PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(RepositoryRoot, ct);
             Terminal.WriteLine(pullRequestBuildDecision.Message);
-            greenKeyObservation = await GreenKeyLedger.ObserveAsync(Terminal, releaseMode: false, ct).ConfigureAwait(false);
+            greenKeyObservation = await GreenKeyLedger.ObserveAsync(Terminal, NuruGreenKey.GreenKeyPaths, releaseMode: false, ct).ConfigureAwait(false);
             await WriteGitHubOutputAsync("code", pullRequestBuildDecision.RequiresBuild ? "true" : "false", ct);
             if (!pullRequestBuildDecision.RequiresBuild)
             {
@@ -172,7 +178,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
             }
           }
 
-          await RunPrWorkflowAsync(command.Attestation, stage, ModeName(ciMode));
+          await RunPrWorkflowAsync(command.Attestation, stage, ciMode);
           if (greenKeyObservation is not null)
           {
             greenPipeline = Environment.ExitCode == 0 ? GreenKeyLog.Succeeded : GreenKeyLog.Failed;
@@ -249,8 +255,9 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       _ => throw new ArgumentOutOfRangeException(nameof(ciMode), ciMode, "Unknown CI mode.")
     };
 
-    private async Task RunPrWorkflowAsync(string? cliAttestationMode, string stage, string mode)
+    private async Task RunPrWorkflowAsync(string? cliAttestationMode, string stage, CiMode ciMode)
     {
+      string mode = ModeName(ciMode);
       WorkflowStageSpan.TagPipeline(Activity.Current);
 
       bool all = stage == StageAll;
@@ -289,7 +296,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       Terminal.WriteLine($"ProcessorCount: {Environment.ProcessorCount}");
       Terminal.WriteLine("");
 
-      string repoRoot = ResolveRepoRoot();
+      string repoRoot = RepositoryRoot;
       Stopwatch pipelineStopwatch = Stopwatch.StartNew();
       Stopwatch stepStopwatch = Stopwatch.StartNew();
       int stepNumber = 0;
@@ -305,7 +312,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           attestationStepResult = await ReleasePipeline.RunAttestationPolicyStepAsync(
             repoRoot,
             cliAttestationMode,
-            AttestationConfigResolver.DefaultPrAttestationMode).ConfigureAwait(false);
+            AttestationConfigResolver.DefaultPrAttestationMode, ciMode).ConfigureAwait(false);
           WriteStepDuration(stepStopwatch, label);
 
           if (attestationStepResult.ShouldAbort)
@@ -333,10 +340,10 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         bool buildOk = await WorkflowStageSpan.InStageAsync(mode, "build", async () =>
         {
           string label = BeginStep(++stepNumber, stepNames);
-          BuildCommand.Handler buildHandler = new(Terminal);
+          BuildCommand.Handler buildHandler = new(Terminal, PackableProjectService);
           await buildHandler.Handle(new BuildCommand(), CancellationToken.None);
 
-          if (!VerifyBuiltPackages())
+          if (!VerifyBuiltPackages(repoRoot))
           {
             return WorkflowStageSpan.Result.Stop(WorkflowStageSpan.PackageLayoutGate);
           }
@@ -358,6 +365,16 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           string label = BeginStep(++stepNumber, stepNames);
           VerifySamplesCommand.Handler verifySamplesHandler = new(Terminal);
           await verifySamplesHandler.Handle(new VerifySamplesCommand(), CancellationToken.None);
+
+          Terminal.WriteLine("DevCli consumer check");
+          CommandResult consumerBuildCommandResult = DotNet.Build()
+            .WithProject(Path.Combine(repoRoot, "tests", "devcli-consumer-check", "devcli-consumer-check.csproj"))
+            .Build();
+          if (await consumerBuildCommandResult.RunAsync() != 0)
+          {
+            throw new InvalidOperationException("DevCli consumer check failed");
+          }
+
           WriteStepDuration(stepStopwatch, label);
           return WorkflowStageSpan.Result.DoneResult;
         }).ConfigureAwait(false);

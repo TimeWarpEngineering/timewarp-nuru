@@ -14,6 +14,27 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class CSharpIdentifierUtils
 {
+  public static string BindingLocal(string name) => "__bound_" + Bare(name);
+
+  public static string ConstructorLocal(string name) => "__dependency_" + Bare(name);
+
+  public static string WithoutGlobalPrefix(string typeName) =>
+    typeName.StartsWith("global::", StringComparison.Ordinal) ? typeName[8..] : typeName;
+
+  public static string TypeNameSuffix(string typeName)
+  {
+    StringBuilder suffixStringBuilder = new();
+    foreach (char character in WithoutGlobalPrefix(typeName))
+    {
+      if (char.IsLetterOrDigit(character))
+        suffixStringBuilder.Append(character);
+      else
+        suffixStringBuilder.Append('_').Append(((int)character).ToString("X4", global::System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    return suffixStringBuilder.ToString();
+  }
+
   public static string EscapeIfKeyword(string identifier)
   {
     if (string.IsNullOrEmpty(identifier))

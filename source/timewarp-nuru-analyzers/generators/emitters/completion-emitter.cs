@@ -14,20 +14,19 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class CompletionEmitter
 {
-  public static void Emit(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, ImmutableArray<RouteDefinition> endpoints, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
+  public static void Emit(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
     stringBuilder.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
     stringBuilder.AppendLine("  // SHELL COMPLETION SUPPORT (source-generated static data)");
     stringBuilder.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
     stringBuilder.AppendLine();
 
-    EmitGeneratedShellCompletionProvider(stringBuilder, appModel, methodSuffix, endpoints, enumValues);
+    EmitGeneratedShellCompletionProvider(stringBuilder, appModel, methodSuffix, enumValues);
   }
 
-  private static void EmitGeneratedShellCompletionProvider(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, ImmutableArray<RouteDefinition> endpoints, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
+  private static void EmitGeneratedShellCompletionProvider(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
     IEnumerable<RouteDefinition> allRoutes = appModel.RoutesEquatableArray
-      .Concat(endpoints)
       .Where(routeDefinition => !routeDefinition.OriginalPattern.StartsWith("__complete", StringComparison.Ordinal) &&
                   !routeDefinition.OriginalPattern.StartsWith("--generate-completion", StringComparison.Ordinal) &&
                   !routeDefinition.OriginalPattern.StartsWith("--install-completion", StringComparison.Ordinal));
@@ -53,6 +52,23 @@ internal static class CompletionEmitter
     stringBuilder.AppendLine("    ];");
     stringBuilder.AppendLine();
 
+    stringBuilder.AppendLine("    public bool IsKnownCommand(string token)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      if (string.IsNullOrEmpty(token))");
+    stringBuilder.AppendLine("        return false;");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      foreach (string prefix in CommandPrefixes)");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        if (string.Equals(prefix, token, global::System.StringComparison.OrdinalIgnoreCase))");
+    stringBuilder.AppendLine("          return true;");
+    stringBuilder.AppendLine("        if (prefix.StartsWith(token + \" \", global::System.StringComparison.OrdinalIgnoreCase))");
+    stringBuilder.AppendLine("          return true;");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      return false;");
+    stringBuilder.AppendLine("    }");
+
+    stringBuilder.AppendLine();
     EmitGetCompletionsMethod(stringBuilder, commandPrefixes, options, routeOptions, parameters, enumParameters);
     stringBuilder.AppendLine();
 
@@ -74,11 +90,10 @@ internal static class CompletionEmitter
   {
     stringBuilder.AppendLine("    public global::System.Collections.Generic.IEnumerable<global::TimeWarp.Nuru.CompletionCandidate> GetCompletions(int cursorIndex, string[] words)");
     stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine("      // Convert shell completion args to REPL-style format");
-    stringBuilder.AppendLine("      // Shell: cursorIndex is 1-based position in words array (including app name)");
-    stringBuilder.AppendLine("      // Words array: [appName, word1, word2, ...]");
-    stringBuilder.AppendLine("      string[] args = words.Length > 1 ? words[1..] : [];");
+    stringBuilder.AppendLine("      // The shell includes the app at index zero and may send words after the cursor.");
     stringBuilder.AppendLine("      bool hasTrailingSpace = cursorIndex >= words.Length;");
+    stringBuilder.AppendLine("      int end = hasTrailingSpace ? words.Length : cursorIndex + 1;");
+    stringBuilder.AppendLine("      string[] args = end > 1 ? words[1..end] : [];");
     stringBuilder.AppendLine();
     stringBuilder.AppendLine("      // Determine current input context");
     stringBuilder.AppendLine("      string currentInput = args.Length > 0 && !hasTrailingSpace ? args[^1] : \"\";");

@@ -16,7 +16,7 @@
 // Anything else: Refuse under require, Warn under warn, with the same block — target
 // commit, its tree, the status name, the detail when there is one, and the remedy.
 //
-// Remedy by status: UnknownKey → update TimeWarp.Nuru.DevCli (the key registry is
+// Remedy by status: FetchFailed → retry; UnknownKey → update TimeWarp.Nuru.DevCli (the key registry is
 // baked into this package); VerifierUnavailable → install openssl; every other
 // status (NoNote, RefMissing, ParseFailure, TreeMismatch, BadSignature) → attest the
 // target's tree with `ganda repo attest` (which pushes refs/notes/ganda-audit). When
@@ -83,14 +83,13 @@ internal static class ReleaseAttestationGuard
     bool targetIsHead = string.Equals(targetSha, headSha, StringComparison.Ordinal);
     List<string> lines = [];
 
-    if (attestationMode == AttestationMode.Require)
-    {
-      lines.Add($"release target {Sha12(targetSha)} is not attested ({attestationVerifyOutcome.AttestationVerificationStatus}) — refusing before the tag.");
-    }
-    else
-    {
-      lines.Add($"release target {Sha12(targetSha)} is not attested ({attestationVerifyOutcome.AttestationVerificationStatus}) — attestation.mode=warn, continuing.");
-    }
+    string reason = attestationVerifyOutcome.AttestationVerificationStatus == AttestationVerificationStatus.FetchFailed
+      ? "could not be verified because fetching attestation notes failed"
+      : "is not attested";
+    string decision = attestationMode == AttestationMode.Require
+      ? "refusing before the tag."
+      : "attestation.mode=warn, continuing.";
+    lines.Add($"release target {Sha12(targetSha)} {reason} ({attestationVerifyOutcome.AttestationVerificationStatus}) — {decision}");
 
     lines.Add($"  commit: {targetSha}");
     lines.Add($"  tree:   {attestationVerifyOutcome.Tree ?? "(unknown)"}");
@@ -119,6 +118,10 @@ internal static class ReleaseAttestationGuard
   {
     switch (attestationVerifyOutcome.AttestationVerificationStatus)
     {
+      case AttestationVerificationStatus.FetchFailed:
+        yield return "  Remedy: check access to origin and try again with dev release.";
+        yield break;
+
       case AttestationVerificationStatus.UnknownKey:
         yield return $"  Remedy: update TimeWarp.Nuru.DevCli so its key registry knows key_id '{attestationVerifyOutcome.KeyId ?? "(unknown)"}', then rerun dev release.";
         yield break;

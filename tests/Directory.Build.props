@@ -3,6 +3,8 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
   <PropertyGroup>
+    <!-- All file-based tests share one friend grant. devcli-consumer-check imports the root props directly. -->
+    <AssemblyName>TimeWarp.Nuru.Tests</AssemblyName>
     <!-- Tests should not be packaged -->
     <IsPackable>false</IsPackable>
     <!-- Tests treat warnings as errors. Suppress only the diagnostics listed below. -->
@@ -11,10 +13,8 @@
          CA1303: Localization not needed in tests
          CA2000: NuruAppBuilder is IDisposable but new NuruAppBuilder() creates no disposable resources
                  (ConfigurationManager only created via NuruApp.CreateBuilder with BuilderMode.Full)
-         CA2007: ConfigureAwait not required in tests
-         CS8785: NuruRouteAnalyzer can't load M.E.Logging.Abstractions with ProjectReference (works as NuGet package)
-         NURU_H004: Tests may use private methods for error-throwing handlers -->
-    <NoWarn>$(NoWarn);CA1303;CA1307;CA2000;CA2007;CA1031;CA1515;CA1050;CA1052;CA1707;CS0050;RCS1046;RCS1102;RCS1110;CS8785;NURU_H004</NoWarn>
+         CA2007: ConfigureAwait not required in tests -->
+    <NoWarn>$(NoWarn);CA1303;CA1307;CA2000;CA2007;CA1031;CA1515;CA1050;CA1052;CA1707;CS0050;RCS1046;RCS1102;RCS1110</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

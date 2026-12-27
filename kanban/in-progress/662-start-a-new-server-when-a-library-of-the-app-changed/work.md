@@ -40,3 +40,9 @@ A library-only rebuild now selects a new default daemon socket. The build ID inc
 ### Review disposition
 
 Round 1 (2026-12-27), effort 1, roster general. Counts: 0 bug, 0 suggestion, 0 nit. Disposition: clean. No misread between the implementer restatement and the task. The host writes `review/round-1/` from this review. Framework: `review/review-framework.md`.
+
+## Parked
+
+2026-12-27 at ci: PR #493 CI still pending after wait timeout; refusing merge.
+
+No failing command output.

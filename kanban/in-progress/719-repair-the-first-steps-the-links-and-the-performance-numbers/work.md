@@ -4,7 +4,7 @@ Repair the first steps, the links and the performance numbers
 - **RR-surface-05:** Documentation drift: the first steps do not work with the package they install.
 - **RR-surface-07:** Documentation drift: links and file names from an older folder layout.
 - **RR-surface-08:** Documentation drift: the published performance numbers contradict the repository's own measurements.
-- Install with `--prerelease` until 4.0.0 is stable. Repair the links, and add a link check to the samples stage. Replace the
+- Install with `--prerelease` until 4.0.0 is stable. Repair the links, and add a link check to the samples stage and PR classification, including documentation-only changes. Deleted pages are skipped as sources while links to them still fail. Replace the
   performance tables with a link to the newest result file.
 - The count of 27 other documents with old links was not repeated. Count again before deleting a page.
 - **Where:** `readme.md:22`; `:30-62`; `documentation/user/getting-started.md:10`; `:40-76`
@@ -24,14 +24,23 @@ Repair the first steps, the links and the performance numbers
 
 Before deleting the tutorials index, the scan found 68 broken links among 475 relative paths across 27 affected Markdown files. It excluded kanban and .agent/workspace, as in the review. All six tutorial targets were missing. Removed the one incoming index link and the obsolete Cocona sample references. The new samples check tests inline local paths, including images, and skips external URLs and heading fragments.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T14:44:06Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 206bc711-fe2c-4b20-9ab7-d4ae96ffd162, max-turns 200, artifacts verdict.json — 2026-12-27T14:46:35Z
+
+Before removing samples/overview.md, a fresh scan of 483 relative paths found zero broken links and zero links to that page. Round 1 fixes address M1 and M5 in classification and source discovery, M2 in sample and test paths, M3 in the performance guidance and M4 in the widget and shell completion links.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:54:23Z
 
 ## Results
 
-The README and getting-started guide install Nuru 4.0 prereleases and give runnable examples for both DSLs. The sample indexes now point to folders. Repaired the broken documentation and test-plan links and added an offline relative link check to the samples stage. The performance references now point to the November 21, 2026 benchmark with its machine details and distinguish warm and cold calls from native executable startup.
+The README and getting-started guide install Nuru 4.0 prereleases and give runnable examples for both DSLs. The sample indexes now point to folders. Repaired the broken documentation and test-plan links and added an offline relative link check to the samples stage and PR classification, including documentation-only changes. Deleted pages are skipped as sources while links to them still fail. The performance references now point to the November 21, 2026 benchmark with its machine details and distinguish warm and cold calls from native executable startup.
 
 ### How to validate
 
 - Smoke — In a new console app, run `dotnet add package TimeWarp.Nuru --prerelease`, copy each quick start separately and run `dotnet run -- add 15 25`. Expect `15 + 25 = 40`. Both README and both guide variants passed with 4.0.0-beta.31.
-- `./bin/dev build` passed. No standalone test references VerifySamplesCommand or MarkdownLinks. The changed test plans are Markdown.
+- `./bin/dev build` passed. The fix pass also passed after CLI self-install. No standalone test references VerifySamplesCommand, WorkflowCommand or MarkdownLinks. The changed test plans are Markdown.
 - `./bin/dev verify-samples --category hybrid` rejected a temporary link to `missing-719.md#example` in readme.md as expected. After removing it, the check passed and all four hybrid samples built. An independent scan found zero missing paths among 483 relative links.
-- `ganda repo audit --fix` passed with 47 checks, zero failures and three warnings. The report lists other active task kitchens, an unavailable task store read and 33 unmatched written paths.
+- Smoke — With samples/overview.md deleted but unstaged, temporarily link to it from readme.md and run `./bin/dev workflow --mode pr --stage classify` with GITHUB_OUTPUT set to an empty file. Expect a failure naming the link and no outputs. Remove the link and expect successful classification. Both passed locally.
+- `ganda repo audit --fix` passed on both passes with 47 checks, zero failures and three warnings. The report lists other active task kitchens, an unavailable task store read and 33 unmatched written paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5

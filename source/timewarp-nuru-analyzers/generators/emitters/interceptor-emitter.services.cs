@@ -9,12 +9,8 @@
 // factory's GetRequiredService finds that registration. Registering the convention binding in
 // the runtime container would hide Configure, because a closed IOptions<T> beats AddOptions'
 // open-generic TryAdd.
-// - A Scoped service that injects a session or command service has no process field; it lives in the run's
-//   command slot. REPL and isolated-call Scoped use a per-command field; non-REPL Scoped keeps the process
-//   field otherwise.
-// - Session and command state lives on a `__NuruCall`: the process one outside a call context (a CLI run, the
-//   REPL), or the call's own for a daemon or MCP host call, so concurrent calls never share or dispose each
-//   other's scope. Static properties keep the field names generated code uses.
+// - REPL commands and isolated calls keep Scoped instances on __NuruCall so concurrent calls
+//   never share or dispose each other's scope. CLI runs use process fields.
 // - Framework service fields are collected
 //   from all services including Transient, because Transient services are instantiated inline but still need
 //   them.
@@ -41,30 +37,11 @@ internal static partial class InterceptorEmitter
 
     HashSet<string> frameworkServiceTypes = CollectFrameworkServiceTypes(allServices);
 
-    ServiceDefinition[] processServices =
+    ImmutableArray<ServiceDefinition> processServices =
     [
       .. allServices
         .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime is ServiceLifetime.Singleton or ServiceLifetime.Scoped)
         .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
-    ];
-
-    ServiceDefinition[] sessionServices =
-    [
-      .. allServices
-        .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.SessionScoped)
-        .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
-    ];
-
-    ServiceDefinition[] commandServices =
-    [
-      .. allServices
-        .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.CommandScoped)
-        .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
-    ];
-
-    ImmutableArray<ServiceDefinition> cachedProcessServices =
-    [
-      .. processServices.Where(eachServiceDefinition => !ServiceScopeExpressions.IsPerRun(eachServiceDefinition, allServices))
     ];
 
     stringBuilder.AppendLine("  // Static service fields, built on first read by their __Resolve accessors");
@@ -85,7 +62,7 @@ internal static partial class InterceptorEmitter
     if (loggerFactoryFieldName is not null)
       stringBuilder.AppendLine($"  private static global::Microsoft.Extensions.Logging.ILoggerFactory? {loggerFactoryFieldName};");
 
-    foreach (ServiceDefinition serviceDefinition in cachedProcessServices)
+    foreach (ServiceDefinition serviceDefinition in processServices)
     {
       string fieldName = GetServiceFieldName(serviceDefinition.ImplementationTypeName);
       stringBuilder.AppendLine(
@@ -94,8 +71,6 @@ internal static partial class InterceptorEmitter
 
     List<(string TypeName, string Name)> callFields =
     [
-      .. sessionServices.Select(static eachServiceDefinition => (eachServiceDefinition.ImplementationTypeName, ServiceScopeExpressions.SessionField(eachServiceDefinition.ImplementationTypeName))),
-      .. commandServices.Select(static eachServiceDefinition => (eachServiceDefinition.ImplementationTypeName, ServiceScopeExpressions.CommandField(eachServiceDefinition.ImplementationTypeName))),
       .. processServices
         .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.Scoped)
         .Select(static eachServiceDefinition => (eachServiceDefinition.ImplementationTypeName, ServiceScopeExpressions.CommandField(eachServiceDefinition.ImplementationTypeName)))
@@ -105,7 +80,6 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine("  {");
     stringBuilder.AppendLine("    public bool ReplCommandActive;");
     stringBuilder.AppendLine("    public readonly global::System.Collections.Generic.List<object> CommandDisposables = new();");
-    stringBuilder.AppendLine("    public readonly global::System.Collections.Generic.List<object> SessionDisposables = new();");
     foreach ((string typeName, string name) in callFields)
       stringBuilder.AppendLine($"    public {typeName}? {name};");
     stringBuilder.AppendLine("  }");
@@ -119,12 +93,11 @@ internal static partial class InterceptorEmitter
 
     stringBuilder.AppendLine("  private static bool __replCommandActive { get => __CurrentCall.ReplCommandActive; set => __CurrentCall.ReplCommandActive = value; }");
     stringBuilder.AppendLine("  private static global::System.Collections.Generic.List<object> __commandDisposables => __CurrentCall.CommandDisposables;");
-    stringBuilder.AppendLine("  private static global::System.Collections.Generic.List<object> __sessionDisposables => __CurrentCall.SessionDisposables;");
 
     stringBuilder.AppendLine();
 
-    EmitEnsureServicesInitialized(stringBuilder, cachedProcessServices, frameworkServiceTypes, requiresMediator, loggerFactoryFieldName, behaviors, behaviorServices);
-    EmitSourceGenScopeMethods(stringBuilder, allServices, cachedProcessServices);
+    EmitEnsureServicesInitialized(stringBuilder, processServices, frameworkServiceTypes, requiresMediator, loggerFactoryFieldName, behaviors, behaviorServices);
+    EmitSourceGenScopeMethods(stringBuilder, allServices, processServices);
 
     if (requiresMediator)
       EmitSourceGenMediator(stringBuilder, allServices, generatedMediatorNamespace, loggerFactoryFieldName, httpClientConfigurations, handlerFactories, endpointOptionsBindings);
@@ -167,7 +140,7 @@ internal static partial class InterceptorEmitter
     {
       string factory = serviceDefinition.ServiceLifetime == ServiceLifetime.Transient
         ? ServiceScopeExpressions.Construct(serviceDefinition, allServices, ServiceResolveMode.Command)
-        : ServiceScopeExpressions.Read(serviceDefinition, allServices, ServiceResolveMode.Command);
+        : ServiceScopeExpressions.Read(serviceDefinition, ServiceResolveMode.Command);
       stringBuilder.AppendLine($"      {Sce}.AddTransient<{serviceDefinition.ServiceTypeName}>(services, static _ => {factory});");
     }
 
@@ -249,7 +222,7 @@ internal static partial class InterceptorEmitter
     return frameworkTypes;
   }
 
-  private static void EmitEnsureServicesInitialized(StringBuilder stringBuilder, ImmutableArray<ServiceDefinition> cachedProcessServices, HashSet<string> frameworkServiceTypes, bool requiresMediator, string? loggerFactoryFieldName, ImmutableArray<BehaviorDefinition> behaviors, ImmutableArray<ServiceDefinition> behaviorServices)
+  private static void EmitEnsureServicesInitialized(StringBuilder stringBuilder, ImmutableArray<ServiceDefinition> processServices, HashSet<string> frameworkServiceTypes, bool requiresMediator, string? loggerFactoryFieldName, ImmutableArray<BehaviorDefinition> behaviors, ImmutableArray<ServiceDefinition> behaviorServices)
   {
     string loggerFactoryParameter = loggerFactoryFieldName is null
       ? ""
@@ -301,7 +274,7 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine();
 
     stringBuilder.AppendLine("    // User services: built on first read; a new app drops the previous app's instances");
-    foreach (ServiceDefinition serviceDefinition in cachedProcessServices)
+    foreach (ServiceDefinition serviceDefinition in processServices)
       stringBuilder.AppendLine($"    {GetServiceFieldName(serviceDefinition.ImplementationTypeName)} = null;");
 
     BehaviorEmitter.EmitLoggingBehaviorResets(stringBuilder, behaviors, behaviorServices, loggerFactoryFieldName);

@@ -1,5 +1,5 @@
 #region Purpose
-// Add a line at the cursor and share multiline editing with clipboard paste.
+// Add a line at the cursor.
 #endregion
 
 #region Design

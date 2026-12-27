@@ -5,7 +5,6 @@
 #region Design
 // Whitelist primitives (Add{Lifetime} / TryAdd{Lifetime}), never user method names.
 // AddLogging / AddHttpClient stay special-cased elsewhere and are not lowered here.
-// - SessionScoped and CommandScoped contain "Scoped", so they must be matched before AddScoped.
 // - TryAdd variants are replayed in order against the accumulated model.
 #endregion
 
@@ -18,9 +17,7 @@ internal static class ServiceRegistrationMethods
       with(StringComparer.Ordinal),
       "AddTransient",
       "AddScoped",
-      "AddSingleton",
-      "AddSessionScoped",
-      "AddCommandScoped"
+      "AddSingleton"
     ];
 
   internal static readonly HashSet<string> TryAdds =
@@ -28,9 +25,7 @@ internal static class ServiceRegistrationMethods
       with(StringComparer.Ordinal),
       "TryAddTransient",
       "TryAddScoped",
-      "TryAddSingleton",
-      "TryAddSessionScoped",
-      "TryAddCommandScoped"
+      "TryAddSingleton"
     ];
 
   internal static readonly HashSet<string> SpecialCased =
@@ -51,11 +46,7 @@ internal static class ServiceRegistrationMethods
       return false;
     }
 
-    if (methodName.Contains("SessionScoped", StringComparison.Ordinal))
-      serviceLifetime = ServiceLifetime.SessionScoped;
-    else if (methodName.Contains("CommandScoped", StringComparison.Ordinal))
-      serviceLifetime = ServiceLifetime.CommandScoped;
-    else if (methodName.Contains("Singleton", StringComparison.Ordinal))
+    if (methodName.Contains("Singleton", StringComparison.Ordinal))
       serviceLifetime = ServiceLifetime.Singleton;
     else if (methodName.Contains("Scoped", StringComparison.Ordinal))
       serviceLifetime = ServiceLifetime.Scoped;

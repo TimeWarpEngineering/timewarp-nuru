@@ -21,7 +21,7 @@
 // modifiers to Ctrl/Alt/Shift only. Search consumes search keys and passes other keys back
 // to normal dispatch. The session owns history.
 // - Partials: cursor-movement, history, editing, search (Ctrl+R/Ctrl+S), kill-ring, undo,
-//   selection, clipboard, and word-operations each hold one handler group.
+//   selection, and word-operations each hold one handler group.
 // - Profile resolution order: explicit profile instance, then explicit non-default name, then JSON
 //   config, then Default. The resolved profile name is exposed after construction.
 // - ReadLine: Enter, Ctrl+M and Ctrl+J accept the line; handlers that signal EOF (e.g.

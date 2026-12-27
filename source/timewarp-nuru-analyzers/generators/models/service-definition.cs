@@ -7,8 +7,7 @@
 // - Only type mappings can be constructed by source-generated DI.
 // - `RegistrationLocationInfo` is a value-equatable `LocationInfo` used for error reporting.
 // - `ServiceLifetime` is the model's own enum, not public API. `Scoped` is one instance per CLI invocation
-//   (per command in the REPL). `SessionScoped` is per invocation, or per REPL session disposed at exit.
-//   `CommandScoped` is per invocation or per REPL command, disposed after that command.
+//   (per command in the REPL).
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -77,9 +76,5 @@ public enum ServiceLifetime
 
   Scoped,
 
-  Transient,
-
-  SessionScoped,
-
-  CommandScoped
+  Transient
 }

@@ -84,15 +84,14 @@ Each column shows a built-in profile before customization. A dash means the prof
 | Delete from the start of the line to the cursor. | `Ctrl+u` | `Ctrl+u` | `Ctrl+u` | `Ctrl+u` |
 | Delete from the start of the word to the cursor. | `Alt+Backspace` | `Alt+Backspace` | `Alt+Backspace` | `Ctrl+Backspace` |
 | Capitalize the word at the cursor. | `Alt+c` | `Alt+c` | — | — |
-| Copy the selection, or cancel the line when nothing is selected. | `Ctrl+c` | `Ctrl+c` | `Ctrl+c` | `Ctrl+c` |
-| Cut the selection to the clipboard. | `Ctrl+x` | `Ctrl+x` | `Ctrl+x` | `Ctrl+x` |
+| Copy the selection to the REPL kill ring, or cancel the line if nothing is selected. | `Ctrl+c` | `Ctrl+c` | `Ctrl+c` | `Ctrl+c` |
+| Cut the selection to the REPL kill ring. | `Ctrl+x` | `Ctrl+x` | `Ctrl+x` | `Ctrl+x` |
 | Delete the character at the cursor. | `Delete` | `Delete` | `Delete` | `Delete` |
 | Delete the character at the cursor, or exit when the line is empty. | `Ctrl+d` | `Ctrl+d` | `Ctrl+d` | — |
 | Lowercase the word at the cursor. | `Alt+l` | `Alt+l` | — | — |
 | Submit the input. | `Enter`, `Ctrl+m`, `Ctrl+j`, `Ctrl+Enter` | `Enter`, `Ctrl+m`, `Ctrl+j`, `Ctrl+Enter` | `Enter` | `Enter` |
 | Delete from the cursor to the end of the line. | `Ctrl+k` | `Ctrl+k` | `Ctrl+k` | `Ctrl+k` |
 | Delete from the cursor to the end of the word. | `Alt+d` | `Alt+d` | `Alt+d` | — |
-| Paste the clipboard at the cursor. | `Ctrl+v` | `Ctrl+v` | `Ctrl+v` | `Ctrl+v` |
 | Redo the last undone edit. | `Ctrl+Shift+z` | `Ctrl+Shift+z` | `Ctrl+Shift+z` | `Ctrl+Shift+z` |
 | Restore the line to its original text. | `Alt+r` | `Alt+r` | — | — |
 | Swap the characters around the cursor. | `Ctrl+t` | `Ctrl+t` | — | — |

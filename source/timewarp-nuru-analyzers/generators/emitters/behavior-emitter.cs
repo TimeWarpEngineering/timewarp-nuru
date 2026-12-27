@@ -314,7 +314,7 @@ internal static class BehaviorEmitter
       if (serviceDefinition.ServiceLifetime == ServiceLifetime.Transient)
         return ServiceScopeExpressions.Construct(serviceDefinition, services, ServiceResolveMode.Command);
 
-      return ServiceScopeExpressions.Read(serviceDefinition, services, ServiceResolveMode.Command);
+      return ServiceScopeExpressions.Read(serviceDefinition, ServiceResolveMode.Command);
     }
 
     return $"default! /* ERROR: Service {serviceTypeName} not registered */";

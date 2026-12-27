@@ -100,9 +100,8 @@ public static partial class KeyBindingCatalog
     Add(functions, "DowncaseWord", BasicEditing, "Lowercase the word at the cursor.");
     Add(functions, "CapitalizeWord", BasicEditing, "Capitalize the word at the cursor.");
     Add(functions, "SwapCharacters", BasicEditing, "Swap the characters around the cursor.");
-    Add(functions, "CopyOrCancelLine", BasicEditing, "Copy the selection, or cancel the line when nothing is selected.");
-    Add(functions, "Cut", BasicEditing, "Cut the selection to the clipboard.");
-    Add(functions, "Paste", BasicEditing, "Paste the clipboard at the cursor.");
+    Add(functions, "CopyOrCancelLine", BasicEditing, "Copy the selection to the REPL kill ring, or cancel the line if nothing is selected.");
+    Add(functions, "Cut", BasicEditing, "Cut the selection to the REPL kill ring.");
 
     Add(functions, "BackwardChar", CursorMovement, "Move the cursor back one character.");
     Add(functions, "ForwardChar", CursorMovement, "Move the cursor forward one character.");
@@ -256,7 +255,6 @@ public static partial class KeyBindingCatalog
 
     Add(ConsoleKey.C, ConsoleModifiers.Control, "CopyOrCancelLine");
     Add(ConsoleKey.X, ConsoleModifiers.Control, "Cut");
-    Add(ConsoleKey.V, ConsoleModifiers.Control, "Paste");
     Add(ConsoleKey.D, ConsoleModifiers.Control, "DeleteCharOrExit");
     Add(ConsoleKey.L, ConsoleModifiers.Control, "ClearScreen");
     Add(ConsoleKey.H, ConsoleModifiers.Control, "BackwardDeleteChar");
@@ -336,7 +334,6 @@ public static partial class KeyBindingCatalog
 
     Add(ConsoleKey.C, ConsoleModifiers.Control, "CopyOrCancelLine");
     Add(ConsoleKey.X, ConsoleModifiers.Control, "Cut");
-    Add(ConsoleKey.V, ConsoleModifiers.Control, "Paste");
     Add(ConsoleKey.L, ConsoleModifiers.Control, "ClearScreen");
     Add(ConsoleKey.Insert, ConsoleModifiers.None, "ToggleInsertMode");
     Add(ConsoleKey.M, ConsoleModifiers.Control, "Enter");
@@ -401,7 +398,6 @@ public static partial class KeyBindingCatalog
 
     Add(ConsoleKey.C, ConsoleModifiers.Control, "CopyOrCancelLine");
     Add(ConsoleKey.X, ConsoleModifiers.Control, "Cut");
-    Add(ConsoleKey.V, ConsoleModifiers.Control, "Paste");
     Add(ConsoleKey.L, ConsoleModifiers.Control, "ClearScreen");
     Add(ConsoleKey.Escape, ConsoleModifiers.None, "Escape");
   }
@@ -456,7 +452,6 @@ public static partial class KeyBindingCatalog
 
     Add(ConsoleKey.C, ConsoleModifiers.Control, "CopyOrCancelLine");
     Add(ConsoleKey.X, ConsoleModifiers.Control, "Cut");
-    Add(ConsoleKey.V, ConsoleModifiers.Control, "Paste");
     Add(ConsoleKey.L, ConsoleModifiers.Control, "ClearScreen");
     Add(ConsoleKey.Insert, ConsoleModifiers.None, "ToggleInsertMode");
     Add(ConsoleKey.Escape, ConsoleModifiers.None, "Escape");

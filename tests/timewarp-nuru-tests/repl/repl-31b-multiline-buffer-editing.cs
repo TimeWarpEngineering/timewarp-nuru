@@ -29,9 +29,7 @@ public class MultilineBufferEditingTests
   public static async Task Should_get_full_text_with_newlines()
   {
     MultilineBuffer multilineBuffer = new();
-    multilineBuffer.SetText("line one");
-    multilineBuffer.AddLine();
-    multilineBuffer.InsertText("line two");
+    multilineBuffer.SetText("line one\nline two");
 
     string fullText = multilineBuffer.GetFullText();
 

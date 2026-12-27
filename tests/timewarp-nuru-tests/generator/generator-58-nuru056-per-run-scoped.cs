@@ -4,7 +4,7 @@
 #:package Microsoft.CodeAnalysis.CSharp
 
 #region Purpose
-// Pins NURU055 emission behavior for transient cycles and NURU056 for a singleton injecting a Scoped service that depends on a session- or command-scoped service.
+// Pins transient cycle detection and NURU056 lifetime checks for Scoped services.
 #endregion
 
 #region Design
@@ -118,10 +118,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen58Nuru056PerRunScoped
       await Task.CompletedTask;
     }
 
-    public static async Task Should_warn_when_a_singleton_injects_a_scoped_service_over_a_command_service()
+    public static async Task Should_warn_when_a_scoped_service_injects_a_transient()
     {
       List<Diagnostic> diagnostics = Nuru056("""
-        services.AddCommandScoped<IToken, Token>();
+        services.AddTransient<IToken, Token>();
         services.AddScoped<IHolder, Holder>();
         services.AddSingleton<IRoot, Root>();
         """);
@@ -129,21 +129,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen58Nuru056PerRunScoped
       diagnostics.Count.ShouldBe(1);
       diagnostics[0].Severity.ShouldBe(DiagnosticSeverity.Warning);
       string message = diagnostics[0].GetMessage(CultureInfo.InvariantCulture);
-      message.ShouldContain("'Root' (Singleton lifetime)");
       message.ShouldContain("'Holder' (Scoped lifetime)");
-      await Task.CompletedTask;
-    }
-
-    public static async Task Should_warn_when_the_scoped_service_injects_a_session_service()
-    {
-      List<Diagnostic> diagnostics = Nuru056("""
-        services.AddSessionScoped<IToken, Token>();
-        services.AddScoped<IHolder, Holder>();
-        services.AddSingleton<IRoot, Root>();
-        """);
-
-      diagnostics.Count.ShouldBe(1);
-      diagnostics[0].GetMessage(CultureInfo.InvariantCulture).ShouldContain("'Holder' (Scoped lifetime)");
+      message.ShouldContain("'Token' (Transient lifetime)");
       await Task.CompletedTask;
     }
 

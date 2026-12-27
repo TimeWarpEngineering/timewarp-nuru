@@ -226,7 +226,7 @@ internal static partial class HandlerInvokerEmitter
     {
       string renderer = registeredServiceDefinition.ServiceLifetime == ServiceLifetime.Transient
         ? ServiceScopeExpressions.Construct(registeredServiceDefinition, services, ServiceResolveMode.ProcessInit)
-        : ServiceScopeExpressions.Read(registeredServiceDefinition, services, ServiceResolveMode.ProcessInit);
+        : ServiceScopeExpressions.Read(registeredServiceDefinition, ServiceResolveMode.ProcessInit);
       stringBuilder.AppendLine("    _ = app;");
       stringBuilder.AppendLine($"    return {renderer}.Render(__problem);");
       stringBuilder.AppendLine("  }");

@@ -15,8 +15,7 @@
 // - `NuruApp` and ITerminal resolve to framework service fields, so handlers can invoke other routes through
 //   `app.RunAsync`.
 // - ILogger<T>, ILogger and ILoggerFactory come from the app's logger factory, also under runtime DI.
-// - Under runtime DI the command scope is used when active; session-scoped services stay on the root provider
-//   so a command scope does not dispose them.
+// - Runtime DI resolves from the active command scope or falls back to the root provider.
 // - ISender, IPublisher and IMediator resolve to the generated mediator under source-gen DI.
 // - An unregistered service emits `default! /* ERROR ... */`; source-gen DI reports it (NURU050 for handler
 //   services, NURU051 for constructor dependencies).
@@ -93,10 +92,7 @@ internal static class ServiceResolverEmitter
 
     if (useRuntimeDI)
     {
-      ServiceDefinition? runtimeServiceDefinition = FindService(typeName, services);
-      string providerMethod = runtimeServiceDefinition?.ServiceLifetime == ServiceLifetime.SessionScoped
-        ? $"GetServiceProvider{runtimeDISuffix}"
-        : $"GetResolutionProvider{runtimeDISuffix}";
+      string providerMethod = $"GetResolutionProvider{runtimeDISuffix}";
       return $"global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<{typeName}>({providerMethod}(app))";
     }
 
@@ -108,7 +104,7 @@ internal static class ServiceResolverEmitter
     {
       return serviceDefinition.ServiceLifetime == ServiceLifetime.Transient
         ? ServiceScopeExpressions.Construct(serviceDefinition, services, ServiceResolveMode.Command)
-        : ServiceScopeExpressions.Read(serviceDefinition, services, ServiceResolveMode.Command);
+        : ServiceScopeExpressions.Read(serviceDefinition, ServiceResolveMode.Command);
     }
 
     if (!httpClientConfigurations.IsDefaultOrEmpty)
@@ -324,7 +320,7 @@ internal static class ServiceResolverEmitter
       if (dependencyServiceDefinition.ServiceLifetime == ServiceLifetime.Transient)
         return ServiceScopeExpressions.Construct(dependencyServiceDefinition, services, serviceResolveMode);
 
-      return ServiceScopeExpressions.Read(dependencyServiceDefinition, services, serviceResolveMode);
+      return ServiceScopeExpressions.Read(dependencyServiceDefinition, serviceResolveMode);
     }
 
     if (constructorParameter.HasDefaultValue && constructorParameter.DefaultValue is not null)

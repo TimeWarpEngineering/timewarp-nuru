@@ -4,12 +4,8 @@
 
 #region Design
 // Shift+movement starts or extends a selection from an anchor. Selection bounds are clamped
-// to the current buffer before slicing. Cut writes to both the OS clipboard and the kill ring,
-// so Ctrl+Y recovers it even without a clipboard tool. Copy touches only the clipboard.
-// Paste prefers the system clipboard and falls back to the kill ring when unavailable. An active
-// selection is replaced first so the insert lands at the splice point. Clipboard text may contain
-// CRLF, so it is inserted through the multiline buffer (one break per CRLF) and UserInput is
-// rebuilt with single '\n' breaks. Selected text renders with ANSI inverse (ESC[7m ... ESC[0m).
+// to the current buffer before slicing. Copy and cut store the selection in the REPL's
+// kill ring for Yank. Only cut removes the selection from the input.
 #endregion
 
 namespace TimeWarp.Nuru;
@@ -105,74 +101,25 @@ public sealed partial class ReplConsoleReader
     return Task.CompletedTask;
   }
 
-  internal async Task HandleCopyOrCancelLineAsync()
-  {
-    if (CurrentSelection.IsActive)
-    {
-      string selectedText = CurrentSelection.GetSelectedText(UserInput);
-      if (!string.IsNullOrEmpty(selectedText))
-      {
-        await SetClipboardTextAsync(selectedText).ConfigureAwait(false);
-      }
-
-      CurrentSelection.Clear();
-      RedrawLine();
-    }
-    else
-    {
-      await HandleEscapeAsync().ConfigureAwait(false);
-    }
-  }
-
-  internal async Task HandleCutAsync()
+  internal Task HandleCopyOrCancelLineAsync()
   {
     if (!CurrentSelection.IsActive)
-      return;
+      return HandleEscapeAsync();
 
-    string selectedText = CurrentSelection.GetSelectedText(UserInput);
-    if (string.IsNullOrEmpty(selectedText))
-      return;
-
-    await SetClipboardTextAsync(selectedText).ConfigureAwait(false);
-    KillRing.Add(selectedText);
-
-    SaveUndoState(isCharacterInput: false);
-
-    (int start, int end) = CurrentSelection.GetClampedBounds(UserInput.Length);
-    UserInput = UserInput[..start] + UserInput[end..];
-    CursorPosition = start;
-
+    KillRing.Add(CurrentSelection.GetSelectedText(UserInput));
     CurrentSelection.Clear();
     RedrawLine();
+    return Task.CompletedTask;
   }
 
-  internal async Task HandlePasteAsync()
+  internal Task HandleCutAsync()
   {
-    string? clipboardText = await GetClipboardTextAsync().ConfigureAwait(false);
+    string selectedText = CurrentSelection.GetSelectedText(UserInput);
+    if (string.IsNullOrEmpty(selectedText))
+      return Task.CompletedTask;
 
-    if (string.IsNullOrEmpty(clipboardText))
-    {
-      clipboardText = KillRing.Yank();
-    }
-
-    if (string.IsNullOrEmpty(clipboardText))
-      return;
-
-    SaveUndoState(isCharacterInput: false);
-
-    if (CurrentSelection.IsActive)
-    {
-      (int start, int end) = CurrentSelection.GetClampedBounds(UserInput.Length);
-      UserInput = UserInput[..start] + UserInput[end..];
-      CursorPosition = start;
-      CurrentSelection.Clear();
-    }
-
-    MultilineBuffer multilineBuffer = CreateMultilineBuffer();
-    multilineBuffer.InsertText(clipboardText);
-    SyncFromMultilineBuffer(multilineBuffer);
-
-    RedrawLine();
+    KillRing.Add(selectedText);
+    return HandleDeleteSelectionAsync();
   }
 
   internal Task HandleDeleteSelectionAsync()

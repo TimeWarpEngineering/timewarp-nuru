@@ -101,7 +101,11 @@ Names are case-insensitive. `TabComplete:reverse` is an alias of `TabCompleteRev
 
 ### Selection
 
-`SelectBackwardChar`, `SelectForwardChar`, `SelectBackwardWord`, `SelectNextWord`, `SelectBackwardsLine`, `SelectLine`, `SelectAll`, `CopyOrCancelLine`, `Cut`, `Paste`, `DeleteSelection`
+`SelectBackwardChar`, `SelectForwardChar`, `SelectBackwardWord`, `SelectNextWord`, `SelectBackwardsLine`, `SelectLine`, `SelectAll`, `CopyOrCancelLine`, `Cut`, `DeleteSelection`
+
+Ctrl+C copies the selection and Ctrl+X cuts it. Both store text only in the REPL kill ring.
+Use Ctrl+Y to insert that text. To paste from the system clipboard, use your terminal's
+paste shortcut. The built-in profiles leave Ctrl+V unbound.
 
 ### Kill ring
 

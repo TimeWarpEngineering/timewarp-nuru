@@ -5,6 +5,8 @@
 #endregion
 
 #region Design
+// MSBuild supplies the SDK Roslyn directory. Load both assemblies into the task context before the JIT
+// compiles ExecuteAnalysis. Direct callers can supply Roslyn through their own references.
 // The task runs before CoreCompile, so it cannot see the generator's output; it builds its own
 // compilation from the project's source files and references and reuses the generator's extractors,
 // which keeps the registered types identical to what the generated routes serialize. Two contexts are
@@ -36,6 +38,7 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
 
   public ITaskItem[] References { get; set; } = [];
 
+  public string RoslynDirectory { get; set; } = "";
   public string DefineConstants { get; set; } = "";
   public string LangVersion { get; set; } = "";
 
@@ -46,6 +49,13 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
   {
     try
     {
+      if (RoslynDirectory.Length > 0)
+      {
+        System.Runtime.Loader.AssemblyLoadContext assemblyLoadContext = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(typeof(GenerateNuruJsonContextTask).Assembly)!;
+        assemblyLoadContext.LoadFromAssemblyPath(Path.Combine(RoslynDirectory, "Microsoft.CodeAnalysis.dll"));
+        assemblyLoadContext.LoadFromAssemblyPath(Path.Combine(RoslynDirectory, "Microsoft.CodeAnalysis.CSharp.dll"));
+      }
+
       return ExecuteCore();
     }
     catch (Exception exception)

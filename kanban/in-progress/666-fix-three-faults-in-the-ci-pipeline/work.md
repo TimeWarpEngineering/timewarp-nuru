@@ -1,5 +1,7 @@
 ## Session
 
+- Resumed 2026-12-27 after the CI timeout on PR #496. All six active checks on cd5646ca8 subsequently passed.
+
 - Implementation: Codex, task 666 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:18:21Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session badb1158-0ce2-4833-9e31-51fc768e6cb8, max-turns 80, artifacts verdict.json — 2026-12-27T04:20:25Z
@@ -26,6 +28,7 @@ Fix three faults in the CI pipeline
 - Verified the three findings against the claim. The workflow still guessed the root from the binary path, pruning could fail the run, and only the YAML samples job built the consumer project.
 - The attestation partial and its duplicate ReadPropsVersion were already gone. Package layout and green-key verification both use PropsVersionReader.Read.
 - No test file references WorkflowCommand directly. Exercise the samples stage from a subfolder and check the workflow configuration separately.
+- Master changed both attestation paths to pass CiMode in af3532fb0. Keep those signatures independent of root lookup. A three-way file comparison against origin/master retained both CiMode arguments and the Git.FindRoot() property without conflicts.
 
 ## Results
 
@@ -33,10 +36,10 @@ The workflow now uses Git.FindRoot() so that running from a subfolder finds the 
 
 ### How to validate
 
-- Build with `./bin/dev build`. Passed after the CLI self-install.
+- Build with `./bin/dev build`. Passed after the CLI self-install on resume.
 - Smoke with `cd tools && ../bin/dev workflow --mode pr --stage samples`. Expect the repository samples directory, one consumer check and a successful pipeline. All 68 samples passed and the consumer project built with zero warnings or errors. SHA-256 checks confirmed all six packages were unchanged.
 - Parse `.github/workflows/workflow.yml` with PyYAML. Expect the pruning step to allow failure, the CI stage to remain blocking and no separate consumer step. All three assertions passed. Live artifact deletion was not exercised.
-- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings were task-live-dead-end (store read failed for one task) and written-paths (104 unmatched paths).
+- `ganda repo audit --fix` passed 47 checks on resume with zero failures. Warnings were task-live-dead-end (store read failed for one task) and written-paths (104 unmatched paths).
 
 ### Review
 

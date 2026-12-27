@@ -129,7 +129,8 @@ Route classification informs AI agents and tools how to treat commands:
 })
 ```
 
-For configuration access, inject `IConfiguration` or `IOptions<T>` into a handler or service.
+Inject `IConfiguration` or `IOptions<T>` into the handler. With `UseMicrosoftDependencyInjection()`,
+Nuru does not register `IConfiguration` for services. Pass the values they need from the handler.
 
 ```csharp
 .AddConfiguration()

@@ -78,3 +78,13 @@ Smoke by running the generator file below. Expect NURU_S999 naming AddShared for
 - `./bin/dev build` passed with zero warnings and errors.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-83-builder-coverage.cs` passed all 4 tests after correcting three TWA0023 identifiers.
 - `ganda repo audit --fix` passed 48 checks with zero failures. The live task store read failed and 103 written paths were unmatched.
+
+#### Round 2 documentation fix (M8)
+
+Removed the ineffective DataAnnotations example and corrected the best-practices guide. The configuration guide, builder reference and migration note now direct readers to handler injection and explain that runtime DI does not register `IConfiguration` for services. The validator runs when the selected command binds options. No runtime behavior changed.
+
+Smoke by following the configuration links and comparing the validation example with `ServiceResolverEmitter.EmitOptionsBinding` and the existing generator-14 assertions. Expect an invalid timeout to throw before the handler runs, after a successful build. Checked the link targets and migration wording and confirmed the guides no longer recommend `BindConfiguration`. The snippets were inspected, not executed.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-83-builder-coverage.cs` passed all 4 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. The live task store read failed and 103 written paths were unmatched.

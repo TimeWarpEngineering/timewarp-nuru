@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-emit-09:** Four resolvers answer one question, and failure is a string.
+- [x] **RR-emit-09:** Four resolvers answer one question, and failure is a string.
 
 ## What to do
 

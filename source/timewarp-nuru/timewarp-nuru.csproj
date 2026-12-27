@@ -31,7 +31,6 @@
   <!-- Package references (merged from core + extensions) -->
   <ItemGroup>
     <PackageReference Include="TimeWarp.Terminal" />
-    <PackageReference Include="TimeWarp.Builder" />
     <PackageReference Include="GlobalUsingsAnalyzer">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>

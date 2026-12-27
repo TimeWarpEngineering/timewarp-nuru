@@ -15,7 +15,7 @@
 
 namespace TimeWarp.Nuru;
 
-public sealed class GroupBuilder<TParent> : INestedBuilder<TParent>
+public sealed class GroupBuilder<TParent>
   where TParent : class
 {
   private readonly TParent ParentBuilder;

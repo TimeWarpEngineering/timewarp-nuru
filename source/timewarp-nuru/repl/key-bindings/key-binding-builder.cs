@@ -15,7 +15,7 @@
 
 namespace TimeWarp.Nuru;
 
-public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, IBuilder<KeyBindingResult>
+public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>
 {
   private readonly Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> Bindings = [];
   private readonly HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> ExitKeys = [];

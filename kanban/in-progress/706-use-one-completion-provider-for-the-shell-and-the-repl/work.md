@@ -2,6 +2,7 @@
 
 2026-12-27 · Task 706 in the claimed worktree, following 659.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T12:44:02Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6dc7bc27-3a13-4855-8976-5a229645f83c, max-turns 120, artifacts verdict.json — 2026-12-27T12:46:28Z
 
 ## Goal (implementer restatement)
 
@@ -12,6 +13,10 @@
 - Delete the second emitted method.
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 
 ## Notes
 

@@ -22,9 +22,12 @@ The default-location test explicitly enabled persistence under the developer pro
 - Fix pass 3, 2026-12-27. Rechecked the goal above. M5 concerns the cross-terminal history test gated by `#if !JARIBU_MULTI` and missing from the standalone CI list.
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:45:23Z
 
+- Resume, 2026-12-27. PR #489 passed CI after the timeout. Reconciled origin/master at 145cf23f0 with the task per the resume note. Kept the upstream parameter names and the isolated clear test. Rechecked the goal above and fixed a stale session skipping a repeated command after a second session cleared the file.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T03:45:57Z
+
 ## Results
 
-The REPL now appends each accepted command before execution and deletes persisted history on clear. Startup keeps the most recent copy of each command up to the configured limit and replaces a trimmed file by renaming a private temporary file. A per-user mutex protects the read and replacement from competing writes across terminal sessions. Clearing before the first save is silent. Tests default to in-memory history.
+The REPL now appends each accepted command before execution and deletes persisted history on clear. Startup keeps the most recent copy of each command up to the configured limit and replaces a trimmed file by renaming a private temporary file. A per-user mutex protects the read and replacement from competing writes across terminal sessions. Clearing before the first save is silent. Tests default to in-memory history. Consecutive repeats stay out of the in-memory list but each accepted command reaches disk even after another terminal clears the file.
 
 ### How to validate
 
@@ -60,6 +63,17 @@ The REPL now appends each accepted command before execution and deletes persiste
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-04-history-persistence.cs` passed all 11 tests, including `Should_share_history_mutex_across_terminal_sessions`.
 - `tests/ci-standalone/run-standalone-tests.cs` is the CI suite driver with no `#if !JARIBU_MULTI` guard. CI runs the driver.
 - `ganda repo audit --fix` passed 47 checks with zero failures. Three warnings covered an unusable claim worktree, a task store read failure and unmatched paths.
+
+#### Resume after CI timeout
+
+- Smoke by running the four files together with `./bin/dev test tests/timewarp-nuru-tests/repl/repl-{03-history-management,03b-history-security,04-history-persistence,41-lowsev-sweep}.cs`. Expect a repeat after another terminal clears history to recreate only that command. Expect no change under `~/.nuru/history`. The before and after hashes of names, sizes, modification and change times matched.
+- `./bin/dev build` passed with zero warnings and errors.
+- `repl-03-history-management.cs` passed 8 tests.
+- `repl-03b-history-security.cs` passed 15 tests.
+- `repl-04-history-persistence.cs` passed 11 tests.
+- `repl-41-lowsev-sweep.cs` passed 5 tests.
+- `tests/ci-standalone/run-standalone-tests.cs` has no standalone guard. CI runs the driver.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three warnings covering another live task, a task store lookup and unmatched paths.
 
 ### Review
 

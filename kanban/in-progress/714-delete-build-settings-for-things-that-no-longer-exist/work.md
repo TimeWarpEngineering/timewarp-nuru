@@ -2,6 +2,7 @@
 
 - Implementation on 2026-12-27 in the task 714 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:42:06Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ac156347-6588-45bf-b16a-c8729a22c9ec, max-turns 80, artifacts verdict.json — 2026-12-27T13:44:01Z
 
 ## Goal (implementer restatement)
 
@@ -19,6 +20,10 @@ Delete build settings for things that no longer exist.
 - Delete the diagnostic IDs with no source, the missing path and three duplicate settings in `.editorconfig`.
 - Check each place against the current code, record any dropped part, change only what this card names and stop before a release.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Checked all eight RR-package-11 rows against the claim. No generator reads `UseNewGen`. The sequential runner only prints that it ignores the flag. The five repository properties have no readers.
@@ -30,6 +35,13 @@ Delete build settings for things that no longer exist.
 ## Results
 
 Removed obsolete build properties, friend grants, project references in solution comments, analyzer exclusions and editor settings. Removed unused packing rules from the non-packable build task while preserving the DLLs shipped by TimeWarp.Nuru. Updated the analyzer framework comment and documented which projects must avoid importing the JSON targets during bootstrap.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, reviewed at 19c958cde. Outcome: clean.
+- Findings: 0 bugs, 0 suggestions, 0 nits. None open, none wontfix.
+- The goal restatement matches the task. All eight table rows are done, and the withdrawn rows are untouched.
+- Files: `review/review-framework.md`, `review/round-1/`.
 
 ### How to validate
 

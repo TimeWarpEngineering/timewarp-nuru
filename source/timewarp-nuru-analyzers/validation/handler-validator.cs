@@ -7,7 +7,7 @@
 // - NURU_H001: Instance methods (not supported for code generation)
 // - NURU_H002: Lambdas with closures (captured variables)
 // - NURU_H003: Unsupported expression types
-// - NURU_H004: Private methods not accessible from generated code
+// - NURU_H004: Local functions and inaccessible method groups
 // - NURU_H006: Discard parameters in lambdas
 //
 // This replaces the syntax-level NuruHandlerAnalyzer with model-level validation
@@ -26,7 +26,8 @@
 //   method group and member access handlers an unresolvable symbol is left to the source generator.
 // - A bare identifier that names an instance member of the enclosing type is rejected as an instance method,
 //   the same as the member-access path (NURU_H001).
-// - Private static methods are rejected because generated code cannot call them.
+// - Generated code is an unrelated type in another file of the same assembly. Roslyn checks
+//   the accessibility of the method and its containing types. File-local types are out of scope.
 #endregion
 
 namespace TimeWarp.Nuru.Validation;
@@ -54,12 +55,8 @@ internal static class HandlerValidator
         ValidateAnonymousMethodHandler(anonymousMethodExpressionSyntax, semanticModel, location, diagnostics);
         break;
 
-      case IdentifierNameSyntax identifierNameSyntax:
-        ValidateMethodGroupHandler(identifierNameSyntax, semanticModel, location, diagnostics);
-        break;
-
-      case MemberAccessExpressionSyntax memberAccessExpressionSyntax:
-        ValidateMemberAccessHandler(memberAccessExpressionSyntax, semanticModel, location, diagnostics);
+      case IdentifierNameSyntax or MemberAccessExpressionSyntax:
+        ValidateMethodGroupHandler(handlerExpressionSyntax, semanticModel, location, diagnostics);
         break;
 
       default:
@@ -151,69 +148,52 @@ internal static class HandlerValidator
   }
 
   private static void ValidateMethodGroupHandler(
-    IdentifierNameSyntax identifierNameSyntax,
+    ExpressionSyntax handlerExpressionSyntax,
     SemanticModel semanticModel,
     Location location,
     List<Diagnostic> diagnostics)
   {
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(identifierNameSyntax);
-
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(handlerExpressionSyntax);
     IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
       ?? symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
 
     if (methodSymbol is null)
-    {
       return;
-    }
 
-    if (!methodSymbol.IsStatic)
+    if (methodSymbol.MethodKind == MethodKind.LocalFunction)
+    {
+      diagnostics.Add(Diagnostic.Create(
+        DiagnosticDescriptors.InaccessibleHandlerDiagnosticDescriptor,
+        location,
+        "Local function",
+        methodSymbol.Name));
+    }
+    else if (!methodSymbol.IsStatic)
     {
       diagnostics.Add(Diagnostic.Create(
         DiagnosticDescriptors.InstanceMethodNotSupportedDiagnosticDescriptor,
         location,
-        methodSymbol.Name));
+        handlerExpressionSyntax.ToString()));
     }
-    else if (methodSymbol.DeclaredAccessibility is Accessibility.Private or Accessibility.Protected)
+    else if (!IsAccessibleFromGeneratedCode(methodSymbol, semanticModel.Compilation))
     {
       diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.PrivateMethodNotAccessibleDiagnosticDescriptor,
+        DiagnosticDescriptors.InaccessibleHandlerDiagnosticDescriptor,
         location,
-        methodSymbol.Name));
+        "Method",
+        handlerExpressionSyntax.ToString()));
     }
   }
 
-  private static void ValidateMemberAccessHandler(
-    MemberAccessExpressionSyntax memberAccessExpressionSyntax,
-    SemanticModel semanticModel,
-    Location location,
-    List<Diagnostic> diagnostics)
+  private static bool IsAccessibleFromGeneratedCode(IMethodSymbol methodSymbol, Compilation compilation)
   {
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(memberAccessExpressionSyntax);
-
-    IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
-      ?? symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
-
-    if (methodSymbol is null)
+    for (INamedTypeSymbol? containingNamedTypeSymbol = methodSymbol.ContainingType; containingNamedTypeSymbol is not null; containingNamedTypeSymbol = containingNamedTypeSymbol.ContainingType)
     {
-      return;
+      if (containingNamedTypeSymbol.IsFileLocal)
+        return false;
     }
 
-    if (!methodSymbol.IsStatic)
-    {
-      string methodName = $"{memberAccessExpressionSyntax.Expression}.{memberAccessExpressionSyntax.Name}";
-      diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.InstanceMethodNotSupportedDiagnosticDescriptor,
-        location,
-        methodName));
-    }
-    else if (methodSymbol.DeclaredAccessibility is Accessibility.Private or Accessibility.Protected)
-    {
-      string methodName = $"{memberAccessExpressionSyntax.Expression}.{memberAccessExpressionSyntax.Name}";
-      diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.PrivateMethodNotAccessibleDiagnosticDescriptor,
-        location,
-        methodName));
-    }
+    return compilation.IsSymbolAccessibleWithin(methodSymbol, compilation.Assembly);
   }
 
   private static List<string> DetectClosures(

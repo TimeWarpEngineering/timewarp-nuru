@@ -5,6 +5,7 @@
 #:package Microsoft.Extensions.Http
 
 #region Purpose
+// Task 681 checks delegate method visibility in the same generated compilation.
 // Kanban 541: a delegate handler parameter resolves through the same service path as an endpoint
 // handler constructor. ILogger<T> used to compile to `default!` with no diagnostic, so the handler
 // threw on its first log call. These tests run the generator in-memory and check the generated
@@ -76,6 +77,72 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
       string.Join("\n", diagnostics.Select(static diagnostic => diagnostic.ToString()));
+
+    public static async Task Should_reject_local_functions_before_checking_static_access()
+    {
+      foreach (string handler in new[] { "Local", "StaticLocal" })
+      {
+        GeneratorRun generatorRun = RunMethodGroup(handler);
+        AssertInaccessible(generatorRun, $"Local function '{handler}'");
+        generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU_H001").ShouldBeFalse();
+      }
+
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_reject_inaccessible_methods_and_containing_types()
+    {
+      foreach (string handler in new[] { "Private", "Entry.Private", "Hidden.Inner.Run", "FileHandlers.Run" })
+      {
+        AssertInaccessible(RunMethodGroup(handler), $"Method '{handler}'");
+      }
+
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_emit_accessible_nested_method()
+    {
+      GeneratorRun generatorRun = RunMethodGroup("Visible.Run");
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      generatorRun.GeneratedSource.ShouldContain("Visible.Run(");
+
+      await Task.CompletedTask;
+    }
+
+    private static void AssertInaccessible(GeneratorRun generatorRun, string expected)
+    {
+      Diagnostic diagnostic = generatorRun.GeneratorDiagnostics.Single(static diagnostic => diagnostic.Id == "NURU_H004");
+      diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+      diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain(expected);
+      generatorRun.GeneratedSource.ShouldBeEmpty();
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+    }
+
+    private static GeneratorRun RunMethodGroup(string handler) => Run($$"""
+      using TimeWarp.Nuru;
+
+      internal class Entry
+      {
+        public static async System.Threading.Tasks.Task<int> Main()
+        {
+          int Local() => 0;
+          static int StaticLocal() => 0;
+          NuruApp app = NuruApp.CreateBuilder()
+            .Map("sample").WithHandler({{handler}}).AsCommand().Done()
+            .Build();
+          return await app.RunAsync([]);
+        }
+
+        private static int Private() => 0;
+        private class Hidden
+        {
+          public class Inner { public static int Run() => 0; }
+        }
+        internal class Visible { internal static int Run() => 0; }
+      }
+
+      file class FileHandlers { public static int Run() => 0; }
+      """);
 
     public static async Task Should_resolve_delegate_logger_from_add_logging_factory()
     {

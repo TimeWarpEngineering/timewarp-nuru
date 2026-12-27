@@ -11,8 +11,7 @@
 // - AddBehavior(): behaviors are singletons called in registration order; the generator extracts
 //   them at compile time and emits the pipeline wrapping into the interceptor.
 // - WithName / WithDescription: no-ops at runtime; the generator extracts the values.
-// - ConfigureHelp(): the lambda runs at runtime on HelpOptions and is also extracted at compile time
-//   to apply filters when emitting help listings.
+// - ConfigureHelp(): the generator extracts the filters when emitting help listings.
 // - Services: not populated and always throws; register with ConfigureServices, and call
 //   UseMicrosoftDependencyInjection first for a runtime container.
 // - CompletionRegistryConfiguration: set by EnableCompletion(), invoked by generated code at app
@@ -24,8 +23,6 @@ namespace TimeWarp.Nuru;
 
 public partial class NuruAppBuilder
 {
-  private protected IConfiguration? Configuration;
-  private protected HelpOptions HelpOptions = new();
   private protected ReplOptions? ReplOptions;
   private protected ITerminal? Terminal;
 
@@ -60,7 +57,6 @@ public partial class NuruAppBuilder
   public virtual NuruAppBuilder ConfigureHelp(Action<HelpOptions> configure)
   {
     ArgumentNullException.ThrowIfNull(configure);
-    configure(HelpOptions);
     return this;
   }
 

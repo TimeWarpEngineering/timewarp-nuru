@@ -148,6 +148,10 @@ compile against 3.0:
 | `AddReplSupport()` | `AddRepl()` or `AddRepl(Action<ReplOptions>)` |
 | `AddRoute(...)` as shown in older samples | `Map(...).WithHandler(...).Done()` |
 
+## REPL options
+
+Replace `AddReplOptions()` with `AddRepl()` and `AddReplOptions(configure)` with `AddRepl(configure)`.
+
 ## Obsolete members that stay for 3.0
 
 These compile with an obsolete warning and remain in 3.0 so existing calls
@@ -158,7 +162,6 @@ keep a migration message. They are scheduled to leave after 3.0, not in the
   Register services with `ConfigureServices(Action<IServiceCollection>)`.
   For a runtime Microsoft.Extensions.DependencyInjection container, call
   `UseMicrosoftDependencyInjection()` before `ConfigureServices`.
-- `AddReplOptions(...)` still works. New code calls `AddRepl()`.
 
 ## TimeWarp.Nuru.Mcp is not part of 3.0
 

@@ -28,25 +28,4 @@ public sealed class HelpOptions
 
   [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA2227:Collection properties should be read only", Justification = "ConfigureHelp lambdas assign a collection expression.")]
   public IList<string>? ExcludePatterns { get; set; }
-
-  internal static readonly HashSet<string> ReplCommandPatterns =
-  [
-    with(StringComparer.OrdinalIgnoreCase),
-    "exit",
-    "quit",
-    "q",
-    "clear",
-    "cls",
-    "clear-history",
-    "history",
-    "key-bindings",
-    "help"
-  ];
-
-  internal static readonly string[] CompletionRoutePrefixes =
-  [
-    "__complete",
-    "--generate-completion",
-    "--install-completion"
-  ];
 }

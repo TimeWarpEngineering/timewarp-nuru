@@ -283,7 +283,7 @@ public sealed partial class DslInterpreter
     string typeName = containingNamedTypeSymbol.Name;
     return typeName is "NuruAppBuilder"
         or "EndpointBuilder" or "GroupBuilder" or "GroupEndpointBuilder"
-        or "NestedCompiledRouteBuilder" or "NuruApp";
+        or "NuruApp";
   }
 
   private static bool IsGenericMapCall(InvocationExpressionSyntax invocationExpressionSyntax)

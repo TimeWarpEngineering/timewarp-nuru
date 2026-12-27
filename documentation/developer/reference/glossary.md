@@ -368,26 +368,26 @@ builder
 
 **Error Handling**: Invalid conversions throw `InvalidOperationException` with descriptive error messages.
 
-### Type Converter Registry
-**Definition**: Central registry for managing [**type converters**](#type-conversion) that handle string-to-type conversion. Supports both built-in and custom converters through the `ITypeConverterRegistry` interface.
+### Custom Type Converters
+Custom [**type converters**](#type-conversion) implement `IRouteTypeConverter`. The source generator reads `AddTypeConverter` registrations at compile time. For example, this converter accepts six hexadecimal digits for `{color:rgb}`.
 
-**Custom Converters**:
 ```csharp
-// Register custom converter
-builder.AddTypeConverter(new MyCustomConverter());
+builder.AddTypeConverter(new RgbConverter());
 
-// Example custom converter
-public class MyCustomConverter : IRouteTypeConverter
+public readonly record struct Rgb(int Value);
+public sealed class RgbConverter : IRouteTypeConverter
 {
-    public string ConstraintName => "rgb";  // {color:rgb}
-    public Type TargetType => typeof(Color);
+    public string ConstraintAlias => "rgb";
+    public Type TargetType => typeof(Rgb);
 
-    public bool TryConvert(string value, Type targetType, out object? result)
+    public bool TryConvert(string value, out object? result)
     {
-        if (targetType != typeof(Color)) { result = null; return false; }
+        result = null;
+        if (value.Length != 6 || !int.TryParse(value, System.Globalization.NumberStyles.AllowHexSpecifier,
+            System.Globalization.CultureInfo.InvariantCulture, out int rgb))
+            return false;
 
-        // Parse "FF0000" format to Color object
-        result = Color.FromHex(value);
+        result = new Rgb(rgb);
         return true;
     }
 }
@@ -650,7 +650,7 @@ NuruApp app = NuruApp.CreateBuilder()
 - [Catch-all Parameters](#catch-all-parameters) → Remaining arguments array
 
 ### Related Concepts
-- [Type Constraints](#type-constraints) → [Type Conversion](#type-conversion) → [Type Converter Registry](#type-converter-registry)
+- [Type Constraints](#type-constraints) → [Type Conversion](#type-conversion) → [Custom Type Converters](#custom-type-converters)
 - [Command Resolver](#command-resolver) → [Parameter Binder](#parameter-binder) → Execution
 - [Specificity Scoring](#specificity-scoring) → Route ordering → Resolution logic
 

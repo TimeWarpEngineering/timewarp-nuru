@@ -187,9 +187,6 @@
       "CA1303": 1,
       "CS8785": 1
     },
-    "source/timewarp-nuru/type-conversion/default-type-converters.cs": {
-      "IL2070": 1
-    },
     "spikes/roslynk-cli/schema/Directory.Build.props": {
       "IL2026": 1,
       "IL2075": 1,

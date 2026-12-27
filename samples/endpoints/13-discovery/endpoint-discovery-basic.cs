@@ -10,12 +10,8 @@
 // - Route aliases via [NuruRouteAlias]
 //
 // HOW IT WORKS:
-//   The source generator scans for classes with [NuruRoute] and generates:
-//   1. CompiledRouteBuilder calls for each endpoint
-//   2. ModuleInitializer code to register invokers with InvokerRegistry
-//   3. Route pattern strings for help display
-//
-// When DiscoverEndpoints() is called, endpoints are added to the collection at build time.
+//   DiscoverEndpoints() tells the source generator to include [NuruRoute] classes in
+//   the generated route matching, handler invocation and help code.
 //
 // ENDPOINTS (see messages/ folder):
 //   - GreetQuery           - Simple parameter example

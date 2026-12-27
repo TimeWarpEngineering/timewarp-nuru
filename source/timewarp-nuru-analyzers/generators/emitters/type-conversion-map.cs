@@ -1,11 +1,9 @@
 #region Purpose
-// Compile-time map from built-in type names to their conversion code, kept in parity with the runtime
-// DefaultTypeConverters.
+// Maps built-in type names to the conversion code emitted for route parameters.
 #endregion
 
 #region Design
-// - Type names match case-insensitively across C# keywords, CLR names and PascalCase names; changes must stay
-//   in parity with the runtime DefaultTypeConverters.
+// - Type names match case-insensitively across C# keywords, CLR names and PascalCase names.
 // - `char` converts only a one-character input.
 // - Uri, FileInfo and DirectoryInfo have no TryParse; the map returns null so callers use their special-case
 //   handling.

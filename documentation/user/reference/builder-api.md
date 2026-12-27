@@ -36,7 +36,6 @@ Routes are defined using the `.Map()` method followed by configuration methods.
 |--------|-------------|
 | `.Map(pattern)` | Define a route with a string pattern |
 | `.Map<TEndpoint>()` | Include a specific endpoint class |
-| `.Map(configureRoute)` | Define route using fluent route builder |
 
 ### Endpoint Configuration Methods
 
@@ -251,12 +250,10 @@ Methods available on `NuruApp` after building:
 
 ### Entry point paths for file-based apps
 
-`AppContext.EntryPointFilePath()` and `AppContext.EntryPointFileDirectoryPath()` return the
-entry-point source file and its directory while running `dotnet run file.cs`, and `null` otherwise
-(publish and pack do not set them). `Path.EntryPointFilePath()` and
-`Path.EntryPointFileDirectoryPath()` capture the same paths at compile time through
-`CallerFilePath`, so they also work in a published executable, but they report the build
-machine's path.
+Import `using TimeWarp.Amuru;` to call `AppContext.EntryPointFilePath()` and
+`AppContext.EntryPointFileDirectoryPath()`. These Amuru extensions return the entry-point
+source file and its directory when you run `dotnet run file.cs`. They return `null` in a
+published executable.
 
 ### Exit Codes
 

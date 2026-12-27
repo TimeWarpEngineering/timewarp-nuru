@@ -4,6 +4,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:43:48Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 996dd3bd-9960-41a1-9260-3fa11dd3b616, max-turns 120, artifacts verdict.json — 2026-12-27T09:47:31Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T09:51:57Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T10:00:03Z
 
 ## Goal (implementer restatement)
 
@@ -15,11 +16,14 @@
 - Change only what this card names. Stop before a release.
 - Reject a mistyped option after a repeated run, including when JSON supplies the destination. Keep the raw catch-all exemption and leave tokens after `--` alone.
 - Preserve the InvalidValue error for a bare JSON-valued option.
+- Keep the option error when a parameter precedes a matching literal. Cover a mistyped option and a bare value option on `promote {env} now`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Fix pass 2 addressed M1 and M2. The binder uses UnexpectedArgument for an unknown argv option and formats it with the normal matcher’s suggestion.
+- Round 2: Blocked — open M3
+- Fix pass 3 addressed M3. The positional walk now consumes the environment after an option error so the next literal matches and the first diagnostic survives.
 
 ## Notes
 
@@ -27,7 +31,7 @@ Confirmed that the JSON loop took just one separated value per occurrence and st
 
 ## Results
 
-Normal and `--json-args` calls now share the generated option scanner. Repeated options collect consecutive values, repeated flags are consumed, and required positionals get trailing values back unless JSON supplies them. A mistyped option can no longer replace the destination supplied by JSON. A bare JSON-valued option reports how to pass it with `--json-args`. A shared argument table checks both paths, with an additional case for argv overriding a JSON list while JSON supplies the destination.
+Normal and `--json-args` calls now share the generated option scanner. Repeated options collect consecutive values, repeated flags are consumed, and required positionals get trailing values back unless JSON supplies them. A mistyped option can no longer replace the destination supplied by JSON. A bare JSON-valued option reports how to pass it with `--json-args`. Routes such as `promote {env} now` retain option diagnostics when the trailing literal matches. A shared argument table checks both paths, with an additional case for argv overriding a JSON list while JSON supplies the destination.
 
 ### How to validate
 
@@ -46,3 +50,12 @@ Normal and `--json-args` calls now share the generated option scanner. Repeated 
 - `tests/timewarp-nuru-tests/routing/routing-33-json-args.cs` passed 16/16.
 - `tests/timewarp-nuru-tests/auto/operation-endpoint-derivation-initializers.cs` passed 8/8.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings covering task 690, task store access and unmatched paths.
+
+#### Round 2 fix
+
+- Smoke with `./bin/dev test tests/timewarp-nuru-tests/routing/routing-33b-json-args-stdin-and-defaults.cs tests/timewarp-nuru-tests/routing/routing-33-json-args.cs tests/timewarp-nuru-tests/auto/operation-endpoint-derivation-initializers.cs`. Expect `promote prod now --verbos --json-args '{}'` to suggest `--verbose` and a bare `--title` to name the missing title. A mismatched literal must still report an unknown command.
+- `./bin/dev build` passed with zero warnings and errors after moving the explanation to Design for TWA0053.
+- `tests/timewarp-nuru-tests/routing/routing-33b-json-args-stdin-and-defaults.cs` passed 5/5, including the missing required positional case.
+- `tests/timewarp-nuru-tests/routing/routing-33-json-args.cs` passed 16/16.
+- `tests/timewarp-nuru-tests/auto/operation-endpoint-derivation-initializers.cs` passed 8/8.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings covering live task 690, task store access and unmatched paths.

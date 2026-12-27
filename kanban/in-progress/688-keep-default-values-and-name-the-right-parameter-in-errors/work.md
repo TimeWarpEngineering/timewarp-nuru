@@ -19,7 +19,7 @@ Keep default values, and name the right parameter in errors
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Blocked — open M5
 ## Notes
 
 Both method-symbol extraction paths used ToString for default values. BuildBindings discarded failed matches and the builder paired the shortened list with the original parameters by index. The routing regression also exposed a generated JSON local that could not represent an omitted decimal before invocation.

@@ -23,6 +23,10 @@
 - Fix the colored output and terminal injection samples for Terminal beta.11.
 - Distinguish failed capability search from a missing tool with Amuru beta.19.
 
+- M3. Check NotFound before exit status for openssl, gh, doctor, capabilities and green-key lookups.
+- Test VerifierUnavailable, GhUnavailable, the install-gh message and a null doctor result.
+- M4. Replace removed CSS color examples and claims with the samples’ ANSI colors.
+
 ## Session
 
 Verified the current pack items and warning settings. The main project is source/timewarp-nuru/timewarp-nuru.csproj. Keep the decompiler output copy because the main package reads it from the analyzer build.
@@ -37,6 +41,7 @@ Removed the unused central version for the two deleted references. Test apps dis
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:14:26Z
 - Conflict: ci found origin/master (942af4d57) conflicting in tools/dev-cli/endpoints/build-command.cs; implement merges that commit and resolves (try 2 of 2) — 2026-12-27T14:05:56Z
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:35:52Z
+- Implement oracle: implement-fix-5 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:48:38Z
 
 ### Resume 2026-12-27
 
@@ -44,7 +49,7 @@ The earlier commit eef71d2a3 already contains the package updates and packaging 
 
 ## Results
 
-TimeWarp.Nuru now ships the analyzer and its decompiler without the unused logging DLL. The analyzer project no longer produces a separate package, and generator failures surface as errors in tests. DevCLI and the test runners use Amuru beta.19 file targets, verbosity values and numeric run IDs. The DevCli consumer check follows the central SourceGenerators pin. The changelog and migration notes list the new DevCli minimums. Capability search uses Amuru’s NotFound flag for missing tools, and both fluent color samples use the Terminal beta.11 ANSI palette. Existing analyzer package versions still need manual unlisting.
+TimeWarp.Nuru now ships the analyzer and its decompiler without the unused logging DLL. The analyzer project no longer produces a separate package, and generator failures surface as errors in tests. DevCLI and the test runners use Amuru beta.19 file targets, verbosity values and numeric run IDs. The DevCli consumer check follows the central SourceGenerators pin. The changelog and migration notes list the new DevCli minimums. Capability search uses Amuru’s NotFound flag for missing tools, and both fluent color samples use the Terminal beta.11 ANSI palette. Missing tools now produce installation guidance or an unavailable result in DevCli, and the terminal guide uses the same ANSI colors as the samples. Existing analyzer package versions still need manual unlisting.
 
 ### How to validate
 
@@ -113,12 +118,23 @@ Reproduced exit 255 with an empty PATH. Amuru beta.19 reports a missing executab
 - `dotnet run --file samples/fluent/06-testing/fluent-testing-terminal-injection.cs` passed all assertions, including WithStyle.
 - `ganda repo audit --fix` passed 47 checks with zero failures. Three notices covered live task 716, an unreadable task record and 101 unmatched paths.
 
+#### Round 4 fixes
+
+- Smoke with `dotnet run --file tools/dev-cli/dev.cs -- self-install`. Passed after correcting three RCS1146 warnings.
+- `./bin/dev build` passed with zero warnings and errors.
+- Ran `./bin/dev test tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs tests/timewarp-nuru-search-tests/search-05-search-query-output.cs` serially.
+- `tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs` passed all 10 tests. With an empty PATH, expect VerifierUnavailable, GhUnavailable, the install-gh message and a null doctor result.
+- `tests/timewarp-nuru-search-tests/search-05-search-query-output.cs` passed all four tests. Expect separate messages for a missing tool and a command that exits unsuccessfully.
+- Compared the terminal guide to the colored output and terminal injection samples. The guide now uses BrightBlue, Cyan and Magenta.
+- `ganda repo audit --fix` passed 47 checks with zero failures. Three notices covered other live tasks, one unreadable task record and 101 unmatched paths.
+
 ### Review
 
 - Round 1 (effort 2, roster general) reviewed d5bdda817. It left two suggestions open for a fix pass: M1, the DevCli consumer check still pins SourceGenerators beta.23, and M2, the changelog and DevCli migration notes do not cover the change. Zero bugs, zero nits. No disposition yet.
 - Round 2 (effort 3, roster general) reviewed the changes since round 1 up to 33a3fdacc, including both merges of master. M1 and M2 are fixed and there are no new findings. One targeted command, `dotnet build tests/devcli-consumer-check/devcli-consumer-check.csproj`, passed on the merged tree with zero warnings and errors. It was run because the recorded build of that project predates the merges.
 - Round 3 (roster general) reviewed the changes since round 2 up to 7bfa7525d, which is the merge of master at 942af4d57. The one conflict, in `tools/dev-cli/endpoints/build-command.cs`, is resolved so both changes stand. M1 and M2 stay fixed and there are no new findings. No targeted command was run.
-- Disposition: clean. Final counts are 0 bugs, 2 suggestions (both fixed) and 0 nits, with nothing open or wontfix. The rounds are in `review/round-1/`, `review/round-2/` and `review/round-3/`, and the budget is in `review/review-framework.md`.
+- Round 4 (roster general) reviewed the changes since round 3 up to 1449a1644, which is the fix for CI run 52121402281. Both CI failures are fixed. Two new findings are open. M3 (bug): other shipped code still expects an exception when a program is missing, so without openssl the attestation check now reports a bad signature. M4 (suggestion): the terminal guide and the feature overview still describe the CSS color names that Terminal beta.11 removed. No targeted command was run.
+- Disposition: none yet. M3 and M4 need a fix pass. M1 and M2 stay fixed. The rounds are in `review/round-1/` to `review/round-4/`, and the budget is in `review/review-framework.md`.
 
 ## Learnings
 
@@ -129,3 +145,4 @@ Reproduced exit 255 with an empty PATH. Amuru beta.19 reports a missing executab
 - Round 1: Blocked — open M1, M2
 - Round 2: Done
 - Round 3: Done
+- Round 4: Blocked — open M3, M4

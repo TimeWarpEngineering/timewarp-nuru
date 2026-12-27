@@ -110,7 +110,7 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       using Tel07HangingLoggerProvider tel07HangingLoggerProvider = new();
       NuruApp nuruApp = new()
       {
-        LoggerFactory = LoggerFactory.Create(builder => builder.Services.AddSingleton<ILoggerProvider>(_ => tel07HangingLoggerProvider))
+        LoggerFactory = LoggerFactory.Create(loggingBuilder => loggingBuilder.Services.AddSingleton<ILoggerProvider>(_ => tel07HangingLoggerProvider))
       };
 
       Stopwatch stopwatch = Stopwatch.StartNew();

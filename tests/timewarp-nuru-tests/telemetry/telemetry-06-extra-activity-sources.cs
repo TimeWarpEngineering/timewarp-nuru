@@ -43,11 +43,11 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       using TestTerminal testTerminal = new();
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .UseTelemetry(options =>
+        .UseTelemetry(nuruTelemetryOptions =>
         {
-          options.EnableLogging = false;
-          options.ActivitySources.Add(Tel06Library.SourceName);
-          options.Meters.Add(Tel06Library.MeterName);
+          nuruTelemetryOptions.EnableLogging = false;
+          nuruTelemetryOptions.ActivitySources.Add(Tel06Library.SourceName);
+          nuruTelemetryOptions.Meters.Add(Tel06Library.MeterName);
         })
         .Map("tel06-walk")
           .WithHandler(Tel06Library.Walk)
@@ -74,7 +74,7 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       using TestTerminal testTerminal = new();
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .UseTelemetry(options => options.EnableLogging = false)
+        .UseTelemetry(nuruTelemetryOptions => nuruTelemetryOptions.EnableLogging = false)
         .Map("tel06-plain")
           .WithHandler(Tel06Library.Walk)
           .AsQuery()

@@ -25,13 +25,13 @@ public class UseTelemetryOptionsTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .UseTelemetry(options =>
+      .UseTelemetry(nuruTelemetryOptions =>
       {
-        options.OtlpEndpoint = "http://127.0.0.1:9";
-        options.EnableTracing = true;
-        options.EnableMetrics = false;
-        options.EnableLogging = false;
-        options.ServiceName = "tel01-cli";
+        nuruTelemetryOptions.OtlpEndpoint = "http://127.0.0.1:9";
+        nuruTelemetryOptions.EnableTracing = true;
+        nuruTelemetryOptions.EnableMetrics = false;
+        nuruTelemetryOptions.EnableLogging = false;
+        nuruTelemetryOptions.ServiceName = "tel01-cli";
       })
       .Map("tel01-probe")
         .WithHandler(Tel01Capture.Probe)

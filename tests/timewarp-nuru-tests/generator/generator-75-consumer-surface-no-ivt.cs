@@ -1,4 +1,5 @@
 #!/usr/bin/env -S dotnet --
+#:property PublishAot=false
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
 #:project $(SourceDirectory)timewarp-nuru-daemon/timewarp-nuru-daemon.csproj
 #:project $(SourceDirectory)timewarp-nuru-mcphost/timewarp-nuru-mcphost.csproj
@@ -32,6 +33,7 @@
 // Roslyn-hosted (the analyzers library collides with timewarp-nuru's parsing types, CS0433), so it
 // runs in the standalone phase.
 // A real app loads the analyzers assembly as an analyzer, not as a reference; referencing it collides with timewarp-nuru's parsing types (CS0433).
+// This Roslyn test host requires the JIT to load the SDK generator assembly dynamically.
 // The System.Text.Json generator fills the JSON contexts as in a consumer build, and ships in the targeting pack matching the running runtime.
 // A consumer build writes JSON contexts through the TimeWarp.Nuru.Build MSBuild task before compile; an in-memory compilation runs no MSBuild, so each case supplies internal partial contexts in TimeWarp.Nuru.Generated.
 // Errors in generated code carry the offending line so a failure names what the emitter wrote.
@@ -162,6 +164,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
       (ImmutableArray<Diagnostic> diagnostics, string generated) = CompileWithGenerator(source, jsonTypes, jsonMemberTypes);
       Diagnostic[] errors = [.. diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       errors.ShouldBeEmpty(Describe(errors));
+      generated.ShouldNotContain("NuruUserTypesJsonContext.Default.Options");
+      generated.ShouldNotContain("NuruJsonSerializerContext.Default.Options");
       foreach (string marker in markers)
         generated.ShouldContain(marker, Case.Sensitive, $"generated code lacks {marker}");
     }
@@ -246,6 +250,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
       ShouldCompileAsConsumer(Source, ["global::Gen75Point"], [],
         [
           "global::TimeWarp.Nuru.NuruUnknownOption.IsOptionLike",
+          "context.GetTypeInfo(typeof(T))", "JsonSerializer.Serialize(value, info)",
           "global::TimeWarp.Nuru.CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse",
           "global::TimeWarp.Nuru.NuruBindError", "Gen75PointConverter", "global::Gen75Shade",
           "global::Gen75Handlers.Echo", "global::Gen75Handlers.Pick"

@@ -1,4 +1,5 @@
 #!/usr/bin/env -S dotnet --
+#:property PublishAot=false
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
 #:project $(SourceDirectory)timewarp-nuru-analyzers/timewarp-nuru-analyzers.csproj
 #:package Microsoft.CodeAnalysis.CSharp
@@ -11,6 +12,7 @@
 #endregion
 
 #region Design
+// Loading the emitted assembly and inspecting its probe requires a JIT host.
 // Roslyn-hosted like generator-67, so the CI multi-mode assembly excludes it (CS0433) and it runs
 // standalone. The parameterless test also emits the compiled app, loads it, and runs one command,
 // so it checks the logger's runtime type, not just the generated text. The app records the injected

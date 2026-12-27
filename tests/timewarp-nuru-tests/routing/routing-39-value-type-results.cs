@@ -34,7 +34,7 @@ public class ValueTypeResultTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("vtr-mode {shade:VtrShade}").WithHandler((VtrShade shade) => shade).AsQuery().Done()
+      .Map("vtr-mode {vtrShade:VtrShade}").WithHandler((VtrShade vtrShade) => vtrShade).AsQuery().Done()
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["vtr-mode", "Dark"]);

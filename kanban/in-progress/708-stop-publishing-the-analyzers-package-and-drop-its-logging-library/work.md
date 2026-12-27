@@ -90,6 +90,8 @@ TimeWarp.Nuru now ships the analyzer and its decompiler without the unused loggi
 ### Review
 
 - Round 1 (effort 2, roster general) reviewed d5bdda817. It left two suggestions open for a fix pass: M1, the DevCli consumer check still pins SourceGenerators beta.23, and M2, the changelog and DevCli migration notes do not cover the change. Zero bugs, zero nits. No disposition yet.
+- Round 2 (effort 3, roster general) reviewed the changes since round 1 up to 33a3fdacc, including both merges of master. M1 and M2 are fixed and there are no new findings. One targeted command, `dotnet build tests/devcli-consumer-check/devcli-consumer-check.csproj`, passed on the merged tree with zero warnings and errors. It was run because the recorded build of that project predates the merges.
+- Disposition: clean. Final counts are 0 bugs, 2 suggestions (both fixed) and 0 nits, with nothing open or wontfix. The rounds are in `review/round-1/` and `review/round-2/`, and the budget is in `review/review-framework.md`.
 
 ## Learnings
 
@@ -98,3 +100,4 @@ TimeWarp.Nuru now ships the analyzer and its decompiler without the unused loggi
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done

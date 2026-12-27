@@ -9,10 +9,16 @@
 - Give the comment in nupkg-layout-check.cs another example.
 - Check that each place still looks as described before changing it. Change only what this card names. Stop before a release.
 
+- Merge origin/master first (the host owns integration in this walk).
+- Put the package update in a commit of its own before the packaging change (see Resume for the existing commit).
 - Resume with TimeWarp.Amuru and TimeWarp.Amuru.Tools 3.0.0-beta.19, TimeWarp.SourceGenerators 1.0.0-beta.24 and TimeWarp.Terminal 2.0.0-beta.11.
 - Check source, tools, tests, runfiles and samples for old run, gh, download, tool separator and excluded_files usage.
 - Make shipped DevCLI content work with and require Amuru beta.19.
 - Run self-install, build, tests and audit.
+
+- M1. Compile DevCli content with the central SourceGenerators pin and verify the consumer check.
+- M2. Document analyzer package retirement and the DevCli dependency minimums.
+- Merge origin/master into the task branch, resolve each conflict so both changes stand, and run the tests that cover those files.
 
 ## Session
 
@@ -21,6 +27,10 @@ Verified the current pack items and warning settings. The main project is source
 Removed the unused central version for the two deleted references. Test apps disable blanket warning promotion, so they explicitly promote CS8785. Two packaging fixtures failed compilation with TWA0023. Renamed only the lambda parameters in those tests and reran both.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T13:26:40Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:47:25Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session aeef1289-183f-4eaa-ada5-fb039562f0c9, max-turns 120, artifacts verdict.json — 2026-12-27T13:49:56Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T13:53:05Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:03:44Z
+- Conflict: verify found origin/master (4c4150631) conflicting in changelog.md; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T13:53:09Z
 
 ### Resume 2026-12-27
 
@@ -28,7 +38,7 @@ The earlier commit eef71d2a3 already contains the package updates and packaging 
 
 ## Results
 
-TimeWarp.Nuru now ships the analyzer and its decompiler without the unused logging DLL. The analyzer project no longer produces a separate package, and generator failures surface as errors in tests. DevCLI and the test runners use Amuru beta.19 file targets, verbosity values and numeric run IDs. Existing analyzer package versions still need manual unlisting.
+TimeWarp.Nuru now ships the analyzer and its decompiler without the unused logging DLL. The analyzer project no longer produces a separate package, and generator failures surface as errors in tests. DevCLI and the test runners use Amuru beta.19 file targets, verbosity values and numeric run IDs. The DevCli consumer check follows the central SourceGenerators pin. The changelog and migration notes list the new DevCli minimums. Existing analyzer package versions still need manual unlisting.
 
 ### How to validate
 
@@ -52,3 +62,39 @@ TimeWarp.Nuru now ships the analyzer and its decompiler without the unused loggi
 - tests/timewarp-nuru-mcphost-tests/mcphost-02-calculator-parity.cs passed.
 - tests/timewarp-nuru-mcphost-tests/mcphost-04-schema-fidelity.cs passed.
 - `ganda repo audit --fix` passed with 47 passes, zero failures and three notices covering other live tasks, a task store read and unmatched written paths.
+
+#### Round 1 fixes
+
+- M1. Smoke with `./bin/dev build` (passed), then `dotnet msbuild tests/devcli-consumer-check/devcli-consumer-check.csproj -restore -t:Build -clp:Summary` (passed with zero warnings and errors). This compile-only project has no standalone Jaribu test. Expect `TimeWarp.SourceGenerators/1.0.0-beta.24` in its restored project.assets.json, confirmed.
+- M2. Checked the Unreleased entries and the NU1605 guidance against Directory.Packages.props. Expect both Amuru packages at 3.0.0-beta.19 and Terminal at 2.0.0-beta.11. The Removed entry explains how to drop the standalone analyzer reference.
+- `ganda repo audit --fix` passed with 47 passes, zero failures and three notices about task 713, a task store read failure and unmatched paths.
+
+#### Verify conflict fix
+
+- Smoke with `./bin/dev build` (passed) and `./bin/dev test tests/timewarp-nuru-tests/devcli/{green-key-01-rules,pull-request-build-01-classifier}.cs` (both passed).
+- tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs passed.
+- tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs passed.
+- Expect the changelog from 4c4150631 plus the two task 708 entries. Confirmed byte-for-byte after excluding those two lines. The task branch's work log retained the earlier session and added the review and fix records.
+- `ganda repo audit --fix` passed with 48 passes and zero failures. Warnings covered one unreadable task record and 101 unmatched paths.
+
+#### Follow-up integration with 597d7a7ec
+
+- Master advanced during validation. Kept its .NET 11 comment and reference-only cleanup alongside the non-packable analyzer project.
+- Smoke with `./bin/dev build` (passed) and `./bin/dev test tests/timewarp-nuru-tests/devcli/{nupkg-layout-*,packable-projects-02*}.cs` (four passed). Expect package layout and packable project discovery to agree with the project files.
+- tests/timewarp-nuru-tests/devcli/nupkg-layout-01-check.cs passed.
+- tests/timewarp-nuru-tests/devcli/nupkg-layout-02-csproj-gate-parity.cs passed.
+- tests/timewarp-nuru-tests/devcli/nupkg-layout-03-release-configuration.cs passed.
+- tests/timewarp-nuru-tests/devcli/packable-projects-02-derivation-fixture.cs passed.
+- `ganda repo audit --fix` passed with 48 passes and zero failures. Warnings covered one unreadable task record and 101 unmatched paths.
+
+### Review
+
+- Round 1 (effort 2, roster general) reviewed d5bdda817. It left two suggestions open for a fix pass: M1, the DevCli consumer check still pins SourceGenerators beta.23, and M2, the changelog and DevCli migration notes do not cover the change. Zero bugs, zero nits. No disposition yet.
+
+## Learnings
+
+- Misread: the restatement left out two instructions from the resume note, to merge origin/master first and to put the package update in its own commit before the card's change. Commit eef71d2a3 holds both the package pins and the packaging change. The Session section explains why history was kept and why master was not merged. Product behavior is not affected.
+
+## Review
+
+- Round 1: Blocked — open M1, M2

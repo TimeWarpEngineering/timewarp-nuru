@@ -3,6 +3,7 @@
 - Implementation: task 722, Codex, uncapped (2026-12-27 UTC)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T15:05:15Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d7a9ac1e-df15-4e19-b093-251b577307c0, max-turns 120, artifacts verdict.json — 2026-12-27T15:08:23Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T15:11:19Z
 
 ## Goal (implementer restatement)
 

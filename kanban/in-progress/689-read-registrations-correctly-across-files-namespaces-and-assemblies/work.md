@@ -13,6 +13,11 @@ Read registrations correctly across files, namespaces and assemblies
 
 - 2026-12-27 Implement task 689 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:02:27Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1a627a04-8a8f-4f57-a9ed-794c0fee36aa, max-turns 200, artifacts verdict.json — 2026-12-27T09:06:40Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -33,3 +38,9 @@ The generator now binds partial declarations in their own files and keeps servic
   - `generator-82-registration-extraction.cs` — 4 passed. Expect a cross-file route, namespaced construction, NURU053 for instances and a method group, and the wanted implementation despite a decoy overload.
   - `tests/ci-standalone/run-standalone-tests.cs` is a CI driver without a standalone Jaribu guard. CI runs it.
 - `ganda repo audit --fix` — passed 47 checks, 0 failures, 3 warnings. The report noted a live task store read failure, unmatched paths and another active kitchen.
+
+### Review
+
+- Round 1 (effort 3, roster `general`) reviewed 40eb7279e. No bugs. The four recommendations are implemented as the card asks, and the restatement matches the card.
+- Open for a fix pass: M1 (suggestion), M2 (suggestion), M3 (nit). M4 (nit) is `wontfix`: constructed trigger, no observable failure.
+- Disposition: pending the fix pass. The round is under `review/round-1/`.

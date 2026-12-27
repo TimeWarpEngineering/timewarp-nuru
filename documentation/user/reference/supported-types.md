@@ -348,7 +348,7 @@ NuruApp app = NuruApp.CreateBuilder()
 ./cli paint blue
 ```
 
-For a complete working example, see `samples/10-type-converters/`.
+For a complete working example, see [the type converter samples](../../../samples/endpoints/08-type-converters/).
 
 ## Type Constraints in Analyzer
 

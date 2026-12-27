@@ -17,7 +17,6 @@ TimeWarp.Nuru is designed for full AOT compatibility. Both the Fluent API and En
 ```bash
 dotnet publish -c Release -r linux-x64
 # Creates self-contained binary: ~3-5 MB
-# Instant startup: < 1ms
 ```
 
 ### Cross-Platform Builds

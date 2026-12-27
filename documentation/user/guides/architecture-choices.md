@@ -14,7 +14,6 @@ Maximum performance with minimal overhead.
 - Quick scripts
 
 **Benefits:**
-- ~4KB memory footprint
 - Zero framework overhead
 - Inline logic
 - Fastest execution
@@ -107,7 +106,6 @@ NuruApp app = NuruApp.CreateBuilder()
 
 | Factor | Direct | Mediator | Mixed |
 |--------|---------|----------|-------|
-| Memory footprint | ~4KB | Moderate | Optimal per command |
 | Execution speed | Fastest | Fast | Optimized |
 | Testability | Basic | Excellent | Excellent (where used) |
 | Dependency injection | No | Yes | Yes (where enabled) |

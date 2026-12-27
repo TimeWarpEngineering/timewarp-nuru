@@ -26,6 +26,9 @@ internal static partial class MarkdownLinks
     foreach (string file in commandOutput.Stdout.Split('\0', StringSplitOptions.RemoveEmptyEntries))
     {
       string source = Path.Combine(repoRoot, file);
+      if (!File.Exists(source))
+        continue;
+
       string directory = Path.GetDirectoryName(source)!;
       foreach (Match match in InlinePath().Matches(await File.ReadAllTextAsync(source, cancellationToken)))
       {

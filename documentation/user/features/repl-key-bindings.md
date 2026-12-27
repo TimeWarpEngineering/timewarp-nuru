@@ -262,10 +262,10 @@ Profile names are case-sensitive.
 
 See [samples/endpoints/10-repl/](../../../samples/endpoints/10-repl/) for complete working examples:
 
-- `01-repl-cli-dual-mode.cs` - CLI + REPL dual mode application
-- `02-repl-custom-keys.cs` - Custom key binding profiles
-- `03-repl-options.cs` - Comprehensive ReplOptions configuration
-- `04-repl-complete.cs` - Complete REPL feature demonstration
+- [Basic REPL](../../../samples/endpoints/10-repl/basic/)
+- [Custom key binding profiles](../../../samples/endpoints/10-repl/custom-keys/)
+- [CLI and REPL dual mode](../../../samples/endpoints/10-repl/dual-mode/)
+- [ReplOptions configuration](../../../samples/endpoints/10-repl/options/)
 
 ## Listing bindings
 

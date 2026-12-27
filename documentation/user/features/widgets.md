@@ -551,6 +551,3 @@ terminal.WriteTable(t => t
 
 - [Terminal Abstractions](terminal-abstractions.md) - ITerminal interface and colored output
 - [Testing Samples](../../../samples/endpoints/06-testing/) - Complete testing examples
-- [Rule Widget Demo](#rule-widget) - Rule widget examples
-- [Panel Widget Demo](#panel-widget) - Panel widget examples
-- [Table Widget Demo](#table-widget) - Table widget examples

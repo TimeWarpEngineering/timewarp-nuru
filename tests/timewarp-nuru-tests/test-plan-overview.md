@@ -14,9 +14,9 @@ User Input (text) → Lexer → Parser → Router → Handler
 
 ### Layer 1: Lexer (Tokenization)
 
-**Location**: `Tests/TimeWarp.Nuru.Tests/Lexer/`
+**Location**: [tests/timewarp-nuru-tests/lexer/](lexer/)
 **Test Plan**: [lexer-test-plan.md](lexer/lexer-test-plan.md)
-**Test Files**: `lexer-01-*.cs` through `lexer-14-*.cs`
+**Test Files**: `lexer-*.cs`
 
 **Responsibility**: Convert route pattern text into tokens
 
@@ -39,9 +39,9 @@ Output: [Identifier("deploy"), LeftBrace, Identifier("env"), RightBrace,
 
 ### Layer 2: Parser (Compilation & Validation)
 
-**Location**: `Tests/TimeWarp.Nuru.Tests/Parsing/Parser/`
+**Location**: [tests/timewarp-nuru-tests/parser/](parser/)
 **Test Plan**: [parser-test-plan.md](parser/parser-test-plan.md)
-**Test Files**: `parser-01-*.cs` through `parser-15-*.cs`
+**Test Files**: `parser-*.cs`
 
 **Responsibility**: Build structured routes from token streams and validate semantic rules
 
@@ -72,9 +72,9 @@ Output: CompiledRoute {
 
 ### Layer 3: Routing (Matching & Binding)
 
-**Location**: `Tests/TimeWarp.Nuru.Tests/Routing/`
+**Location**: [tests/timewarp-nuru-tests/routing/](routing/)
 **Test Plan**: [routing-test-plan.md](routing/routing-test-plan.md)
-**Test Files**: `routing-01-*.cs` through `routing-11-*.cs`
+**Test Files**: `routing-*.cs`
 
 **Responsibility**: Match input arguments against compiled routes and bind values to handler parameters
 
@@ -138,11 +138,7 @@ public class TestClassName
 
 ### Test Runner
 
-All tests are executed via `Tests/Scripts/run-jaribu-tests.cs`, which:
-- Runs all lexer tests sequentially
-- Runs all parser tests sequentially
-- Runs all routing tests sequentially
-- Reports aggregate pass/fail counts
+The [CI runner](../ci-tests/run-ci-tests.cs) runs the registered Jaribu tests and then the standalone tests. From the repository root, run `dotnet run tests/ci-tests/run-ci-tests.cs`.
 
 ---
 
@@ -228,6 +224,6 @@ When adding new features to Nuru:
 2. **Add parser tests** for compile-time validation rules
 3. **Add routing tests** for runtime behavior
 4. **Update test plans** to document new test sections
-5. **Run full suite** via `Tests/Scripts/run-jaribu-tests.cs`
+5. **Run full suite** via [the CI runner](../ci-tests/run-ci-tests.cs)
 
 Each layer's test plan provides detailed section-by-section guidance for that layer's specific concerns.

@@ -16,7 +16,8 @@
 // separate runners give the same guarantee.
 // Pull request build decision: PullRequestBuildClassifier from
 // TimeWarp.Nuru.DevCli content decides whether a pull request needs build and
-// test. --stage classify runs only that decision and writes code=true|false to
+// test. Check Markdown links before publishing either skip decision so even
+// documentation-only pull requests get checked. --stage classify writes code=true|false to
 // GITHUB_OUTPUT; workflow.yml's changes job runs it, and the stage jobs skip on
 // code=false. --stage all (the local default) asks the same question first and
 // stops before attestation when the answer is skip. The single stages never
@@ -32,7 +33,7 @@
 // so it does not stage a marker. classify and all observe too.
 // Partial files: .verification and .green-key. DevCli owns ReleasePipeline.
 // Modes: pr and merge run the pull request build decision, attestation, clean, build, verify-samples
-// and test (--stage runs one slice, --stage classify only the decision). The samples stage also
+// and test (--stage runs one slice, --stage classify checks links and decides whether to build). The samples stage also
 // compiles shipped DevCli sources with consumer analyzers outside Nuru's .editorconfig, so local
 // and hosted runs catch diagnostics that the repository hides. Release runs tag-gate,
 // check-version, locate-run, download-artifact, verify and push with no rebuild: it promotes
@@ -161,6 +162,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         {
           if (stage is StageAll or StageClassify)
           {
+            await MarkdownLinks.VerifyAsync(RepositoryRoot, ct);
             PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(RepositoryRoot, ct);
             Terminal.WriteLine(pullRequestBuildDecision.Message);
             greenKeyObservation = await GreenKeyLedger.ObserveAsync(Terminal, NuruGreenKey.GreenKeyPaths, releaseMode: false, ct).ConfigureAwait(false);

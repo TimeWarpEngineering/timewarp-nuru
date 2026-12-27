@@ -198,10 +198,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
     public static async Task LambdaIOptionsSnapshot_Should_EmitNoConfiguration()
     {
       const string Source = """
+        using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Options;
         using TimeWarp.Nuru;
 
         NuruApp app = NuruApp.CreateBuilder()
+          .ConfigureServices(services => services.AddSingleton<IOptionsSnapshot<DatabaseOptions>, DatabaseSnapshot>())
           .Map("show")
             .WithHandler((IOptionsSnapshot<DatabaseOptions> options) => options.Value.Host)
             .AsQuery()
@@ -209,6 +211,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
           .Build();
 
         return await app.RunAsync(args);
+
+        public sealed class DatabaseSnapshot : IOptionsSnapshot<DatabaseOptions>
+        {
+          public DatabaseOptions Value { get; } = new();
+          public DatabaseOptions Get(string? name) => Value;
+        }
 
         public class DatabaseOptions
         {

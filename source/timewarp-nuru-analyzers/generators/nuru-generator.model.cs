@@ -88,7 +88,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     }
 
     if (uniqueApps.Count == 0)
-      return new GeneratorModelWithDiagnostics(null, [.. allDiagnostics]);
+      return new GeneratorModelWithDiagnostics(null, [.. allDiagnostics], [], false);
 
     ImmutableArray<RouteDefinition> allEndpoints = [.. endpoints
       .OfType<RouteDefinition>()
@@ -97,9 +97,16 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     int appFileCount = DiscoverEndpointsValidator.CountAppFiles(uniqueApps.Values);
 
     HashSet<string>? registeredResults = isDesignTimeBuild ? null : GetRegisteredJsonResults(compilation);
+    ImmutableHashSet<InterceptSiteModel>.Builder tracedRunAsyncSitesBuilder = ImmutableHashSet.CreateBuilder<InterceptSiteModel>();
+    bool hasLoggingConfigured = false;
     List<AppModel> apps = [];
     foreach ((string key, AppModel appModel) in uniqueApps)
     {
+      if (appModel.InterceptSitesByMethodEquatableArray.TryGetSites("RunAsync", out EquatableArray<InterceptSiteModel> sitesEquatableArray))
+        tracedRunAsyncSitesBuilder.UnionWith(sitesEquatableArray);
+
+      hasLoggingConfigured |= appModel.HasLogging || (appModel.HasTelemetry && (appModel.OptionsTelemetryModel?.EnableLogging ?? true));
+
       int diagnosticStart = allDiagnostics.Count;
       ImmutableArray<RouteDefinition> endpointsForApp = FilterEndpointsForApp(appModel, allEndpoints);
 
@@ -143,7 +150,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     }
 
     if (apps.Count == 0)
-      return new GeneratorModelWithDiagnostics(null, [.. allDiagnostics]);
+      return new GeneratorModelWithDiagnostics(null, [.. allDiagnostics], tracedRunAsyncSitesBuilder.ToImmutable(), hasLoggingConfigured);
 
     ImmutableArray<string> userUsings = [.. apps
       .SelectMany(eachAppModel => eachAppModel.UserUsingsEquatableArray)
@@ -159,7 +166,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       GeneratedMediatorNamespace: generatedMediatorNamespace,
       ProblemRendererTypeName: EndpointExtractor.FindProblemRenderer(compilation));
 
-    return new GeneratorModelWithDiagnostics(generatorModel, [.. allDiagnostics]);
+    return new GeneratorModelWithDiagnostics(generatorModel, [.. allDiagnostics], tracedRunAsyncSitesBuilder.ToImmutable(), hasLoggingConfigured);
   }
 
   private static HashSet<string> GetRegisteredJsonResults(Compilation compilation)
@@ -319,5 +326,9 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     RouteDefinition? RouteDefinition,
     ImmutableArray<Diagnostic> Diagnostics);
 
-  private sealed record GeneratorModelWithDiagnostics(GeneratorModel? GeneratorModel, ImmutableArray<Diagnostic> Diagnostics);
+  private sealed record GeneratorModelWithDiagnostics(
+    GeneratorModel? GeneratorModel,
+    ImmutableArray<Diagnostic> Diagnostics,
+    ImmutableHashSet<InterceptSiteModel> TracedRunAsyncSites,
+    bool HasLoggingConfigured);
 }

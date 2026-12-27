@@ -16,6 +16,8 @@
 //   without the `global::` prefix for matching.
 // - Registration locations are keyed by the normalized full name (cycle detection) and by short name
 //   (lifetime mismatches), so diagnostics anchor at the registration when it is known.
+// - NURU051 requires registration only when the emitter has no constructor default to use. Registered
+//   dependencies still participate in cycle and lifetime checks even when they have defaults.
 // - NURU050 anchors at the route when its location is known; behavior constructor dependencies have no route
 //   to anchor to.
 // - Known-safe extension methods do not trigger NURU052; they register standard services that Nuru handles at
@@ -237,7 +239,13 @@ internal static partial class ServiceValidator
         continue;
 
       List<string> missingDeps = [];
-      foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
+      IEnumerable<string> requiredTypes = serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty
+        ? serviceDefinition.ConstructorDependencyTypesEquatableArray
+        : serviceDefinition.ConstructorParametersEquatableArray
+          .Where(static constructorParameter => !constructorParameter.HasDefaultValue || constructorParameter.DefaultValue is null)
+          .Select(static constructorParameter => constructorParameter.TypeName);
+
+      foreach (string depType in requiredTypes)
       {
         if (!IsServiceRegistered(depType, registeredServices))
         {

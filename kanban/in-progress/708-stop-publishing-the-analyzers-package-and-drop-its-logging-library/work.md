@@ -23,6 +23,10 @@
 - Fix the colored output and terminal injection samples for Terminal beta.11.
 - Distinguish failed capability search from a missing tool with Amuru beta.19.
 
+- M3. Check NotFound before exit status for openssl, gh, doctor, capabilities and green-key lookups.
+- Test VerifierUnavailable, GhUnavailable, the install-gh message and a null doctor result.
+- M4. Replace removed CSS color examples and claims with the samples’ ANSI colors.
+
 ## Session
 
 Verified the current pack items and warning settings. The main project is source/timewarp-nuru/timewarp-nuru.csproj. Keep the decompiler output copy because the main package reads it from the analyzer build.
@@ -44,7 +48,7 @@ The earlier commit eef71d2a3 already contains the package updates and packaging 
 
 ## Results
 
-TimeWarp.Nuru now ships the analyzer and its decompiler without the unused logging DLL. The analyzer project no longer produces a separate package, and generator failures surface as errors in tests. DevCLI and the test runners use Amuru beta.19 file targets, verbosity values and numeric run IDs. The DevCli consumer check follows the central SourceGenerators pin. The changelog and migration notes list the new DevCli minimums. Capability search uses Amuru’s NotFound flag for missing tools, and both fluent color samples use the Terminal beta.11 ANSI palette. Existing analyzer package versions still need manual unlisting.
+TimeWarp.Nuru now ships the analyzer and its decompiler without the unused logging DLL. The analyzer project no longer produces a separate package, and generator failures surface as errors in tests. DevCLI and the test runners use Amuru beta.19 file targets, verbosity values and numeric run IDs. The DevCli consumer check follows the central SourceGenerators pin. The changelog and migration notes list the new DevCli minimums. Capability search uses Amuru’s NotFound flag for missing tools, and both fluent color samples use the Terminal beta.11 ANSI palette. Missing tools now produce installation guidance or an unavailable result in DevCli, and the terminal guide uses the same ANSI colors as the samples. Existing analyzer package versions still need manual unlisting.
 
 ### How to validate
 
@@ -112,6 +116,16 @@ Reproduced exit 255 with an empty PATH. Amuru beta.19 reports a missing executab
 - `dotnet run --file samples/fluent/06-testing/fluent-testing-colored-output.cs` passed all assertions, including the bright ANSI palette.
 - `dotnet run --file samples/fluent/06-testing/fluent-testing-terminal-injection.cs` passed all assertions, including WithStyle.
 - `ganda repo audit --fix` passed 47 checks with zero failures. Three notices covered live task 716, an unreadable task record and 101 unmatched paths.
+
+#### Round 4 fixes
+
+- Smoke with `dotnet run --file tools/dev-cli/dev.cs -- self-install`. Passed after correcting three RCS1146 warnings.
+- `./bin/dev build` passed with zero warnings and errors.
+- Ran `./bin/dev test tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs tests/timewarp-nuru-search-tests/search-05-search-query-output.cs` serially.
+- `tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs` passed all 10 tests. With an empty PATH, expect VerifierUnavailable, GhUnavailable, the install-gh message and a null doctor result.
+- `tests/timewarp-nuru-search-tests/search-05-search-query-output.cs` passed all four tests. Expect separate messages for a missing tool and a command that exits unsuccessfully.
+- Compared the terminal guide to the colored output and terminal injection samples. The guide now uses BrightBlue, Cyan and Magenta.
+- `ganda repo audit --fix` passed 47 checks with zero failures. Three notices covered other live tasks, one unreadable task record and 101 unmatched paths.
 
 ### Review
 

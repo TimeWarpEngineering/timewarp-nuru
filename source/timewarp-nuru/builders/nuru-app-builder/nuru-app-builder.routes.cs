@@ -20,12 +20,6 @@
 //   generator through attributes or DSL analysis.
 #endregion
 
-#region Open Questions
-// Q1 (2026-11-14, claude): Map(Func<NestedCompiledRouteBuilder<...>, ...>) is documented as
-//     extracted at compile time, but the interpreter's "Map" case requires a string pattern
-//     (DispatchMap throws without one). Is the lambda overload supported by the generator?
-#endregion
-
 namespace TimeWarp.Nuru;
 
 public partial class NuruAppBuilder
@@ -45,25 +39,9 @@ public partial class NuruAppBuilder
     return this;
   }
 
-  [Obsolete("Use AddRepl() or AddRepl(Action<ReplOptions>) instead.")]
-  public virtual NuruAppBuilder AddReplOptions(Action<ReplOptions>? configureOptions = null)
-  {
-    ReplOptions replOptions = new();
-    configureOptions?.Invoke(replOptions);
-    ReplOptions = replOptions;
-    return this;
-  }
-
   public virtual EndpointBuilder<NuruAppBuilder> Map(string pattern)
   {
     _ = pattern;
-    return new EndpointBuilder<NuruAppBuilder>(this);
-  }
-
-  public virtual EndpointBuilder<NuruAppBuilder> Map(
-    Func<NestedCompiledRouteBuilder<EndpointBuilder<NuruAppBuilder>>, EndpointBuilder<NuruAppBuilder>> configureRoute)
-  {
-    _ = configureRoute;
     return new EndpointBuilder<NuruAppBuilder>(this);
   }
 

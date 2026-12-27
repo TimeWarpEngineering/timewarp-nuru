@@ -4,11 +4,8 @@
 #endregion
 
 #region Design
-// Public and static because two paths must agree: the generator emits direct calls to
-// BooleanConverter.TryParse in generated code, and the runtime DefaultTypeConverters fallback
-// uses the same set. Generated code may reference only public Nuru types, which is why it is
-// not internal. Matching is case-insensitive and the accepted spellings are fixed, not
-// culture-dependent.
+// Generated code calls BooleanConverter.TryParse directly, so it must be public.
+// Matching is case-insensitive and independent of culture.
 #endregion
 
 namespace TimeWarp.Nuru;

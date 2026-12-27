@@ -374,7 +374,5 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("timewarp-nuru-tests")]
 [assembly: InternalsVisibleTo("TimeWarp.Nuru.Benchmarks")]
 [assembly: InternalsVisibleTo("TimeWarp.Nuru.TestApp.Delegates")]
-[assembly: InternalsVisibleTo("type-conversion-01-builtin-types")]
-[assembly: InternalsVisibleTo("type-conversion-02-runtime-parity")]
 [assembly: InternalsVisibleTo("workflow-01-mode-detection")]
 [assembly: InternalsVisibleTo("workflow-02-release-tag-assertion")]

@@ -96,10 +96,6 @@ public class EndpointBuilder<TBuilder>
   public EndpointBuilder<NuruAppBuilder> Map(string pattern) =>
     ParentBuilder.Map(pattern);
 
-  public EndpointBuilder<NuruAppBuilder> Map(
-    Func<NestedCompiledRouteBuilder<EndpointBuilder<NuruAppBuilder>>, EndpointBuilder<NuruAppBuilder>> configureRoute) =>
-    ParentBuilder.Map(configureRoute);
-
   public NuruApp Build() => ParentBuilder.Build();
 
   public TBuilder Builder => ParentBuilder;

@@ -17,6 +17,48 @@ public class AdditionalPrimitiveTypeTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<AdditionalPrimitiveTypeTests>();
 
+  public static async Task Should_bind_date_and_reject_invalid_date()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("date {value:dateonly}").WithHandler((DateOnly value) => $"date:{value:O}").AsQuery().Done()
+      .Build();
+
+    (await nuruApp.RunAsync(["date", "2024-12-25"])).ShouldBe(0);
+    testTerminal.OutputContains("date:2024-12-25").ShouldBeTrue();
+
+    (await nuruApp.RunAsync(["date", "not-a-date"])).ShouldBe(1);
+    testTerminal.ErrorContains("not-a-date").ShouldBeTrue();
+  }
+
+  public static async Task Should_bind_supplied_nullable_date()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("since {value:dateonly?}").WithHandler((DateOnly? value) => $"since:{value:O}").AsQuery().Done()
+      .Build();
+
+    (await nuruApp.RunAsync(["since", "2024-01-01"])).ShouldBe(0);
+    testTerminal.OutputContains("since:2024-01-01").ShouldBeTrue();
+  }
+
+  public static async Task Should_bind_time_and_reject_invalid_time()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("time {value:timeonly}").WithHandler((TimeOnly value) => $"time:{value:O}").AsQuery().Done()
+      .Build();
+
+    (await nuruApp.RunAsync(["time", "14:30:00"])).ShouldBe(0);
+    testTerminal.OutputContains("time:14:30:00").ShouldBeTrue();
+
+    (await nuruApp.RunAsync(["time", "not-a-time"])).ShouldBe(1);
+    testTerminal.ErrorContains("not-a-time").ShouldBeTrue();
+  }
+
   public static async Task Should_bind_byte_parameter()
   {
     using TestTerminal testTerminal = new();

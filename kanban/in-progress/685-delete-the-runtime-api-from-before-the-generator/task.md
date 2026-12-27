@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-01:** Constructed: Path.EntryPointFilePath() returns the path of a Nuru source file.
-- [ ] **RR-core-02:** Constructed: three public entry points stopped working when the generator took over.
-- [ ] **RR-core-07:** The runtime route and conversion model from before the generator is still shipped.
+- [x] **RR-core-01:** Constructed: Path.EntryPointFilePath() returns the path of a Nuru source file.
+- [x] **RR-core-02:** Constructed: three public entry points stopped working when the generator took over.
+- [x] **RR-core-07:** The runtime route and conversion model from before the generator is still shipped.
 
 ## What to do
 

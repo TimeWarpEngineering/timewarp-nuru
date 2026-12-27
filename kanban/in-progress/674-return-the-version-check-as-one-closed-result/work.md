@@ -20,10 +20,18 @@ Confirmed the duplicate feed loops, the pipeline exit-code read and the missing 
 
 The focused run first caught identifier and nullability diagnostics. Compiling the CLI also identified three guards that could be static and a nested conditional. Fixed these before the passing runs below.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:21:25Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d16d8ce5-9f8c-4839-b356-3d979a1eb27b, max-turns 200, artifacts verdict.json — 2026-12-27T06:24:36Z
+
+Round 1 follow-up covers the custom pipeline migration, the Behind refusal during resume, the nuget.org outage abort reason and diagnostic formatting (M1–M4).
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T06:36:19Z
+
+Merged origin/master at fe1b07af0 into the task branch. Kept both changelog entries, the compact shared-source include and the custom pipeline migration. The task branch held the newer copy of this work record.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T06:44:04Z
+- Conflict: verify found origin/master (fe1b07af0) conflicting in changelog.md, source/timewarp-nuru-devcli/migration-notes.md; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T06:36:28Z
 
 ## Results
 
-A single version check now compares the source with the highest version across packages and declared feeds. An older version fails even if it would otherwise qualify for a partial push or a pinned symbol retry. Both commands and the release job consume the six outcomes directly. The release guards run in order and report their verdicts through one loop.
+A single version check now compares the source with the highest version across packages and declared feeds. An older version fails even if it would otherwise qualify for a partial push or a pinned symbol retry. Both commands and the release job consume the six outcomes directly. The release guards run in order and report their verdicts through one loop. Custom pipelines can read the abort reason directly from the result. The migration notes and releasing guide cover the API change and when a newer version blocks a retry.
 
 ### How to validate
 
@@ -39,3 +47,32 @@ Smoke with the following commands. The five files ran together in one invocation
 - `ganda repo audit --fix` passed 48 checks with 0 failures. Warnings covered one live task skipped after a store read failure and 104 unmatched paths.
 
 Expect an older source version to exit 1 without reporting it safe. An equal, fully published version permits a symbol retry only at the matching pin. A failed feed lookup names the cause. No release was attempted.
+
+#### Round 1 fixes
+
+Smoke with `./bin/dev build` (passed), then run these files together in one `./bin/dev test` invocation.
+
+- `tests/timewarp-nuru-tests/devcli/check-version-07-endpoint-fail-closed.cs` passed 12 tests.
+- `tests/timewarp-nuru-tests/devcli/check-version-09-two-feed-lookup.cs` passed 18 tests.
+- `tests/timewarp-nuru-tests/devcli/check-version-09b-declared-feed-lookup.cs` passed 10 tests.
+- `ganda repo audit --fix` initially flagged the migration notes line cap. After extracting the custom pipeline example, 48 checks passed with no failures. Warnings covered one unreadable live task and 107 unmatched paths.
+
+Expect a simulated nuget.org 503 to produce LookupFailed, a single Error prefix and the same nuget.org abort reason in the service and release job. A matching pin still permits symbol retries for an already released version unless a higher version exists.
+
+#### Verify conflict resolution
+
+Smoke with `./bin/dev build` (passed after CLI self-install), then run the following files together with `./bin/dev test`.
+
+- `tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` passed 21 tests.
+- `tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed 24 tests.
+- `tests/timewarp-nuru-tests/devcli/release-03-target-attestation.cs` passed 9 tests.
+- `tests/timewarp-nuru-tests/devcli/check-version-07-endpoint-fail-closed.cs` passed 12 tests.
+- `tests/timewarp-nuru-tests/devcli/check-version-09-two-feed-lookup.cs` passed 18 tests.
+
+- `ganda repo audit --fix` passed 48 checks with 0 failures. Warnings covered one live task whose store could not be read and 104 unmatched paths.
+
+Expect changelog-only changes to skip a build, local action changes to trigger one, and the release gate to reject an older version. Compared the two documents with both parents and confirmed the entries for 670 and 674, the attestation instructions and the custom pipeline guide link.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4

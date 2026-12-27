@@ -39,9 +39,9 @@ For the pattern `deploy {env} --tag,-t {name}* --force`, the arguments in
 | Term | Meaning |
 |------|---------|
 | Lexer | Reads a route pattern and produces tokens. This step is called tokenization. |
-| Token | A unit of pattern text with a kind (`TokenType`) and a position in the input. Examples include an identifier and an opening brace. |
+| Token | A unit of pattern text with a kind (`RouteTokenType`) and a position in the input. Examples include an identifier and an opening brace. |
 | Parser | Interprets the token sequence as literals, parameters and options and checks the pattern's structure. |
-| `CompiledRoute` | The parsed pattern that `PatternParser` supplies to tooling and the generator. Its ordered segments describe what to match. |
+| `CompiledRoute` | The public result of `PatternParser.Parse`. Its `Segments` list contains a `RouteMatcher` for each segment in pattern order. The generator builds its own `SegmentDefinition` records from the parser’s syntax tree. |
 | `RouteMatcher` | A description of one segment in a compiled route. An `OptionMatcher` describes an option and its value or flag. |
 | Specificity | The score used to order competing route forms. Generated dispatch tries more specific forms first. |
 | Binding | Converting matched arguments and assigning the resulting values to handler parameters or endpoint properties. |

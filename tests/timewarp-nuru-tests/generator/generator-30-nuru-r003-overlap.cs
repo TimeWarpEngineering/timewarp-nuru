@@ -136,6 +136,51 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
       await Task.CompletedTask;
     }
 
+    public static async Task Should_report_shadows_when_scalar_conversion_fails_after_matching()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder([])
+          .Map("get {id:int} --verbose").WithHandler((int id, bool verbose) => "number").AsQuery().Done()
+          .Map("get {name}").WithHandler((string name) => "text").AsQuery().Done()
+          .Map("set --count {n:int} --verbose").WithHandler((int n, bool verbose) => "number").AsCommand().Done()
+          .Map("set --count {value}").WithHandler((string value) => "text").AsCommand().Done()
+          .Build();
+
+        app.RunAsync([]);
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      List<Diagnostic> shadows = DiagnosticsWithId(generatorDriverRunResult, "NURU_R003");
+      shadows.Count.ShouldBe(2);
+      string messages = string.Join("\n", shadows.Select(diagnostic => diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)));
+      messages.ShouldContain("get {name}");
+      messages.ShouldContain("set --count");
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_report_only_the_empty_route_shadowed_by_a_bare_raw_catch_all()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder([])
+          .Map("{**args}").WithHandler((string[] args) => "raw").AsCommand().Done()
+          .Map("").WithHandler(() => "empty").AsCommand().Done()
+          .Map("tail {file}").WithHandler((string file) => "file").AsCommand().Done()
+          .Map("tail {**args}").WithHandler((string[] args) => "rest").AsCommand().Done()
+          .Build();
+
+        app.RunAsync([]);
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      DiagnosticsWithId(generatorDriverRunResult, "NURU_R003").Single().GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+        .ShouldContain("{**args}");
+      await Task.CompletedTask;
+    }
+
     public static async Task Should_compare_each_long_only_option_with_its_counterpart()
     {
       const string Source = """

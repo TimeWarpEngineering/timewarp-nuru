@@ -6,7 +6,7 @@
 // - Structure signature is a normalized form that ignores parameter names and types, so `get {id:int}`, `get
 //   {name:string}` and `get {x}` share one signature; `{id:int?}` keeps its optional marker and `{*args}` its
 //   catch-all marker. Routes sharing a signature are checked for duplicates (R002) and type-constraint
-//   conflicts (R001).
+//   conflicts (R001). A pair reported by R001 does not need a second diagnostic from R003.
 // - Required signature holds only literals, required parameters, required options with values,
 //   effectively-required flags and the end-of-options separator. Routes sharing a required signature match
 //   the same core inputs and are checked for unreachability (R003).
@@ -20,6 +20,10 @@
 // - Aliases replace all literals and the group prefix. The declaring route supplies location and dispatch order.
 // - A shared required signature only identifies candidates. The earlier route must accept every option form
 //   and positional input of the later route before it can shadow that spelling.
+// - The matcher claims the route before converting positionals and scalar options. Conversion errors end
+//   dispatch. Repeated options check element types while consuming tokens, so their types affect coverage.
+// - A bare raw catch-all takes every token. A configuration override before a leading literal can make
+//   a prefixed raw route miss while an ordinary route still matches.
 #endregion
 
 namespace TimeWarp.Nuru.Validation;
@@ -270,6 +274,9 @@ internal static class OverlapValidator
 
   private static bool Covers(RouteDefinition higherRouteDefinition, RouteDefinition lowerRouteDefinition)
   {
+    if (higherRouteDefinition.HasRawCatchAll != lowerRouteDefinition.HasRawCatchAll)
+      return Positionals(higherRouteDefinition).FirstOrDefault() is ParameterDefinition { IsRaw: true };
+
     foreach (OptionDefinition optionDefinition in lowerRouteDefinition.Options)
     {
       if (!higherRouteDefinition.Options.Any(candidateOptionDefinition =>
@@ -278,14 +285,11 @@ internal static class OverlapValidator
         candidateOptionDefinition.ExpectsValue == optionDefinition.ExpectsValue &&
         (!optionDefinition.ParameterIsOptional || candidateOptionDefinition.ParameterIsOptional) &&
         (!optionDefinition.IsRepeated || candidateOptionDefinition.IsRepeated) &&
-        AcceptsType(candidateOptionDefinition.TypeConstraint, optionDefinition.TypeConstraint)))
+        (!candidateOptionDefinition.IsRepeated || AcceptsType(candidateOptionDefinition.TypeConstraint, optionDefinition.TypeConstraint))))
       {
         return false;
       }
     }
-
-    if (higherRouteDefinition.HasRawCatchAll != lowerRouteDefinition.HasRawCatchAll)
-      return false;
 
     using IEnumerator<SegmentDefinition> positionEnumerator = Positionals(higherRouteDefinition).GetEnumerator();
     foreach (SegmentDefinition segmentDefinition in Positionals(lowerRouteDefinition))
@@ -298,8 +302,7 @@ internal static class OverlapValidator
 
       if (positionEnumerator.Current is ParameterDefinition parameterDefinition && segmentDefinition is ParameterDefinition otherParameterDefinition)
       {
-        if (otherParameterDefinition.IsCatchAll || (otherParameterDefinition.IsOptional && !parameterDefinition.IsOptional) ||
-            !AcceptsType(parameterDefinition.TypeConstraint, otherParameterDefinition.TypeConstraint))
+        if (otherParameterDefinition.IsCatchAll || (otherParameterDefinition.IsOptional && !parameterDefinition.IsOptional))
         {
           return false;
         }
@@ -357,6 +360,12 @@ internal static class OverlapValidator
             higherRouteForm.PatternRouteDefinition.EffectivePattern == lowerRouteForm.PatternRouteDefinition.EffectivePattern ||
             reportedUnreachable.Contains(lowerRouteForm.PatternRouteDefinition.EffectivePattern) ||
             !Covers(higherRouteForm.PatternRouteDefinition, lowerRouteForm.PatternRouteDefinition))
+        {
+          continue;
+        }
+
+        if (ComputeStructureSignature(higherRouteForm.PatternRouteDefinition) == ComputeStructureSignature(lowerRouteForm.PatternRouteDefinition) &&
+            HaveDifferentTypeConstraints(higherRouteForm.PatternRouteDefinition, lowerRouteForm.PatternRouteDefinition))
         {
           continue;
         }

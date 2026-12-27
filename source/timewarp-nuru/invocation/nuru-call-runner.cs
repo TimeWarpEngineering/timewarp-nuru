@@ -6,6 +6,7 @@
 // Keep handler output apart from rendered content so diagnostics cannot corrupt a structured result.
 // The daemon returns exit 130 on cancellation. MCP propagates cancellation to the protocol handler.
 // The argv path shares the call context and lease but opts into problem rendering only at app request.
+// A renderer failure falls back to the original diagnostic. Without one, surface the renderer failure.
 #endregion
 
 namespace TimeWarp.Nuru;
@@ -53,15 +54,16 @@ internal sealed class NuruCallRunner(NuruApp nuruApp, bool captureConsole, bool 
         return await run(nuruCallContext, testTerminal).ConfigureAwait(false);
       }
     }
-    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+    catch (Exception exception)
     {
-      if (propagateCancellation)
-        throw;
+      if (exception is OperationCanceledException && cancellationToken.IsCancellationRequested)
+      {
+        if (propagateCancellation)
+          throw;
 
-      return new NuruForwardResult(130, testTerminal.Output, testTerminal.ErrorOutput + "Error: the call was cancelled.\n");
-    }
-    catch (Exception exception) when (exception is not OutOfMemoryException)
-    {
+        return new NuruForwardResult(130, testTerminal.Output, testTerminal.ErrorOutput + "Error: the call was cancelled.\n");
+      }
+
       string message = $"Error: {exception.Message}";
       if (problemErrors || nuruApp.ProblemRendererForErrors)
         message = RenderProblemOr(NuruProblems.FromException(exception), message);
@@ -77,8 +79,11 @@ internal sealed class NuruCallRunner(NuruApp nuruApp, bool captureConsole, bool 
     {
       return nuruApp.TryRenderProblem(sharedProblemDetails, out string? text) ? text.TrimEnd('\r', '\n') : fallback;
     }
-    catch (Exception exception) when (exception is not OutOfMemoryException)
+    catch (Exception)
     {
+      if (string.IsNullOrEmpty(fallback))
+        throw;
+
       return fallback;
     }
   }

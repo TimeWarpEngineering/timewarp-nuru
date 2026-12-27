@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Neutral contracts**: `[Operation(Group = "symbols")]` from `TimeWarp.Contracts` 2.0.0-beta.23 sets the endpoint's `groupPath`, split on `.` or space. The group is metadata: the route, the command, and the MCP tool name stay the operation name. A non-blank operation group replaces any `[NuruRouteGroup]` prefix and `[NuruCliBinding(Group)]`. A blank one keeps the earlier rules. `--group-filter` and the McpHost `groupFilter` read the same path, and `FilterByGroup` now splits the filter on `.` or space (508-014).
 
 ### Fixed
+- **MCP hosting** preserves empty strings and trailing newlines in forwarded `structuredContent`. When a local handler throws, the error now appears before the handler’s standard output (698).
 - **Daemon** answers late calls with `stopping` so the CLI can retry safely. A lost reply never triggers a retry. `serve --stop` exits 1 if the server still answers after ten seconds. Startup failures include the server’s standard error when it exits before answering (663).
 - **Runtime DI** `UseMicrosoftDependencyInjection()` runs every `ConfigureServices` callback in registration order. Remove any duplicate registrations added to the last callback as a workaround (686).
 - **Build** Unchanged builds skip JSON context generation and recompilation. Unexpected errors while extracting routes now fail the build (668).

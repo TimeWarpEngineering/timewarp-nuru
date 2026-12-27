@@ -1,9 +1,11 @@
 #region Purpose
-// Sends Console.Out/Error writes made inside a call with CaptureConsole to that call's terminal.
+// ConsoleRedirect redirects process writers for a host session and restores them when it ends.
+// NuruConsoleRouter sends captured writes to the current call's terminal.
 #endregion
 
 #region Design
-// Hosts use ConsoleRedirect for the lifetime of a session. Individual calls use the router.
+// MCP sends stray stdout writes to stderr so they cannot corrupt the stdio protocol stream.
+// A detached daemon discards uncaptured writes because its launching terminal can disappear.
 // Swapping Console.Out per call cannot work with concurrent calls: the writer is process-wide. Instead the
 // router is installed once as Console.Out and Console.Error (wrapping whatever writers were there) and picks
 // the destination on every write from NuruCallContext.Current: the call's terminal Out/Error when the call

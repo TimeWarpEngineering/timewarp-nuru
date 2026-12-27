@@ -207,7 +207,7 @@ builder.Services.AddMcpServer()
 - Calls run concurrently. Each `tools/call` runs in its own `NuruCallContext`, with its own terminal, exit code and service scope, so a slow tool does not hold up the others and two calls never see each other's output. Text a handler writes through `ITerminal`, or to the console (with `CaptureConsoleOutput`, the default), goes into that call's result. A handler that is not thread-safe can be marked `[Exclusive]` (or `.Exclusive()`): exclusive calls run one at a time. `NuruMcpHostOptions.ExclusiveCalls = true` runs every in-process call one at a time. See [Served apps](served-apps.md#concurrent-calls) for what a handler gets per call.
 - `notifications/cancelled` cancels that request's `CancellationToken` only; other calls keep running. A forwarded call is cancelled in the server too: the host closes that call's connection.
 - A handler must not set `Environment.ExitCode` or read `Environment.CurrentDirectory` for its own call. Return problem details or set `NuruCallContext.CurrentExitCode`, and resolve paths with `NuruCallContext.GetFullPath`.
-- In a served app (`AddServeRoute()`, package `TimeWarp.Nuru.Daemon`), a call to a route that is not local-only goes to the app's running server, so the MCP host and the CLI share one warm server. The server binds the same arguments with `TryBind` and returns the same texts and errors. With `NuruMcpContentFormat.Json`, structured content then comes from the rendered text: numbers and booleans are parsed back using the catalog return type. See [Served apps](served-apps.md).
+- In a served app (`AddServeRoute()`, package `TimeWarp.Nuru.Daemon`), a call to a route that is not local-only goes to the app's running server, so the MCP host and the CLI share one warm server. The server binds the same arguments with `TryBind` and returns the same texts and errors. See [Served apps](served-apps.md).
 
 ### Errors through the problem renderer
 
@@ -222,7 +222,7 @@ The result is still `isError: true`, and its text is the renderer's output. For 
 
 `NuruApp.TryRenderProblem(problem, out text)` renders any problem with the app's problem renderer. It returns false when there is none. The CLI uses the renderer for its own binding errors only after `UseProblemRendererForErrors()` (see [Neutral contracts](neutral-contracts.md#dispatch-and-rendering)).
 
-With `nuruMcpContentFormat: NuruMcpContentFormat.Json`, a successful result also carries `structuredContent`. A `json` route that returns an object passes that object through. Any other value is wrapped as `{"result": value}`, with numbers and booleans kept as JSON numbers and booleans. A `unit` route has no structured content. Structured content comes from the route's value only: console output the handler writes stays in the text content. When a response renderer writes text that is not JSON, the result carries only the text.
+With `nuruMcpContentFormat: NuruMcpContentFormat.Json`, a successful result also carries `structuredContent`. For both local and forwarded calls, the host reads the rendered text and uses the catalog return type to parse numbers and booleans. A `json` route that returns an object passes that object through. Any other value is wrapped as `{"result": value}`, with numbers and booleans kept as JSON numbers and booleans. A `unit` route has no structured content. Structured content comes from the route's value only: console output the handler writes stays in the text content. When a response renderer writes text that is not JSON, the result carries only the text.
 
 ## Instructions
 

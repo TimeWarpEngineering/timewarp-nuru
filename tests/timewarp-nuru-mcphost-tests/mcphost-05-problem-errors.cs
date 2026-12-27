@@ -7,6 +7,7 @@
 // 508-018), in process and forwarded to a served app's server.
 // The CI multi-mode compilation must not contain a visible IResponseRenderer<SharedProblemDetails>, so the
 // tests attach the renderer the generator would attach.
+// InsufficientMemoryException derives from OutOfMemoryException and simulates allocation failure safely.
 #endregion
 
 #if !JARIBU_MULTI
@@ -28,6 +29,7 @@ public class McpHostProblemErrorsTests
   internal static void Register() => RegisterTests<McpHostProblemErrorsTests>();
 
   private const string Greet = "mpe-greet {name}";
+  private const string Allocation = "mpe-allocate {name}";
   private const string Boom = "mpe-boom {name}";
 
   private static NuruApp CreateApp()
@@ -35,6 +37,7 @@ public class McpHostProblemErrorsTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .WithName("mpe-app")
       .Map("mpe-greet {name}").WithHandler((string name) => $"Hello, {name}!").AsQuery().Done()
+      .Map("mpe-allocate {name}").WithHandler((string name) => name == "ok" ? "fine" : throw new InsufficientMemoryException("allocation failed")).AsCommand().Done()
       .Map("mpe-boom {name}").WithHandler((string name) => name == "ok" ? "fine" : throw new InvalidOperationException($"boom {name}")).AsCommand().Done()
       .Build();
     return nuruApp;
@@ -109,6 +112,17 @@ public class McpHostProblemErrorsTests
     Text(callToolResult).ShouldBe("Error: boom x");
   }
 
+  public static async Task Should_return_allocation_failure_even_when_the_renderer_runs_out_of_memory()
+  {
+    NuruApp nuruApp = CreateApp();
+    nuruApp.ProblemRenderer = (_, _) => throw new InsufficientMemoryException("renderer failed");
+
+    CallToolResult callToolResult = await CallAsync(nuruApp, Allocation, """{"name":"x"}""");
+
+    callToolResult.IsError.ShouldBe(true);
+    Text(callToolResult).ShouldBe("Error: allocation failed");
+  }
+
   public static async Task Should_render_forwarded_failures_like_in_process_ones()
   {
     NuruApp servedNuruApp = CreateRenderingApp();
@@ -140,6 +154,11 @@ public class McpHostProblemErrorsTests
       forwardedBoomCallToolResult.IsError.ShouldBe(true);
       Text(forwardedBoomCallToolResult).ShouldBe(Text(localBoomCallToolResult));
       Text(forwardedBoomCallToolResult).ShouldBe("error=Faulted\nerrorMessage=boom x");
+
+      using JsonDocument allocationJsonDocument = JsonDocument.Parse("""{"name":"x"}""");
+      NuruForwardResult allocationNuruForwardResult = await nuruDaemonClient.InvokeAsync(nuruApp, Allocation, allocationJsonDocument.RootElement);
+      allocationNuruForwardResult.ExitCode.ShouldBe(1);
+      allocationNuruForwardResult.ErrorOutput.TrimEnd().ShouldBe("error=Faulted\nerrorMessage=allocation failed");
 
       CallToolResult forwardedOkCallToolResult = await CallAsync(hostNuruApp, Boom, """{"name":"ok"}""");
       forwardedOkCallToolResult.IsError.ShouldBe(false);

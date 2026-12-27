@@ -52,8 +52,8 @@
     <!-- green-key-01: entire body is #if !JARIBU_MULTI. The rules compile only into the
          devcli standalone props (task 540). Run standalone. -->
     <!-- generator-28: Roslyn-hosted generator test; references timewarp-nuru-analyzers as a
-         LIBRARY, whose shared parsing types (Lexer/Token) collide with timewarp-nuru's in one
-         compilation (CS0433). Run standalone by run-ci-tests.cs as a second phase instead. -->
+         library. It defines the same parsing types as timewarp-nuru-parsing (CS0433).
+         Run standalone instead. -->
     <!-- generator-30: same Roslyn-hosted generator test pattern as generator-28; CS0433
          collision applies. Run standalone instead. -->
     <!-- generator-34/35/36: same Roslyn-hosted generator test pattern as generator-28
@@ -107,7 +107,7 @@
          Run standalone instead. -->
     <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-50-json-args-reserved.cs" />
     <!-- generator-52: Roslyn-hosted configuration detection (task 321). The analyzer
-         project collides with timewarp-nuru parsing types (CS0433) in the multi assembly.
+         project shares types with timewarp-nuru-parsing (CS0433) in the multi assembly.
          Run standalone instead. -->
     <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-52-configuration-detection.cs" />
     <!-- generator-53: same Roslyn-hosted generator test pattern as generator-28

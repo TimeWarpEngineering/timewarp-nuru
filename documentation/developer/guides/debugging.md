@@ -2,6 +2,8 @@
 
 This guide provides detailed information about the extensive debugging and logging capabilities available in TimeWarp.Nuru, going far beyond the basic logging setup in the main Logging documentation.
 
+The `PatternParser` examples require a project reference to [TimeWarp.Nuru.Parsing](../../../source/timewarp-nuru-parsing/timewarp-nuru-parsing.csproj) in this repository. The runtime package has no parser API.
+
 ## Table of Contents
 
 - [🎯 Why Comprehensive Debugging?](#-why-comprehensive-debugging)

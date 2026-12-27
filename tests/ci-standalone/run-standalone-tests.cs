@@ -28,7 +28,8 @@
 //   (NoFilter_IncludesAll, Gen20KanbanQuery) only run in this standalone phase.
 // - repl-04-history-persistence: the cross-terminal mutex probe needs its own entry point under #if !JARIBU_MULTI.
 // - operation-endpoint-dispatch: the typed HttpClient case is #if !JARIBU_MULTI (NURU050).
-// - generator-28..76 and generator-78..81: Roslyn-hosted; the timewarp-nuru-analyzers library collides (CS0433).
+// - generator-28..76 and generator-78..81: Roslyn-hosted tests reference timewarp-nuru-analyzers as a library.
+//   Its parsing types would collide with those from timewarp-nuru-parsing in the multi-mode suite (CS0433).
 // With JARIBU_COVERAGE=1 this runner relaunches itself under dotnet-coverage before any child starts, so every per-file
 // dotnet run is profiled by that one collection. It registers no test classes, hence allowEmpty. The relaunched child
 // has JARIBU_COVERAGE_ACTIVE=1 and skips the relaunch.

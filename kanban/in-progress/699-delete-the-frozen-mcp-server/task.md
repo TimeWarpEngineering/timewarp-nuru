@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-hosts-15:** The frozen MCP server is still built and tested, and half of its example list points at missing files.
+- [x] **RR-hosts-15:** The frozen MCP server is still built and tested, and half of its example list points at missing files.
 
 ## What to do
 

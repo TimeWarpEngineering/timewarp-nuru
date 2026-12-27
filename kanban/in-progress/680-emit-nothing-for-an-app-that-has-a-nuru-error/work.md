@@ -19,6 +19,11 @@ Emit nothing for an app that has a Nuru error
 
 - Implementation by Codex for task 680 on 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T07:36:24Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session b3a853e1-0d99-4157-b889-fc4d3dd69c9c, max-turns 120, artifacts verdict.json — 2026-12-27T07:40:10Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -40,3 +45,11 @@ Smoke with `./bin/dev build` (passed), then run the following files together wit
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-58-nuru056-per-run-scoped.cs` passed 4/4.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-81-raw-catchall-diagnostic.cs` passed 6/6.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report notes another live task, a task store read failure and unmatched written paths.
+
+### Review
+
+- Round 1, effort 2, roster `general`, reviewer Claude (claude-opus-5-6), 2026-12-27, commit `22665c1b0`.
+- Open: 2 bugs (M1, M2). Fixed: 0. Won't fix: 0. Disposition is pending a fix pass.
+- M1: three tests in `generator-49-nuru-r004-repl-default-route.cs` fail because an app with NURU_R004 no longer emits code.
+- M2: an excluded app whose error sits outside the RunAsync scope also gets a misleading NURU_I001 warning.
+- The goal restatement matches the task. No misread.

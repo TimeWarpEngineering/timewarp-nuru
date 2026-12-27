@@ -4,7 +4,7 @@
 
 #region Design
 // The interpreter passes Map the parsed local pattern and reports invalid patterns.
-// RouteDefinition.PositionalMatchSegments prepends the accumulated group prefix to
+// For the main spelling, RouteForm prepends the accumulated group prefix to
 // the local segments. All groups register valid routes with the originating app.
 #endregion
 

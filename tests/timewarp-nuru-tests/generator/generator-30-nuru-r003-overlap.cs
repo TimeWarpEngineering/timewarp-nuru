@@ -204,6 +204,25 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
       await Task.CompletedTask;
     }
 
+    public static async Task Should_rank_a_short_alias_by_its_own_specificity()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder([])
+          .Map("remote list all").WithAlias("rl").WithHandler(() => "all").AsQuery().Done()
+          .Map("rl {filter?}").WithHandler((string? filter) => "filtered").AsQuery().Done()
+          .Build();
+
+        app.RunAsync([]);
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      DiagnosticsWithId(generatorDriverRunResult, "NURU_R003").Single().GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+        .ShouldContain("Route 'rl' is unreachable. Route 'rl {filter?}'");
+      await Task.CompletedTask;
+    }
+
     public static async Task Should_check_aliases_against_canonical_routes_and_other_aliases()
     {
       const string Source = """

@@ -77,7 +77,9 @@ An endpoint that returns `OneOf<TSuccess, SharedProblemDetails>` is described by
 
 `returnType` is nullable for the same reason as `invocation`: a document from a CLI built before it existed still deserializes, with `ReturnType` null.
 
-These members follow `returnType` only when the route declares them. Nothing infers them, so other endpoints' documents are unchanged.
+Every generated endpoint includes `literalWords`, the literal words of its main spelling in order, including the group prefix. The array excludes parameters, options, descriptions and `--`. For example, `remote {name} show` gives `["remote", "show"]`. MCP uses these words to name the tool. An endpoint with no literal words emits `[]`. Documents from older CLIs may omit this member, so it deserializes as null.
+
+The following members appear only when the route declares them.
 
 | Member | Declared with | Meaning |
 |--------|---------------|---------|

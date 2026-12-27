@@ -22,7 +22,7 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class RouteMatcherEmitter
 {
-  private static void EmitUnknownOptionPrefixCheck(StringBuilder stringBuilder, int routeIndex, List<string> literalPrefix, string skipLabel)
+  private static void EmitUnknownOptionPrefixCheck(StringBuilder stringBuilder, int routeIndex, IReadOnlyList<string> literalPrefix, string skipLabel)
   {
     if (literalPrefix.Count == 0)
       return;
@@ -71,18 +71,16 @@ internal static partial class RouteMatcherEmitter
     stringBuilder.AppendLine("      }");
   }
 
-  private static List<(int Index, string Value)> GetPositionalLiteralChecks(RouteDefinition routeDefinition, string[] prefixWords, bool includeSegmentLiterals)
+  private static List<(int Index, string Value)> GetPositionalLiteralChecks(RouteDefinition routeDefinition)
   {
     List<(int Index, string Value)> checks = [];
     int positionalIndex = 0;
-    foreach (string word in prefixWords)
-      checks.Add((positionalIndex++, word));
 
     foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
     {
       switch (segmentDefinition)
       {
-        case LiteralDefinition literalDefinition when includeSegmentLiterals:
+        case LiteralDefinition literalDefinition:
           checks.Add((positionalIndex++, literalDefinition.Value));
           break;
         case ParameterDefinition parameterDefinition when parameterDefinition.IsCatchAll:

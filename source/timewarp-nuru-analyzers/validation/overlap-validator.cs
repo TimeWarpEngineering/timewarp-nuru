@@ -17,7 +17,7 @@
 // - Both signatures include the group prefix, and the structure signature uses the option's long form with
 //   its value normalized.
 // - Option value syntax omits types, so compare constraints by position before testing for duplicate text.
-// - Aliases replace all literals and the group prefix. The declaring route supplies location and dispatch order.
+// - Aliases replace all literals and the group prefix. The declaring route supplies location. Each spelling has its own specificity.
 // - A shared required signature only identifies candidates. The earlier route must accept every option form
 //   and positional input of the later route before it can shadow that spelling.
 // - The matcher claims the route before converting positionals and scalar options. Conversion errors end
@@ -39,20 +39,7 @@ internal static class OverlapValidator
 
     List<Diagnostic> diagnostics = [];
 
-    List<RouteForm> forms = [];
-    foreach (RouteDefinition routeDefinition in routes)
-    {
-      forms.Add(new(routeDefinition, routeDefinition));
-      foreach (string alias in routeDefinition.AliasesEquatableArray)
-      {
-        RouteDefinition aliasRouteDefinition = routeDefinition with
-        {
-          GroupPrefix = string.Join(" ", alias.Split(' ', StringSplitOptions.RemoveEmptyEntries)),
-          SegmentsEquatableArray = [.. routeDefinition.SegmentsEquatableArray.Where(segmentDefinition => segmentDefinition is not LiteralDefinition)]
-        };
-        forms.Add(new(routeDefinition, aliasRouteDefinition));
-      }
-    }
+    List<RouteForm> forms = [.. routes.SelectMany(routeDefinition => routeDefinition.WordForms)];
 
     foreach (IGrouping<string, RouteForm> routeGrouping in forms.GroupBy(routeForm => ComputeStructureSignature(routeForm.PatternRouteDefinition)))
     {
@@ -67,16 +54,9 @@ internal static class OverlapValidator
     return [.. diagnostics];
   }
 
-  private readonly record struct RouteForm(RouteDefinition SourceRouteDefinition, RouteDefinition PatternRouteDefinition);
-
   private static string ComputeStructureSignature(RouteDefinition routeDefinition)
   {
     StringBuilder signatureStringBuilder = new();
-
-    if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
-    {
-      signatureStringBuilder.Append(routeDefinition.GroupPrefix);
-    }
 
     foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
     {
@@ -227,11 +207,6 @@ internal static class OverlapValidator
   {
     StringBuilder signatureStringBuilder = new();
 
-    if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
-    {
-      signatureStringBuilder.Append(routeDefinition.GroupPrefix);
-    }
-
     foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
     {
       switch (segmentDefinition)
@@ -325,12 +300,6 @@ internal static class OverlapValidator
 
     static IEnumerable<SegmentDefinition> Positionals(RouteDefinition routeDefinition)
     {
-      if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
-      {
-        foreach (string word in routeDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-          yield return new LiteralDefinition(0, word);
-      }
-
       foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
       {
         if (segmentDefinition is not OptionDefinition)
@@ -347,7 +316,7 @@ internal static class OverlapValidator
       return [];
 
     List<Diagnostic> diagnostics = [];
-    List<RouteForm> sortedGroup = [.. group.OrderByDescending(routeForm => routeForm.SourceRouteDefinition.ComputedSpecificity)];
+    List<RouteForm> sortedGroup = [.. group.OrderByDescending(routeForm => routeForm.Specificity)];
     HashSet<string> reportedUnreachable = [];
 
     for (int i = 0; i < sortedGroup.Count; i++)
@@ -380,8 +349,8 @@ internal static class OverlapValidator
           additionalLocations,
           lowerRouteForm.PatternRouteDefinition.EffectivePattern,
           higherRouteForm.PatternRouteDefinition.EffectivePattern,
-          higherRouteForm.SourceRouteDefinition.ComputedSpecificity,
-          lowerRouteForm.SourceRouteDefinition.ComputedSpecificity,
+          higherRouteForm.Specificity,
+          lowerRouteForm.Specificity,
           FormatLocation(higherLocation)));
         reportedUnreachable.Add(lowerRouteForm.PatternRouteDefinition.EffectivePattern);
       }

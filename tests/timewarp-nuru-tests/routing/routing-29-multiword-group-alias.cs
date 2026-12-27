@@ -36,6 +36,23 @@ public class MultiWordGroupAliasTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<MultiWordGroupAliasTests>();
 
+  public static async Task Should_rank_an_alias_by_its_own_words_and_show_its_help()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("remote branch inspect {name}").WithAlias("rb").WithHandler((string name) => $"branch:{name}").WithDescription("Inspect a branch").AsQuery().Done()
+      .Map("rb list").WithHandler(() => "all branches").AsQuery().Done()
+      .Build();
+
+    (await nuruApp.RunAsync(["rb", "list"])).ShouldBe(0);
+    testTerminal.OutputContains("all branches").ShouldBeTrue();
+    (await nuruApp.RunAsync(["rb", "--help"])).ShouldBe(0);
+    testTerminal.OutputContains("Inspect a branch").ShouldBeTrue();
+    (await nuruApp.RunAsync(["rb", "--json-args", """{"name":"main"}"""])).ShouldBe(0);
+    testTerminal.OutputContains("branch:main").ShouldBeTrue();
+  }
+
   public static async Task Should_match_via_full_multiword_prefix()
   {
     using TestTerminal testTerminal = new();

@@ -39,4 +39,5 @@ global using System.Text.RegularExpressions;
 global using TimeWarp.Amuru;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Nuru;
+global using TimeWarp.SourceGenerators;
 global using TimeWarp.Terminal;

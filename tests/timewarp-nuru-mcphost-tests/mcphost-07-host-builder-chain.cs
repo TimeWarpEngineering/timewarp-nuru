@@ -59,7 +59,7 @@ public class McpHostHostBuilderChainTests
       .WithNuruTools(nuruApp);
 
     await using ServiceProvider webServiceProvider = hbcWebApplicationBuilder.Build();
-    string[] toolNames = [.. webServiceProvider.GetServices<McpServerTool>().Select(tool => tool.ProtocolTool.Name)];
+    string[] toolNames = [.. webServiceProvider.GetServices<McpServerTool>().Select(mcpServerTool => mcpServerTool.ProtocolTool.Name)];
 
     toolNames.ShouldContain("hbc-ping");
     toolNames.ShouldContain("hbc-greet");

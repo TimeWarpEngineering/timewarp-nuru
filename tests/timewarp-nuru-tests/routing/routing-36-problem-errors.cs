@@ -32,7 +32,7 @@ public class ProblemErrorsTests
   private static NuruApp CreateApp(TestTerminal testTerminal, bool optIn)
   {
     NuruApp nuruApp = optIn ? CreateOptedInApp(testTerminal) : CreateDefaultApp(testTerminal);
-    nuruApp.ProblemRenderer = (_, problem) => Outline(problem);
+    nuruApp.ProblemRenderer = (_, sharedProblemDetails) => Outline(sharedProblemDetails);
     return nuruApp;
   }
 

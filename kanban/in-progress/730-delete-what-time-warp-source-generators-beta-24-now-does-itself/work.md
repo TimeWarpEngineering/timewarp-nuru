@@ -31,6 +31,7 @@ Release: none. This wave publishes no package: do not bump <Version> for this ch
 2026-12-28. Rechecked all 18 conditions before editing. Only the Nuru internal copy remained. Directory.Build.props applies TimeWarp.SourceGenerators to Nuru and Directory.Packages.props pins beta.24. All five .editorconfig checks passed.
 
 Removing the copy exposed CS0122 at six production uses and in nine standalone tests. Both compilations run the generator, but each needed its own import of TimeWarp.SourceGenerators. Once the test attributes resolved, TWA0023 required two lambda parameter renames in the host builder and problem renderer tests. Their assertions are unchanged.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T07:11:01Z
 
 ## Results
 

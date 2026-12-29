@@ -29,11 +29,14 @@ Updated the central pins for TimeWarp.Amuru and TimeWarp.Amuru.Tools to 3.0.0-be
 
 ### Review disposition
 
-- Clean after 2 rounds (effort 1, `general` reviewer): 0 open, 3 fixed (1 bug, 1 suggestion, 1 nit), 0 wontfix.
+- Accepted exceptions after 3 rounds (effort 1, `general` reviewer): 0 open, 3 fixed (1 bug, 1 suggestion, 1 nit), 1 wontfix (nit).
 - M1: the task 570 proof was recaptured on beta.33. M2: the documented Amuru minimums match the package. M3: Results lists the audit changes.
-- Findings are under `review/round-1/` and `review/round-2/`.
+- M4 (wontfix, decided by the reviewer): `source/timewarp-nuru-devcli/dev-test.md:94` still says `allowEmpty`, which Jaribu beta.29 names `TestRunOptions.AllowEmpty`. The sentence is still correct about the behavior, so it does not hold the release. Correct the name in the next edit of that file.
+- Round 3 covered the standalone runner fix for CI run 52520772073. In the same run `test-multi` failed because the compiler ran out of memory on `twe-runner-03` (7.7 GiB). The three earlier `test-multi` runs checked passed on a runner with 62 GiB. The multi-mode suite has no passing run on Jaribu beta.29 yet; the next CI run must supply it.
+- Findings are under `review/round-1/`, `review/round-2/` and `review/round-3/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Done
+- Round 3: Done

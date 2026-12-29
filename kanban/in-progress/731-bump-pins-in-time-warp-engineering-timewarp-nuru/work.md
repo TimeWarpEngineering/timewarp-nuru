@@ -15,11 +15,12 @@ Bump pins in TimeWarpEngineering/timewarp-nuru. Move each pin to the released ve
 
 ## Results
 
-Updated the central pins for TimeWarp.Amuru and TimeWarp.Amuru.Tools to 3.0.0-beta.22 and bumped Nuru to 4.0.0-beta.35 for the release wave. The DevCli migration notes and changelog now match the package minimums. The repository audit (`ganda repo audit --fix`) also raised Jaribu from 1.0.0-beta.27 to 1.0.0-beta.29 and the task 570 Nuru proof pin from 4.0.0-beta.31 to 4.0.0-beta.33. It added 17 Process bans to `BannedSymbols.txt`, corrected the `_Imports.razor` pattern, removed four style options and the TWA002 setting from `.editorconfig`, and removed the matching suppression baseline entry.
+Updated the central pins for TimeWarp.Amuru and TimeWarp.Amuru.Tools to 3.0.0-beta.22 and bumped Nuru to 4.0.0-beta.35 for the release wave. The DevCli migration notes and changelog now match the package minimums. The repository audit (`ganda repo audit --fix`) also raised Jaribu from 1.0.0-beta.27 to 1.0.0-beta.29 and the task 570 Nuru proof pin from 4.0.0-beta.31 to 4.0.0-beta.33. It added 17 Process bans to `BannedSymbols.txt`, corrected the `_Imports.razor` pattern, removed four style options and the TWA002 setting from `.editorconfig`, and removed the matching suppression baseline entry. The standalone CI runner now uses Jaribu’s RunfileCoverage.TryRelaunchAsync to preserve coverage and return the child exit code after beta.29 removed the allowEmpty argument from RunAllTests.
 
 ### How to validate
 
-- Build with `./bin/dev build` (passed again on the round 1 fixes). No production code or test files changed.
+- Build with `./bin/dev build` (passed on the CI fix with zero warnings and errors).
+- Smoke with `JARIBU_COVERAGE=1 ./bin/dev test tests/ci-standalone/run-standalone-tests.cs`. Expect the custom CI driver (no JARIBU_MULTI guard) to relaunch once and produce Cobertura output. Passed all 63 files and 22 Linux PTY checks with zero failures.
 - Smoke with `kanban/done/570-capture-nururouteexample-proof-sample/proof/capture.sh` (8 PASS, 0 FAIL). Expect all eight checks to pass. Beta.33 reports `literalWords: ["add"]` in capabilities and sizes the root help column to the command name, reducing padding in both plain and ANSI output. Per-route help and JSON argument results stayed unchanged.
 - Smoke with `unzip -p artifacts/packages/TimeWarp.Nuru.DevCli.4.0.0-beta.35.nupkg '*.nuspec'` (passed).
 - Expect version 4.0.0-beta.35 and both Amuru dependencies at 3.0.0-beta.22 and Terminal at 2.0.0-beta.11.

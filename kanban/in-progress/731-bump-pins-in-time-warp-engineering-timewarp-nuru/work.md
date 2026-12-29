@@ -2,6 +2,7 @@
 
 - Codex implementer for task 731, wave 20261229T104721Z-cc758c.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-29T12:21:49Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 101d5ed2-b270-4e28-9608-011b75b0a82a, max-turns 80, artifacts verdict.json — 2026-12-29T12:23:22Z
 
 ## Goal (implementer restatement)
 
@@ -21,3 +22,7 @@ Updated the central pins for TimeWarp.Amuru and TimeWarp.Amuru.Tools to 3.0.0-be
 - Smoke with `unzip -p artifacts/packages/TimeWarp.Nuru.DevCli.4.0.0-beta.35.nupkg '*.nuspec'` (passed).
 - Expect version 4.0.0-beta.35 and both Amuru dependencies at 3.0.0-beta.22.
 - `ganda repo audit --fix` passed with 48 checks, zero failures and five warnings (build settings, gitignore scope, task store lookup, workflow settings and unmatched paths).
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3

@@ -25,6 +25,13 @@ Updated the central pins for TimeWarp.Amuru and TimeWarp.Amuru.Tools to 3.0.0-be
 - Expect version 4.0.0-beta.35 and both Amuru dependencies at 3.0.0-beta.22 and Terminal at 2.0.0-beta.11.
 - `ganda repo audit --fix` passed with 48 checks, zero failures and five warnings (build settings, gitignore scope, task store lookup, workflow settings and unmatched paths).
 
+### Review disposition
+
+- Clean after 2 rounds (effort 1, `general` reviewer): 0 open, 3 fixed (1 bug, 1 suggestion, 1 nit), 0 wontfix.
+- M1: the task 570 proof was recaptured on beta.33. M2: the documented Amuru minimums match the package. M3: Results lists the audit changes.
+- Findings are under `review/round-1/` and `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done

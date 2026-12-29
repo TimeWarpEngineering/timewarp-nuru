@@ -34,7 +34,10 @@
       "returnType": {
         "name": "double",
         "kind": "primitive"
-      }
+      },
+      "literalWords": [
+        "add"
+      ]
     }
   ],
   "invocation": {

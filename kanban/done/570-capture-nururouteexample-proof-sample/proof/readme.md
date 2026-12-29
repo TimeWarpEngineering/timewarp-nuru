@@ -1,8 +1,8 @@
 # NuruRouteExample proof capture (task 570)
 
-`calc.cs` is a one-route runfile that uses the published package `TimeWarp.Nuru` 4.0.0-beta.31,
-the newest version on nuget.org on 2026-12-27. The first capture used beta.16, followed by beta.17 through beta.19.
-Task 626 recaptured it on beta.22, task 636 on beta.26, task 639 on beta.27, task 640 on beta.28 and task 650 on beta.31.
+`calc.cs` is a one-route runfile that uses the published package `TimeWarp.Nuru` 4.0.0-beta.33.
+The first capture used beta.16, followed by beta.17 through beta.19.
+Task 626 recaptured it on beta.22, task 636 on beta.26, task 639 on beta.27, task 640 on beta.28, task 650 on beta.31 and task 731 on beta.33.
 The version is pinned in the repository
 `Directory.Packages.props`, because the `cpm-consistency` audit check refuses an inline
 `#:package …@version`. The sample does not use the repository's project references. The
@@ -37,7 +37,7 @@ without `.ansi` is the same output with the ANSI escape sequences removed by `se
 ```
 
 It builds `calc.cs`, rewrites everything under `capture/`, and prints the PASS and FAIL counts.
-The initial run on 2026-11-21 and the beta.31 recapture on 2026-12-27 both printed `8 PASS` and `0 FAIL`.
+The initial run on 2026-11-21 and the beta.33 recapture on 2026-12-29 both printed `8 PASS` and `0 FAIL`.
 
 ## `--json-args` results (2026-11-21, .NET SDK 11.0.100, Linux)
 

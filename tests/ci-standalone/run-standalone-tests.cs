@@ -17,8 +17,7 @@
 // CiTestExcludes in ci-tests/Directory.Build.props supplies every standalone-only file.
 // The extra files below also run in multi mode but gate individual cases behind #if !JARIBU_MULTI.
 // With JARIBU_COVERAGE=1 this runner relaunches itself under dotnet-coverage before any child starts, so every per-file
-// dotnet run is profiled by that one collection. It registers no test classes, hence allowEmpty. The relaunched child
-// has JARIBU_COVERAGE_ACTIVE=1 and skips the relaunch.
+// dotnet run is profiled by that one collection. Jaribu skips the relaunch in the instrumented child.
 // The shared ProjectReferences are built once (Debug, serially) so the parallel dotnet run invocations do not race on
 // the same obj/bin outputs.
 // generator-75 references the daemon and MCP host packages.
@@ -30,14 +29,9 @@ using TimeWarp.Amuru;
 
 #pragma warning disable RS0030
 
-string? coverageRequested = Environment.GetEnvironmentVariable(RunfileCoverageOptions.VariableName);
-if
-(
-  (coverageRequested == "1" || string.Equals(coverageRequested, "true", StringComparison.OrdinalIgnoreCase)) &&
-  Environment.GetEnvironmentVariable(RunfileCoverageOptions.ActiveVariableName) != "1"
-)
+if (await RunfileCoverage.TryRelaunchAsync() is int exitCode)
 {
-  return await RunAllTests(allowEmpty: true);
+  return exitCode;
 }
 
 string ciDir = AppContext.GetData("EntryPointFileDirectoryPath") as string ?? ".";

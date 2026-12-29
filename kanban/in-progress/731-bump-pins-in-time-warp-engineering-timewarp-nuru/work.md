@@ -14,13 +14,14 @@ Bump pins in TimeWarpEngineering/timewarp-nuru. Move each pin to the released ve
 
 ## Results
 
-Updated the central pins for TimeWarp.Amuru and TimeWarp.Amuru.Tools to 3.0.0-beta.22 and bumped Nuru to 4.0.0-beta.35 for the release wave. The generated DevCli package declares both updated dependencies.
+Updated the central pins for TimeWarp.Amuru and TimeWarp.Amuru.Tools to 3.0.0-beta.22 and bumped Nuru to 4.0.0-beta.35 for the release wave. The DevCli migration notes and changelog now match the package minimums. The repository audit (`ganda repo audit --fix`) also raised Jaribu from 1.0.0-beta.27 to 1.0.0-beta.29 and the task 570 Nuru proof pin from 4.0.0-beta.31 to 4.0.0-beta.33. It added 17 Process bans to `BannedSymbols.txt`, corrected the `_Imports.razor` pattern, removed four style options and the TWA002 setting from `.editorconfig`, and removed the matching suppression baseline entry.
 
 ### How to validate
 
-- Build with `./bin/dev build` (passed before and after audit fixes). No production source or test files changed, so no individual test files applied.
+- Build with `./bin/dev build` (passed again on the round 1 fixes). No production code or test files changed.
+- Smoke with `kanban/done/570-capture-nururouteexample-proof-sample/proof/capture.sh` (8 PASS, 0 FAIL). Expect all eight checks to pass. Beta.33 reports `literalWords: ["add"]` in capabilities and sizes the root help column to the command name, reducing padding in both plain and ANSI output. Per-route help and JSON argument results stayed unchanged.
 - Smoke with `unzip -p artifacts/packages/TimeWarp.Nuru.DevCli.4.0.0-beta.35.nupkg '*.nuspec'` (passed).
-- Expect version 4.0.0-beta.35 and both Amuru dependencies at 3.0.0-beta.22.
+- Expect version 4.0.0-beta.35 and both Amuru dependencies at 3.0.0-beta.22 and Terminal at 2.0.0-beta.11.
 - `ganda repo audit --fix` passed with 48 checks, zero failures and five warnings (build settings, gitignore scope, task store lookup, workflow settings and unmatched paths).
 
 ## Review

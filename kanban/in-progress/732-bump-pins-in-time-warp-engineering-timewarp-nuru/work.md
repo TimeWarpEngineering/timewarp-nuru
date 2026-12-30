@@ -23,6 +23,8 @@ Bump pins in TimeWarpEngineering/timewarp-nuru. Move each pin to the released ve
 
 Updated the central pins for TimeWarp.Amuru and TimeWarp.Amuru.Tools to 3.0.0-beta.23 and advanced Nuru to 4.0.0-beta.36 for the release wave. The DevCli migration notes and changelog now match the package's minimum Amuru versions. The original `ganda repo audit --fix` report confirms that `package-pin-currency` bumped TimeWarp.Jaribu from 1.0.0-beta.29 to 1.0.0-beta.31 and the TimeWarp.Nuru proof pin from 4.0.0-beta.33 to 4.0.0-beta.35. Recapturing the task 570 proof on beta.35 produced identical output.
 
+Review disposition: clean after 2 rounds (effort 1, `general`). M1 (bug), M2 (suggestion) and M3 (nit) are fixed; 0 open, 0 wontfix. Files are under `review/`: `review-framework.md`, `round-1/` and `round-2/`.
+
 ### How to validate
 
 - Smoke — run `./bin/dev build` (passed on both the initial and fix passes), then inspect the manifest with `unzip -p artifacts/packages/TimeWarp.Nuru.DevCli.4.0.0-beta.36.nupkg '*.nuspec'`.
@@ -34,3 +36,4 @@ Updated the central pins for TimeWarp.Amuru and TimeWarp.Amuru.Tools to 3.0.0-be
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done

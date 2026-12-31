@@ -29,6 +29,13 @@ Updated TimeWarp.Mediator and TimeWarp.Mediator.Generators together to 15.0.0-be
 - No production source or test files changed. No targeted test files applied. CI runs the full suite.
 - `ganda repo audit --fix` passed with 48 checks passed, zero failures and five warnings (build-settings, gitignore-scope, task-live-dead-end, workflow-settings and written-paths). The live task check could not read the store for one task.
 
+### Review disposition
+
+- Clean after two rounds at effort 1 (roster: general).
+- Final counts: M1 (bug), M2 (suggestion) and M3 (nit) are fixed. None are open or wontfix.
+- See `review/review-framework.md` and `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done

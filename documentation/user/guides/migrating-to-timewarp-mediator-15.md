@@ -1,6 +1,6 @@
 # Migrating to TimeWarp.Mediator 15
 
-TimeWarp.Nuru 4.0 depends on TimeWarp.Mediator 15 and TimeWarp.Contracts 2.0.0-beta.31. Mediator 15
+TimeWarp.Nuru 4.0.0-beta.37 depends on TimeWarp.Mediator 15 and TimeWarp.Contracts 2.0.0-beta.43. Mediator 15
 removes the kind-specific handler interfaces and moves handlers to `ValueTask`. Every endpoint with a
 nested `Handler`, and every handler for an `[Operation]` request, needs the edits below. Routes, the
 message markers, `--help`, `--capabilities`, and the MCP tool list do not change.
@@ -87,8 +87,8 @@ Nuru's own `INuruBehavior` is unchanged.
   a library.
 - `TimeWarp.Mediator.Analyzers` is no longer a package. TWM001 to TWM004 ship inside `TimeWarp.Mediator`
   and report only in a project that references it directly.
-- A project that pins `TimeWarp.Contracts` moves to 2.0.0-beta.31 or later. Earlier betas depend on
-  `TimeWarp.Mediator.Contracts` 14, whose types collide with Mediator 15.
+- If you pin `TimeWarp.Contracts`, use at least the version declared by your Nuru package.
+  Avoid versions that depend on `TimeWarp.Mediator.Contracts` 14, whose types collide with Mediator 15.
 
 ## Build properties
 
@@ -106,7 +106,7 @@ under `UseMicrosoftDependencyInjection()`, is not used.
 
 ## Checklist for a consumer repo
 
-1. `TimeWarp.Contracts` to 2.0.0-beta.31 or later, if the repo pins it.
+1. Raise any direct `TimeWarp.Contracts` pin to at least the version Nuru requires.
 2. `TimeWarp.Mediator.Contracts` to `TimeWarp.Mediator` 15, if the repo references it directly.
 3. Every `ICommandHandler<`, `IQueryHandler<`, `IIdempotentCommandHandler<` to `IRequestHandler<`.
 4. Every handler `Task<T> Handle(` to `ValueTask<T> Handle(`.

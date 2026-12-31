@@ -17,13 +17,14 @@
 
 ## Results
 
-Updated TimeWarp.Mediator and TimeWarp.Mediator.Generators together to 15.0.0-beta.14 for the Nuru 4.0.0-beta.37 release wave. The build produced no new diagnostics, so no code fixes were needed.
+Updated TimeWarp.Mediator and TimeWarp.Mediator.Generators together to 15.0.0-beta.14 for the Nuru 4.0.0-beta.37 release wave. The audit’s `package-pin-currency` check also raised TimeWarp.Amuru and TimeWarp.Amuru.Tools from 3.0.0-beta.23 to 3.0.0-beta.24, TimeWarp.Contracts from 2.0.0-beta.41 to 2.0.0-beta.43, TimeWarp.Jaribu from 1.0.0-beta.31 to 1.0.0-beta.32 and the TimeWarp.Nuru proof pin from 4.0.0-beta.35 to 4.0.0-beta.36. Updated consumer guidance to match the new minimums and recaptured the task 570 proof. The build produced no new diagnostics, so no code fixes were needed.
 
 ### How to validate
 
 - Smoke — Run `./bin/dev build` and inspect the Nuru and DevCli package manifests under `artifacts/packages`.
-- Expect — Both packages have version 4.0.0-beta.37 and depend on TimeWarp.Mediator 15.0.0-beta.14. Nuru also declares TimeWarp.Mediator.Generators 15.0.0-beta.14.
-- Build passed with zero warnings and zero errors. Both generated manifests matched the expected versions.
+- Expect — Both packages have version 4.0.0-beta.37 and depend on TimeWarp.Mediator 15.0.0-beta.14 and TimeWarp.Amuru 3.0.0-beta.24. Nuru also declares TimeWarp.Mediator.Generators 15.0.0-beta.14 and TimeWarp.Contracts 2.0.0-beta.43. DevCli declares TimeWarp.Amuru.Tools 3.0.0-beta.24.
+- Fix pass — `./bin/dev build` passed with zero warnings and zero errors. Both generated manifests matched the expected versions.
+- `kanban/done/570-capture-nururouteexample-proof-sample/proof/capture.sh` on published Nuru 4.0.0-beta.36 printed 8 PASS and 0 FAIL. All files under `capture/` were byte-for-byte unchanged.
 - No production source or test files changed. No targeted test files applied. CI runs the full suite.
 - `ganda repo audit --fix` passed with 48 checks passed, zero failures and five warnings (build-settings, gitignore-scope, task-live-dead-end, workflow-settings and written-paths). The live task check could not read the store for one task.
 

@@ -303,6 +303,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: dotnet run --file tools/dev-cli/dev.cs -- workflow --stage ${{ matrix.stage }}
 
+      - name: Compile the AOT benchmark runfile
+        if: matrix.stage == 'samples'
+        run: dotnet build runfiles/aot-benchmark.cs
+
       - name: Upload coverage
         # One artifact per test leg so the two legs do not collide.
         # Line-rate gate (ci-code-coverage.min-line) is not set yet (task 574).

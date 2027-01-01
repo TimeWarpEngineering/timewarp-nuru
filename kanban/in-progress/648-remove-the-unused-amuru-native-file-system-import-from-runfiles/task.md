@@ -6,8 +6,8 @@ Amuru task 200 removes the TimeWarp.Amuru.Native.FileSystem namespace. The unuse
 
 ## Checklist
 
-- [ ] Delete the TimeWarp.Amuru.Native.FileSystem Using entry from runfiles/Directory.Build.props.
-- [ ] Verify runfiles/aot-benchmark.cs and runfiles/generate-internals-visible-to.cs compile without the import.
+- [x] Delete the TimeWarp.Amuru.Native.FileSystem Using entry from runfiles/Directory.Build.props.
+- [x] Verify runfiles/aot-benchmark.cs and runfiles/generate-internals-visible-to.cs compile without the import.
 
 ## Session
 
